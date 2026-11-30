@@ -75,3 +75,188 @@ begin
     let doble = x + x;                   -- f64 + f64: misma unidad y ancho
     return exact_checked<12, 6>(doble);  -- Approx → Exact (puede fallar)
 end resumen;
+
+
+-- ============================================================
+-- 8–10. MONTE CARLO REAL (M32): simstat ya no finge azar — el
+-- anfitrión de estadística de simulación CONSUME std.random
+-- (la ROM embebida): el LCG clásico ANSI C con semilla FIJA.
+-- La reproducibilidad ES la honestidad: misma semilla → los
+-- mismos oráculos, bit a bit. Las cadenas de estados se
+-- DESPLIEGAN (los límites de bucle exigen genéricos Dim —
+-- E0402, M23). El tipo local del estado: estructura idéntica
+-- al Estado de la ROM (los where-alias de la ROM no se usan en
+-- firmas de cliente — E9990, patrón de aleatorio.aba).
+-- ============================================================
+
+import std.random.*;
+
+type Estado = Decimal<10, 0> where 0 .. 2147483647;
+
+-- 8. Dieciséis uniformes EXACTOS [0, 1): x1..x16 desde la semilla
+--    1 — la MISMA secuencia documentada en aleatorio.aba. Oráculo
+--    (python, mantisas mod 10^8 a escala 8):
+--    0.03527590, 0.77401575, 0.62824084, 0.47902781, 0.35015474,
+--    0.68800899, 0.08029952, 0.86256185, 0.62517886, 0.67834847,
+--    0.80171308, 0.36760821, 0.95337866, 0.90425851, 0.11915288,
+--    0.49758321.
+export function uniformes16() -> Matrix<16, 1, Decimal<8, 8>> is
+begin
+    var s : Estado = 1;
+    s := siguiente(s);
+    var u01 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var u02 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var u03 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var u04 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var u05 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var u06 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var u07 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var u08 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var u09 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var u10 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var u11 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var u12 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var u13 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var u14 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var u15 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var u16 : Decimal<8, 8> = uniformo01(s);
+    return [u01; u02; u03; u04; u05; u06; u07; u08; u09; u10; u11; u12; u13; u14; u15; u16];
+end uniformes16;
+
+-- 9. La media f64 de los 16 uniformes: el pipeline del archivo
+--    entero (Exact → approx → estadística flotante con la suma en
+--    orden de datos, §2.6). Oráculo (python, f64 secuencial /16):
+--    0.5528004550000001 — el show del IR lo documenta.
+export function media_uniformes16() -> Approx64 is
+begin
+    let m = uniformes16();
+    var acc : Approx64 = 0.0f64;
+    acc := acc + approx(m[1, 1]);
+    acc := acc + approx(m[2, 1]);
+    acc := acc + approx(m[3, 1]);
+    acc := acc + approx(m[4, 1]);
+    acc := acc + approx(m[5, 1]);
+    acc := acc + approx(m[6, 1]);
+    acc := acc + approx(m[7, 1]);
+    acc := acc + approx(m[8, 1]);
+    acc := acc + approx(m[9, 1]);
+    acc := acc + approx(m[10, 1]);
+    acc := acc + approx(m[11, 1]);
+    acc := acc + approx(m[12, 1]);
+    acc := acc + approx(m[13, 1]);
+    acc := acc + approx(m[14, 1]);
+    acc := acc + approx(m[15, 1]);
+    acc := acc + approx(m[16, 1]);
+    return acc / 16.0f64;
+end media_uniformes16;
+
+-- 10. La estimación Monte Carlo de π: 16 puntos (x = u[1..16], y
+--     = u[17..32] — x17..x32 de la MISMA cadena); el punto cae
+--     dentro del círculo unitario si x² + y² < 1. El cuadrado se
+--     hace en EXACTO (Decimal<8,8>² → presupuesto demostrado) y el
+--     conteo en var Exacta: 13/16 dentro → π ≈ 4·13/16 = 3.25.
+--     Con 16 puntos la estimación es GRUESA — el oráculo es sobre
+--     la DETERMINISTICIDAD del experimento, no su calidad.
+export function estima_pi() -> Decimal<3, 2> is
+begin
+    var s : Estado = 1;
+    s := siguiente(s);
+    var x01 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var x02 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var x03 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var x04 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var x05 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var x06 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var x07 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var x08 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var x09 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var x10 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var x11 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var x12 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var x13 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var x14 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var x15 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var x16 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var y01 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var y02 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var y03 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var y04 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var y05 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var y06 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var y07 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var y08 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var y09 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var y10 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var y11 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var y12 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var y13 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var y14 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var y15 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var y16 : Decimal<8, 8> = uniformo01(s);
+    var k : Decimal<2, 0> = 0;
+    if x01 * x01 + y01 * y01 < 1.00000000 then k := k + 1; end if;
+    if x02 * x02 + y02 * y02 < 1.00000000 then k := k + 1; end if;
+    if x03 * x03 + y03 * y03 < 1.00000000 then k := k + 1; end if;
+    if x04 * x04 + y04 * y04 < 1.00000000 then k := k + 1; end if;
+    if x05 * x05 + y05 * y05 < 1.00000000 then k := k + 1; end if;
+    if x06 * x06 + y06 * y06 < 1.00000000 then k := k + 1; end if;
+    if x07 * x07 + y07 * y07 < 1.00000000 then k := k + 1; end if;
+    if x08 * x08 + y08 * y08 < 1.00000000 then k := k + 1; end if;
+    if x09 * x09 + y09 * y09 < 1.00000000 then k := k + 1; end if;
+    if x10 * x10 + y10 * y10 < 1.00000000 then k := k + 1; end if;
+    if x11 * x11 + y11 * y11 < 1.00000000 then k := k + 1; end if;
+    if x12 * x12 + y12 * y12 < 1.00000000 then k := k + 1; end if;
+    if x13 * x13 + y13 * y13 < 1.00000000 then k := k + 1; end if;
+    if x14 * x14 + y14 * y14 < 1.00000000 then k := k + 1; end if;
+    if x15 * x15 + y15 * y15 < 1.00000000 then k := k + 1; end if;
+    if x16 * x16 + y16 * y16 < 1.00000000 then k := k + 1; end if;
+    var k4 : Decimal<3, 0> = 0;
+    k4 := k * 4;
+    return k4 'div(16, 2, half_even);
+end estima_pi;

@@ -37,15 +37,22 @@ fn load(file: &str) -> (abaco_checker::lang::ast::Module, Env) {
 }
 
 fn load_checked(file: &str) -> (abaco_checker::lang::ast::Module, Env, check::CheckOutcome) {
-    let (m, env) = load(file);
-    let out = check::check_module(&m);
+    // M32: el check es de PROYECTO (la clausura de imports como el CLI):
+    // simstat consume std.random desde M32 — las firmas de la ROM se
+    // inyectan al entorno antes de verificar/bajar.
+    let path = format!("{}/{}", EX, file);
+    let project = abaco_checker::app::link::discover(&path)
+        .unwrap_or_else(|e| panic!("clausura de {}: {}", file, e));
+    let flat = abaco_checker::app::link::flatten(&project.deps);
+    let env = check::project_env(&project.main, &flat).expect("entorno de proyecto");
+    let out = check::check_project(&project.main, &flat, false);
     assert!(
         out.ok,
         "{} debía verificar: {:?}",
         file,
         out.diags.iter().map(|d| d.render()).collect::<Vec<_>>()
     );
-    (m, env, out)
+    (project.main, env, out)
 }
 
 fn load_ir(file: &str) -> abaco_checker::ir::IrModule {
@@ -109,8 +116,10 @@ fn m4_simstat_acepta_con_obligaciones() {
 
 #[test]
 fn m4_prove_descarga_tautologia_por_intervalos() {
-    let (m, _env) = load("simstat.aba");
-    let out = check::check_module_prove(&m, true);
+    let path = format!("{}/simstat.aba", EX);
+    let project = abaco_checker::app::link::discover(&path).expect("clausura");
+    let flat = abaco_checker::app::link::flatten(&project.deps);
+    let out = check::check_project(&project.main, &flat, true);
     assert!(out.ok);
     // La tautología (0.0 ≤ 1.0) se descarga; la obligación real queda.
     assert_eq!(out.assumes.len(), 1, "solo la obligación no demostrable queda");
@@ -121,7 +130,7 @@ fn m4_prove_descarga_tautologia_por_intervalos() {
     );
     assert!(out.assumes[0].detail.contains("x"), "la que queda es x ≥ 0");
     // Sin --prove ambas quedan (perfil release solo registra).
-    let out0 = check::check_module_prove(&m, false);
+    let out0 = check::check_project(&project.main, &flat, false);
     assert_eq!(out0.assumes.len(), 2);
 }
 

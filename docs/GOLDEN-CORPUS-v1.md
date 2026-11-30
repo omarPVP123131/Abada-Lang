@@ -1043,3 +1043,34 @@ Notas del corpus M31:
   vendor no es opcional.
 
 Suite: 432 tests verdes (m31 añade 9).
+
+## M32 — Simstat sobre std.random: Monte Carlo real, reproducible (post-MVP, 2026-11-30)
+
+El anfitrión de estadística de simulación consume la ROM `std.random`
+con semilla FIJA 1 — la reproducibilidad ES la honestidad. Los
+oráculos son EXTERNOS (python/f64 del anfitrión) y bit a bit.
+
+| # | verificación | entrada | esperado |
+|---|---------|------|-----------|
+| 173 | uniformes16 EXACTOS | x1..x16 desde semilla 1 (misma secuencia de aleatorio.aba) | los 16 valores de a 8 decimales; el primero documenta la continuidad: x1 = 1103527590 → 0.03527590 |
+| 174 | el pipeline del archivo (Exact → approx → f64) | media_uniformes16 | 0.5528004550000001 (suma secuencial f64 /16 — el show del IR imprime el f64 completo) |
+| 175 | Monte Carlo de π en EXACTO | 16 puntos (x=u1..u16, y=u17..u32), x²+y² < 1, conteo var Exacta | 13/16 dentro → 4·13/16 = **3.25** (gruesa por diseño: el oráculo es sobre determinismo, no calidad) |
+| 176 | reproducibilidad bit a bit | tres corridas de cada oráculo por `--exec` | idénticas byte a byte — misma semilla, mismos bytes |
+| 177 | los oráculos M4 intactos | normaliza(2.5f64) = 2.5 por CLI; la suite m4/m5/m11/m13/m15/m17/m22/m23/m24/m26 sobre simstat | el corpus ORIGINAL no se movió; gcc cazó `fn(, b0)` (0-params en C) y el check de corpus pasó a PROYECTO |
+
+Notas del corpus M32:
+
+- **La deuda M24 se paga**: "simstat finge azar con literales" era el
+  pendiente — ahora el anfitrión CONSUME la ROM (las cadenas de estados
+  se despliegan: los límites de bucle exigen genéricos Dim — E0402).
+- **Los oráculos son del ANFITRIÓN**: python replica el f64 (suma
+  secuencial /16 = 0.5528004550000001) y las mantisas exactas
+  (mod 10^8) — el corpus no se auto-valida.
+- **Dos fixes colaterales**: (1) load_checked/lower_file de m4/m5
+  verifican PROYECTO (clausura como el CLI — discover + project_env +
+  check_project): el --exec ya obligaba; (2) el backend C emitió
+  `fn(, b0)` para llamadas a funciones SIN parámetros — el buffer va
+  como último argumento (patrón ResMat); gcc lo cazó por
+  uniformes16.
+
+Suite: 439 tests verdes (m32 añade 7).

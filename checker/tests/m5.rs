@@ -45,10 +45,22 @@ fn lower_src(src: &str) -> abaco_checker::ir::IrModule {
 }
 
 fn lower_file(file: &str) -> abaco_checker::ir::IrModule {
+    // M32: el check de corpus es de PROYECTO (clausura como el CLI):
+    // simstat consume std.random desde M32 — las firmas de la ROM se
+    // inyectan al entorno antes de verificar/bajar. Los lower_src con
+    // fuentes sintéticas siguen siendo bare (no tienen imports).
     let path = format!("{}/{}", EX, file);
-    let src =
-        std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("no se pudo leer {}: {}", path, e));
-    lower_src(&src)
+    let project = abaco_checker::app::link::discover(&path)
+        .unwrap_or_else(|e| panic!("clausura de {}: {}", file, e));
+    let flat = abaco_checker::app::link::flatten(&project.deps);
+    let out = check::check_project(&project.main, &flat, false);
+    assert!(
+        out.ok,
+        "el módulo debía verificar: {:?}",
+        out.diags.iter().map(|d| d.render()).collect::<Vec<_>>()
+    );
+    let env = check::project_env(&project.main, &flat).expect("entorno de proyecto");
+    lower_module(&project.main, &env).expect("bajada")
 }
 
 fn listing(ir: &abaco_checker::ir::IrModule) -> String {

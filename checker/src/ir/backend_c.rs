@@ -1347,7 +1347,11 @@ fn emit_ins(m: &IrModule, f: &IrFn, ins: &Ins) -> R<String> {
             match callee.ret {
                 RetKind::Mat => {
                     let d = dst.ok_or_else(|| "llamada matricial sin destino".to_string())?;
-                    Ok(format!("{}({}, b{});", c_name(m, callee), all_args.join(", "), d))
+                    // el buffer va como ÚLTIMO argumento (como ResMat) —
+                    // con 0 args del callee la llamada es `fn(b{d})` SIN
+                    // coma (gcc lo cazó por simstat/uniformes16, M32)
+                    all_args.push(format!("b{}", d));
+                    Ok(format!("{}({});", c_name(m, callee), all_args.join(", ")))
                 }
                 RetKind::ResMat => {
                     // M16: el canal Err vuelve en aba_res; la matriz por el

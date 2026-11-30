@@ -40,13 +40,14 @@ roadmap M15+.
 5. **Estadística de orden: RESUELTA (M17+M22)** — `mediana`/`minimo`/`maximo`
    en la ROM (selección con swaps M15 sobre copia M16) más `percentil`
    (nearest-rank, contrato en el tipo) y `moda` (rachas) de M22.
-6. **I/O de datos y RNG: RESUELTOS** — RNG: `std.random` (M24): LCG
-   clásico ANSI C exacto, período completo 2^31 por Hull-Dobell,
-   'mod de forma exacta → dado/moneda/azar_pct/uniformo01 con rangos
-   where demostrados; reproducibilidad como honestidad. I/O de ENTRADA:
-   `leer_csv<D, F>("ruta", R, C)` (M30) — CSV exacto a mantisa/escala,
-   sin exponente ni flotante, E0802 en runtime, los datos no fingen
-   contratos (E0205). Falta la SALIDA de texto más allá de CStr (v0.5).
+6. **I/O de datos y RNG: RESUELTOS Y CONSUMIDOS** — RNG: `std.random`
+   (M24): LCG clásico ANSI C exacto, período completo 2^31 por
+   Hull-Dobell, 'mod de forma exacta; el anfitrión de simulación ya lo
+   CONSUME (M32: Monte Carlo real en simstat con semilla fija —
+   reproducible bit a bit). I/O de ENTRADA: `leer_csv<D, F>("ruta", R, C)`
+   (M30) — CSV exacto a mantisa/escala, sin exponente ni flotante,
+   E0802 en runtime, los datos no fingen contratos (E0205). Falta la
+   SALIDA de texto más allá de CStr (v0.5).
    `simstat` sigue fingeando azar con literales (pendiente de
    reescribir sobre std.random).
 7. **Ecosistema: formatter (M26) + base de LSP (M27) ENTREGADOS** —
@@ -61,8 +62,10 @@ roadmap M15+.
    documentHighlight y re-publicación por didChangeWatchedFiles, y M31
    entrega el GESTOR DE PAQUETES (O-6): abaco.pkg + vendor
    content-addressed + abaco.lock determinista, con la regla de linking
-   extendida (imports resuelven contra vendor/). Faltan: benchmarks
-   contra producción.
+   extendida (imports resuelven contra vendor/), y M32 paga la deuda
+   del corpus: simstat consume std.random (Monte Carlo real, semilla
+   fija, reproducible bit a bit) con oráculos externos de anfitrión.
+   Faltan: benchmarks contra producción.
 
 ## Veredicto por dimensión
 
@@ -177,3 +180,11 @@ roadmap M15+.
   walk-up, los vendidos participan de la clausura y el LSP hereda);
   el main sin hermano verifica por vendor (oráculo 5.00 exacto).
   Pendiente: registro remoto (hoy solo vendor local) (v0.5).
+
+- **M32 ✓ — simstat sobre std.random** (entregada): Monte Carlo real
+  con semilla fija (uniformes16 EXACTOS, media f64 del anfitrión
+  0.5528004550000001, estima_pi = 3.25 exacto), reproducible bit a
+  bit; el check de corpus migrado a PROYECTO; gcc cazó el bug de
+  llamadas 0-params en C. Pendiente: simulaciones con más estados
+  (bucles sobre generic bounds ya existen — el despliegue es una
+  decisión del corpus, no del lenguaje).
