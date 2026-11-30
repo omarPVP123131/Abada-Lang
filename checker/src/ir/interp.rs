@@ -409,11 +409,15 @@ impl Interp {
                 let a = get(*lhs)?;
                 let y = get(*rhs)?;
                 regs[*dst as usize] = Some(match (&a, &y) {
-                    (Val::Dec(x), _) => {
-                        let yv = y.as_dec("'div divisor")?;
+                    // M22: mezcla Int↔Dec — el entero se promueve a Decimal<0, 0>.
+                    (Val::Dec(_) | Val::Int(_), Val::Dec(_) | Val::Int(_)) => {
+                        let xv = dec_of(&a)
+                            .ok_or_else(|| RtErr::new("E9990", "'div: dividendo no escalar"))?;
+                        let yv = dec_of(&y)
+                            .ok_or_else(|| RtErr::new("E9990", "'div: divisor no escalar"))?;
                         // M16: divisor-cero dentro de checked → veneno que el
                         // Checked inmediato convierte en ResErr("E0601").
-                        match kernel::div_to(*x, yv, *fout, *mode) {
+                        match kernel::div_to(xv, yv, *fout, *mode) {
                             Ok(d) => Val::from_dec(d),
                             Err(e) if e.code == "E0601" => {
                                 self.pending_div_err = Some("E0601".into());
@@ -429,8 +433,11 @@ impl Interp {
                 });
             }
             Ins::Mod { dst, lhs, rhs } => {
-                let a = get(*lhs)?.as_dec("'mod")?;
-                let y = get(*rhs)?.as_dec("'mod divisor")?;
+                // M22: mezcla Int↔Dec — el entero se promueve a Decimal<0, 0>.
+                let a = dec_of(&get(*lhs)?)
+                    .ok_or_else(|| RtErr::new("E9990", "se esperaba un escalar en 'mod"))?;
+                let y = dec_of(&get(*rhs)?)
+                    .ok_or_else(|| RtErr::new("E9990", "se esperaba un escalar en 'mod divisor"))?;
                 regs[*dst as usize] = Some(Val::from_dec(kernel::mod_to(a, y)?));
             }
             Ins::Widen { dst, src, to } => {
@@ -523,6 +530,22 @@ impl Interp {
                         crate::lang::ast::CmpOp::Ne => x != y,
                         _ => return Err(RtErr::new("E9990", "orden sobre booleanos no definido")),
                     },
+                    // M22: comparación MIXTA Int↔Dec — la var de loop es
+                    // Val::Int y el literal puede lower como Val::Dec; el
+                    // Int se promueve a Decimal<0, 0> (el entero es el
+                    // subconjunto) y kernel::cmp alinea escalas.
+                    (Val::Int(x), Val::Dec(y)) => {
+                        let xd = DVal { m: *x as i128, s: 0 };
+                        let o = kernel::cmp(xd, *y)
+                            .ok_or_else(|| RtErr::new("E0102", "overflow al alinear comparación"))?;
+                        apply_cmp(*op, o)
+                    }
+                    (Val::Dec(x), Val::Int(y)) => {
+                        let yd = DVal { m: *y as i128, s: 0 };
+                        let o = kernel::cmp(*x, yd)
+                            .ok_or_else(|| RtErr::new("E0102", "overflow al alinear comparación"))?;
+                        apply_cmp(*op, o)
+                    }
                     _ => {
                         let x = a.as_dec("comparación")?;
                         let y = b.as_dec("comparación")?;
@@ -983,6 +1006,30 @@ fn bin(regs: &mut Vec<Option<Val>>, dst: u32, lhs: u32, rhs: u32, op: ArithFn) -
     Ok(())
 }
 
+/// M22: vista Decimal de un escalar exacto — el entero se promueve a
+/// Decimal<0, 0> (subconjunto; el unificador del checker ya acepta la
+/// mezcla Int↔Dec y el runtime la ejecuta en lugar de explotar).
+fn dec_of(v: &Val) -> Option<DVal> {
+    match v {
+        Val::Dec(d) => Some(*d),
+        Val::Int(i) => Some(DVal { m: *i as i128, s: 0 }),
+        _ => None,
+    }
+}
+
+/// M22: par homogéneo para aritmética mixta Int↔Dec.
+fn coerce_pair(a: &Val, b: &Val) -> Option<(Val, Val)> {
+    match (a, b) {
+        (Val::Int(x), Val::Dec(y)) => {
+            Some((Val::Dec(DVal { m: *x as i128, s: 0 }), Val::Dec(*y)))
+        }
+        (Val::Dec(x), Val::Int(y)) => {
+            Some((Val::Dec(*x), Val::Dec(DVal { m: *y as i128, s: 0 })))
+        }
+        _ => None,
+    }
+}
+
 fn arith_add(a: &Val, b: &Val, at: &str) -> Result<Val, RtErr> {
     match (a, b) {
         (Val::Real64(x), Val::Real64(y)) => Ok(Val::Real64(x + y)),
@@ -998,6 +1045,11 @@ fn arith_add(a: &Val, b: &Val, at: &str) -> Result<Val, RtErr> {
             (Val::Dec(p), Val::Dec(q)) => Ok(Val::from_dec(kernel::add(*p, *q)?)),
             _ => Err(RtErr::new("E9990", "suma de matrices no decimales")),
         }),
+        (Val::Int(_), Val::Dec(_)) | (Val::Dec(_), Val::Int(_)) => {
+            let (a2, b2) = coerce_pair(a, b)
+                .ok_or_else(|| RtErr::new("E9990", "mezcla Int/Dec no coercible"))?;
+            arith_add(&a2, &b2, at)
+        }
         _ => Err(RtErr::new("E9990", format!("suma entre tipos incompatibles en {}", at))),
     }
 }
@@ -1021,6 +1073,11 @@ fn arith_sub(a: &Val, b: &Val, at: &str) -> Result<Val, RtErr> {
         (Val::Real32(x), Val::Real32(y)) => Ok(Val::Real32(x - y)),
         (Val::Dec(x), Val::Dec(y)) => Ok(Val::from_dec(kernel::sub(*x, *y)?)),
         (Val::Int(x), Val::Int(y)) => Ok(Val::Int(x.checked_sub(*y).ok_or_else(|| RtErr::new("E0102", "overflow entero"))?)),
+        (Val::Int(_), Val::Dec(_)) | (Val::Dec(_), Val::Int(_)) => {
+            let (a2, b2) = coerce_pair(a, b)
+                .ok_or_else(|| RtErr::new("E9990", "mezcla Int/Dec no coercible"))?;
+            arith_sub(&a2, &b2, at)
+        }
         _ => mat_zip(a, b, at, |x, y| match (x, y) {
             (Val::Dec(p), Val::Dec(q)) => Ok(Val::from_dec(kernel::sub(*p, *q)?)),
             _ => Err(RtErr::new("E9990", "resta de matrices no decimales")),
@@ -1093,6 +1150,11 @@ fn arith_mul(a: &Val, b: &Val, at: &str) -> Result<Val, RtErr> {
                 }
             }
             Ok(Val::mat(*rows, cb, out))
+        }
+        (Val::Int(_), Val::Dec(_)) | (Val::Dec(_), Val::Int(_)) => {
+            let (a2, b2) = coerce_pair(a, b)
+                .ok_or_else(|| RtErr::new("E9990", "mezcla Int/Dec no coercible"))?;
+            arith_mul(&a2, &b2, at)
         }
         (Val::Dec(x), Val::Dec(y)) => Ok(Val::from_dec(kernel::mul(*x, *y)?)),
         (Val::Mat { rows, cols, data }, Val::Mat { .. }) => {

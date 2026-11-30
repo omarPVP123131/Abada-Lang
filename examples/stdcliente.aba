@@ -133,3 +133,19 @@ export function escinde(monto : Decimal<12, 2>) -> Decimal<13, 2> is
 begin
     return mitad(monto) + aplica_tasa(monto, 0.0100);
 end escinde;
+
+-- 14. M22 — percentil 95 EXACTO de la ROM (nearest-rank ⌈95·5/100⌉ = 5
+--     con 'div ceiling MODE-AWARE: el índice queda DEMOSTRADO ⊆ [1, C];
+--     el contrato RangoPct (where 1..99) rechaza p fuera de rango con
+--     E0501 en la llamada).
+export function percentil_95(v : Matrix<5, 1, Decimal<12, 6>>) -> Decimal<12, 6> is
+begin
+    return percentil(v, 95);
+end percentil_95;
+
+-- 14b. M22 — moda EXACTA de la ROM (rachas del ordenado; en empates
+--      retorna el PRIMER valor modal, el menor). Sin contadores.
+export function moda_serie(v : Matrix<5, 1, Decimal<12, 6>>) -> Decimal<12, 6> is
+begin
+    return moda(v);
+end moda_serie;

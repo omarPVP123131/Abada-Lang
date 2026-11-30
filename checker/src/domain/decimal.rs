@@ -8,7 +8,9 @@
 //! representable es `(10^D − 1) · 10^−F` (no `(10^(D−F) − 1) · 10^−F`).
 //! Detectada al implementar M0; el RFC se actualiza en paralelo.
 
-use super::interval::{ceil_div, floor_div, needed_digits, pow10, Interval, BUDGET_DIGITS};
+use super::interval::{
+    ceil_div, div_round_int, floor_div, needed_digits, pow10, Interval, BUDGET_DIGITS,
+};
 use super::units::UnitVector;
 
 /// Errores de las álgebras numéricas: el checker los traduce a diagnósticos
@@ -179,7 +181,12 @@ pub fn num_round(a: &Num, f_new: u8) -> Result<Num, AlgebraErr> {
 /// División con política explícita `'div(y, F, modo)` (RFC-0002 §3.5).
 /// Precondición demostrada: el intervalo del divisor excluye el 0 (E0601).
 /// Un solo redondeo, hacia afuera en fronteras de intervalo; `D` recalculado.
-pub fn num_div(a: &Num, b: &Num, f_out: u8) -> Result<Num, AlgebraErr> {
+pub fn num_div(
+    a: &Num,
+    b: &Num,
+    f_out: u8,
+    mode: crate::ir::kernel::RMode,
+) -> Result<Num, AlgebraErr> {
     if b.interval.contains_zero() {
         return Err(AlgebraErr::DivisorMayBeZero);
     }
@@ -190,14 +197,20 @@ pub fn num_div(a: &Num, b: &Num, f_out: u8) -> Result<Num, AlgebraErr> {
     } else {
         (1i128, pow10((-e) as u32).ok_or(AlgebraErr::Overflow)?)
     };
+    // M22: intervalo MODE-AWARE (espejo de 'sqrt M17) — la imagen del
+    // MODO sobre cada combo, no la unión [floor_lo, ceil_hi] de todos
+    // los modos. Sound por monotonía (el racional extremo vive en un
+    // combo y el redondeo es monótono) y EXACTO para el modo dado:
+    // ceiling demuestra techos (⌈pc/100⌉ ∈ [1, 64] con pc ∈ [1, 6336]).
     let mut lo = i128::MAX;
     let mut hi = i128::MIN;
     for &ma in &[a.interval.lo, a.interval.hi] {
         let num = ma.checked_mul(mult_n).ok_or(AlgebraErr::Overflow)?;
         for &mb in &[b.interval.lo, b.interval.hi] {
             let den = mb.checked_mul(mult_d).ok_or(AlgebraErr::Overflow)?;
-            lo = lo.min(floor_div(num, den).ok_or(AlgebraErr::Overflow)?);
-            hi = hi.max(ceil_div(num, den).ok_or(AlgebraErr::Overflow)?);
+            let q = div_round_int(num, den, mode).ok_or(AlgebraErr::Overflow)?;
+            lo = lo.min(q);
+            hi = hi.max(q);
         }
     }
     let d = needed_digits(lo, hi, f_out)

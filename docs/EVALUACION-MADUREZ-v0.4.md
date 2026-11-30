@@ -37,9 +37,9 @@ roadmap M15+.
 4. **sqrt EXACTO: RESUELTO (M17+M19)** — `'sqrt` y `'nroot(n)` correctamente
    redondeados DEMOSTRADOS por comparación entera (sin empates por
    paridad). Falta el intervalo como VALOR de primera clase (v0.5).
-5. **Estadística de orden: RESUELTA (M17)** — `mediana`/`minimo`/`maximo`
-   en la ROM (selección con swaps M15 sobre copia M16). Falta
-   percentiles arbitrarios y moda.
+5. **Estadística de orden: RESUELTA (M17+M22)** — `mediana`/`minimo`/`maximo`
+   en la ROM (selección con swaps M15 sobre copia M16) más `percentil`
+   (nearest-rank, contrato en el tipo) y `moda` (rachas) de M22.
 6. **Sin I/O de datos**: las matrices entran desde C; CStr solo sale. Sin
    RNG. `simstat` finge azar con literales.
 7. **Sin ecosistema**: sin gestor de paquetes (O-6), sin LSP/formatter,
@@ -85,5 +85,10 @@ roadmap M15+.
 - **M21 ✓ — autovectores** (entregada): `jacobi_eigen` acumula las
   rotaciones (V = I con el truco de inversa; V ← V·J); ortonormalidad
   verificada EXACTA; pareo por posición con jacobi. Pendiente:
-  dominancia diagonal DEMOSTRADA (v0.5), percentiles/moda (v0.5),
-  I/O de datos y RNG (v0.5+).
+  dominancia diagonal DEMOSTRADA (v0.5), I/O de datos y RNG (v0.5+).
+
+- **M22 ✓ — percentiles y moda** (entregada): `percentil` nearest-rank
+  con contrato en el TIPO (E0501 en la llamada) y `moda` por rachas
+  (primer modal en empates); 'div MODE-AWARE en el checker (espejo de
+  'sqrt) y coerción runtime Int↔Dec. Pendiente: dominancia diagonal
+  DEMOSTRADA (v0.5), I/O de datos y RNG (v0.5+).

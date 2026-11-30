@@ -1415,7 +1415,11 @@ impl<'a> FnCtx<'a> {
                         interval: Interval { lo: -m, hi: m },
                     }
                 } else {
-                    num_div(&r.num, &y.num, f).map_err(|er| self.alg_err(er, "'div"))?
+                    let md = crate::ir::kernel::RMode::from_id(&mode).ok_or_else(|| {
+                        Diagnostic::new(DiagCode::E9990, "modo desconocido para 'div")
+                            .with_context(self.ctx("'div"))
+                    })?;
+                    num_div(&r.num, &y.num, f, md).map_err(|er| self.alg_err(er, "'div"))?
                 };
                 self.notes.push(format!(
                     "{} > 'div({}, {}) registrado (un solo redondeo, R3)",

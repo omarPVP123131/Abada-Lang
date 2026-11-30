@@ -289,6 +289,43 @@ pub fn sqrt_round_int(n: i128, mode: crate::ir::kernel::RMode) -> i128 {
     }
 }
 
+/// M22: cociente racional num/den correctamente redondeado según `mode`
+/// (den != 0, garantizado por el llamador). Es la pieza que hace el
+/// intervalo de 'div MODE-AWARE (espejo de sqrt_round_int, M17): el
+/// intervalo resultado es la IMAGEN del modo sobre los 4 combos — no la
+/// unión [floor_lo, ceil_hi] de todos los modos, que era sound pero
+/// indemostrable para techos (⌈0.01⌉ = 1 caía a ⌊0.01⌋ = 0).
+pub fn div_round_int(num: i128, den: i128, mode: crate::ir::kernel::RMode) -> Option<i128> {
+    use crate::ir::kernel::RMode;
+    match mode {
+        RMode::Floor => floor_div(num, den),
+        RMode::Ceiling => ceil_div(num, den),
+        RMode::Truncate => num.checked_div(den),
+        RMode::HalfAway | RMode::HalfEven => {
+            let q0 = num.checked_div(den)?;
+            let rem = num.checked_sub(q0.checked_mul(den)?)?;
+            if rem == 0 {
+                return Some(q0);
+            }
+            // paso hacia el entero vecino en la dirección del resto
+            let step: i128 = if (rem > 0) == (den > 0) { 1 } else { -1 };
+            let doble = rem.checked_mul(2)?.checked_abs()?;
+            let aden = den.checked_abs()?;
+            match doble.cmp(&aden) {
+                std::cmp::Ordering::Less => Some(q0),
+                std::cmp::Ordering::Greater => q0.checked_add(step),
+                std::cmp::Ordering::Equal => match mode {
+                    RMode::HalfAway => q0.checked_add(step),
+                    RMode::HalfEven => {
+                        if q0 % 2 == 0 { Some(q0) } else { q0.checked_add(step) }
+                    }
+                    _ => None,
+                },
+            }
+        }
+    }
+}
+
 pub fn needed_digits(lo: i128, hi: i128, scale: u8) -> Option<u8> {
     let intd = int_digits_of(lo, scale).max(int_digits_of(hi, scale));
     let total = intd + scale as u32;

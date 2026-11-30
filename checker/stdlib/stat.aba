@@ -127,3 +127,113 @@ begin
     end loop;
     return m;
 end maximo;
+
+-- ============================================================
+-- M22: ORDENACIÓN reusable + PERCENTIL (nearest-rank) + MODA
+-- (rachas) — la deuda de estadística de orden de M17.
+--
+-- SIN contadores auto-incrementados (M15 demostró que acc+1 en
+-- un bucle exige rango del tipo → E0501): todo se calcula con
+-- ASIGNACIONES φ-mergeables de índices/valores y con las
+-- identidades min/max por valor absoluto:
+--   max(1, x) = (x + 1 + |x − 1|) / 2   — x+1 y x−1 comparten
+--   min(x, n) = (x + n − |x − n|) / 2     paridad → suma PAR →
+--   la 'div(2, 0, floor) es EXACTA. Los índices quedan
+--   DEMOSTRADOS ⊆ [1, cota de C] (check_index_demostrado M17).
+--
+-- * ordena (privada): selección ESPEJO de mediana (búsqueda con
+--   guard `if j > i` — nunca un rango vacío), copia ordenada.
+-- * percentil(v, p): NEAREST-RANK — ⌈p·n/100⌉. DOS lecciones de
+--   demostrabilidad quedaron en el camino: (1) min/max por
+--   identidad 'abs NO es demostrable por intervalos independientes
+--   (el propagador pierde la CORRELACIÓN entre sumando y
+--   |diferencia|) — el contrato vive en la COTA DEL TIPO (M4:
+--   `where 1 .. 99`); (2) el intervalo de 'div era MODE-BLIND
+--   ([piso, techo] de TODOS los modos — sound, pero no prueba
+--   techos: ⌈0.01⌉ = 1 caía a ⌊0.01⌋ = 0) — M22 lo hizo MODE-AWARE
+--   en el checker (espejo de 'sqrt M17: la imagen del modo sobre
+--   cada combo, EXACTA): el techo queda demostrado puro.
+-- * moda(v): la racha más larga del ordenado — posición primera
+--   y última de cada racha sin acumuladores. En empates retorna
+--   el PRIMER valor modal (el menor). Todo Exact: sin Result,
+--   nada puede fallar.
+-- ============================================================
+function ordena<C : Dim in 1..64>(
+    v : Matrix<C, 1, Decimal<12, 6>>
+) -> Matrix<C, 1, Decimal<12, 6>> is
+begin
+    var M : Matrix<C, 1, Decimal<12, 6>> = v;
+    var tmp : Decimal<12, 6> = 0;
+    var pos : Decimal<3, 0> = 0;
+    for i in 1..C loop
+        pos := i;
+        for j in 1..C loop
+            if j > i then
+                if M[j, 1] < M[pos, 1] then
+                    pos := j;
+                end if;
+            end if;
+        end loop;
+        tmp := M[i, 1];
+        M[i, 1] := M[pos, 1];
+        M[pos, 1] := tmp;
+    end loop;
+    return M;
+end ordena;
+
+-- El tipo del contrato: percentil EN UNIDADES DE PERCENTIL [1, 99].
+-- Con p ≥ 1 y p ≤ 99: pc = p·n ∈ [1, 6336] y ⌈pc/100⌉ ∈ [1, 64] —
+-- el índice queda DEMOSTRADO sin clamps (los extremos van por
+-- minimo/maximo, que ya existen en esta ROM).
+type RangoPct = Decimal<2, 0> where 1 .. 99;
+
+export function percentil<C : Dim in 1..64>(
+    v : Matrix<C, 1, Decimal<12, 6>>,
+    p : RangoPct
+) -> Decimal<12, 6> is
+begin
+    var M : Matrix<C, 1, Decimal<12, 6>> = ordena(v);
+    var pc : Decimal<4, 0> = 0;
+    pc := p * rows(M);
+    -- Intervalo de 'div MODE-AWARE (M22, espejo de 'sqrt M17): con
+    -- pc ∈ [1, 6336] el techo demostrado es
+    -- [⌈1/100⌉, ⌈6336/100⌉] = [1, 64] ⊆ dims — demostración PURA,
+    -- sin identidad de rescate ni clamps.
+    var idx : Decimal<3, 0> = 0;
+    idx := pc 'div(100, 0, ceiling);
+    return M[idx, 1];
+end percentil;
+
+export function moda<C : Dim in 1..64>(
+    v : Matrix<C, 1, Decimal<12, 6>>
+) -> Decimal<12, 6> is
+begin
+    var S : Matrix<C, 1, Decimal<12, 6>> = ordena(v);
+    var mejor : Decimal<12, 6> = 0;
+    var mejorl : Decimal<4, 0> = 0;
+    mejor := S[1, 1];
+    for i in 1..C loop
+        -- racha que CONTIENE a i: primera y última posición con
+        -- el valor S[i] (asignaciones φ-mergeables, sin contadores).
+        -- SIN guard `if i > 1`: el escaneo j ya calcula la racha de
+        -- i = 1 completo (un guard saltaría S[1] → con todos
+        -- distintos retornaría el 2º menor).
+        var primero : Decimal<3, 0> = 0;
+        var ult : Decimal<3, 0> = 0;
+        for j in 1..C loop
+            if S[j, 1] = S[i, 1] then
+                if primero = 0.000000 then
+                    primero := j;
+                end if;
+                ult := j;
+            end if;
+        end loop;
+        var largo : Decimal<4, 0> = 0;
+        largo := (ult - primero) + 1;
+        if largo > mejorl then
+            mejorl := largo;
+            mejor := S[i, 1];
+        end if;
+    end loop;
+    return mejor;
+end moda;

@@ -669,3 +669,50 @@ Notas del corpus M21:
   previos eran positivos).
 
 Suite: 337 tests verdes (m21 añade 7).
+
+## M22 — Percentiles y moda: estadística de orden completa (post-MVP, 2026-11-27)
+
+`std.stat` completa la deuda de M17: `ordena` (selección privada,
+espejo de mediana) + `percentil` (nearest-rank con el contrato en el
+TIPO) + `moda` (rachas del ordenado). El índice ⌈p·n/100⌉ queda
+DEMOSTRADO por la imagen del modo ('div ceiling MODE-AWARE).
+
+| # | verificación | entrada | esperado |
+|---|---------|------|-----------|
+| 121 | p25 nearest-rank | v = [3; 1; 2; 4; 2], p = 25 | `2.000000` — ⌈25·5/100⌉ = ⌈1.25⌉ = 2 → S[2] = 2 |
+| 122 | p50 SIEMPRE techa | p = 50 | `2.000000` — ⌈2.5⌉ = 3 → S[3] = 2 (el nearest-rank no interpola) |
+| 123 | p99 toca el máximo | p = 99 | `4.000000` — ⌈4.95⌉ = 5 → S[5] = 4 |
+| 124 | p1 es el mínimo | p = 1 | `1.000000` — ⌈0.05⌉ = 1: el caso que el intervalo mode-blind hundía a 0 |
+| 125 | moda + empate al menor | v = [3; 1; 2; 4; 2]; ROM directa [7; 7; 2; 9; 9] | `2.000000` (la racha de 2) y `7.000000` (empate 7/9 → el PRIMER modal) |
+| 126 | moda todos distintos | v = [9; 5; 7] | `5.000000` — el MENOR: sin el fix del guard habría sido 7 |
+| 127 | e2e gcc M22 | estadistica.c, escalares planos escala 6 | `p25=2.000000 p50=2.000000 p99=4.000000 p1=1.000000 moda=2.000000 dist=5.000000 sing=42.000000` — bit a bit con el oráculo |
+
+Notas del corpus M22:
+
+- **El contrato vive en el TIPO (M4)**: `type RangoPct = Decimal<2, 0>
+  where 1 .. 99` — llamar `percentil(v, 0)` es E0501 EN LA LLAMADA
+  (la negativa del test tiene el span en el return del cliente). Sin
+  clamps: un min/max por identidad 'abs NO es demostrable (el
+  propagador pierde la correlación entre sumando y |diferencia| — el
+  intervalo del mínimo llegaba a −480 → E0403 en el subíndice).
+- **'div MODE-AWARE (fix de checker, espejo de 'sqrt M17)**: el
+  intervalo era [⌊lo⌋, ⌈hi⌉] de TODOS los modos — sound, pero no
+  demostraba techos (⌈0.01⌉ = 1 caía a ⌊0.01⌋ = 0; y el HI flojo
+  ⌈6335/100⌉ = 64 > 63 rompía la identidad de rescate). Ahora la
+  imagen del modo sobre cada combo es exacta y sound por monotonía:
+  con pc ∈ [1, 6336] el índice queda [⌈1/100⌉, ⌈6336/100⌉] = [1, 64]
+  puro. La identidad entera ⌈x/y⌉ = ⌊(x−1)/y⌋+1 queda documentada
+  como vía de rescate para un solo redondeo floor.
+- **E0402: dims ≤ 64**: el alcance lineal v0.1 limita las dimensiones —
+  la vía "C ≤ 65 para que el HI flojo quepa" es ILEGAL; la demostración
+  correcta es el modo exacto, no estirar el contrato.
+- **Int↔Dec en runtime**: `if i > 1` (loop var Int contra literal Dec)
+  explotaba con "se esperaba un escalar" y la suma `(ult − primero) + 1`
+  igual. El runtime ahora promueve el entero a Decimal<0, 0> en
+  aritmética y comparación (el unificador ya aceptaba la mezcla). Bug
+  latente de TODOS los hitos: ningún corpus anterior había comparado
+  un loop var contra un literal en runtime.
+- **e2e con fns planas**: las fns EXACTAS sin Result retornan aba_i128
+  directo (no aba_res) — el driver imprime con signo y escala 6 fija.
+
+Suite: 349 tests verdes (m22 añade 12).

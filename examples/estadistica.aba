@@ -1,0 +1,56 @@
+-- ============================================================
+-- estadistica.aba — cliente M22: percentiles y moda EXACTOS
+-- Ábaco v0.4 · consume std.stat (ROM embebida): percentil
+-- nearest-rank (⌈p·n/100⌉ con 'div ceiling MODE-AWARE — el índice
+-- queda DEMOSTRADO ⊆ [1, C] por la imagen del modo) y moda por
+-- rachas del ordenado (sin contadores; en empates el PRIMER valor
+-- modal, el menor). El contrato RangoPct (where 1..99) RECHAZA
+-- percentiles fuera de rango en la LLAMADA (E0501) — el tipo manda.
+-- v = [3; 1; 2; 4; 2]: ordenado [1; 2; 2; 3; 4]
+-- ============================================================
+
+module estadistica;
+
+import std.stat.*;
+
+export function p25() -> Decimal<12, 6> is
+begin
+    var v : Matrix<5, 1, Decimal<12, 6>> = [3.000000; 1.000000; 2.000000; 4.000000; 2.000000];
+    return percentil(v, 25);
+end p25;
+
+export function p50() -> Decimal<12, 6> is
+begin
+    var v : Matrix<5, 1, Decimal<12, 6>> = [3.000000; 1.000000; 2.000000; 4.000000; 2.000000];
+    return percentil(v, 50);
+end p50;
+
+export function p99() -> Decimal<12, 6> is
+begin
+    var v : Matrix<5, 1, Decimal<12, 6>> = [3.000000; 1.000000; 2.000000; 4.000000; 2.000000];
+    return percentil(v, 99);
+end p99;
+
+export function p1() -> Decimal<12, 6> is
+begin
+    var v : Matrix<5, 1, Decimal<12, 6>> = [3.000000; 1.000000; 2.000000; 4.000000; 2.000000];
+    return percentil(v, 1);
+end p1;
+
+export function la_moda() -> Decimal<12, 6> is
+begin
+    var v : Matrix<5, 1, Decimal<12, 6>> = [3.000000; 1.000000; 2.000000; 4.000000; 2.000000];
+    return moda(v);
+end la_moda;
+
+export function moda_todos_distintos() -> Decimal<12, 6> is
+begin
+    var v : Matrix<3, 1, Decimal<12, 6>> = [9.000000; 5.000000; 7.000000];
+    return moda(v);
+end moda_todos_distintos;
+
+export function moda_singular() -> Decimal<12, 6> is
+begin
+    var v : Matrix<1, 1, Decimal<12, 6>> = [42.000000];
+    return moda(v);
+end moda_singular;

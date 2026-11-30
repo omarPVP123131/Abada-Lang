@@ -1,7 +1,7 @@
 # RFC-0003: Especificación de Sintaxis y Gramática — Ábaco (`.aba`) v0.4
 
 **Autor:** Omar Palomares Velasco (`@omarPVP123131`)
-**Estado:** Borrador v0.4.13 para revisión de ingeniería (M0–M21 implementados y verdes)
+**Estado:** Borrador v0.4.14 para revisión de ingeniería (M0–M22 implementados y verdes)
 **Depende de:** RFC-0001, RFC-0002
 **Cierra:** D5 y todas las decisiones de sintaxis (Rondas 1, 2 y 3)
 **Fecha:** 2026-11-27
@@ -379,6 +379,7 @@ Obsérvese lo que la v0.3 eliminó respecto a la v0.2: la anotación de `trabajo
 | 0.4.11 | 2026-11-27 | M19 — atributo `'nroot`: la EBNF de `attr` añade `"nroot" "(" entero "," entero "," modo ")"` — raíz N-ésima EXACTA (cuarto atributo con modo, junto a `'round`/`'div`/`'sqrt`); sin keywords nuevas (RFC-0002 v0.3.16) |
 | 0.4.12 | 2026-11-27 | M20 — SIN cambios de gramática: `jacobi` es una función ROM de `std.linalg` (import declarativo); el cliente nota la fricción E0401 de literales con dims genéricas como FALLO de diseño productivo (los retornos matriciales completos documentan mejor que los vectores extraídos) (RFC-0002 v0.3.17) |
 | 0.4.13 | 2026-11-27 | M21 — SIN cambios de gramática: `jacobi_eigen` es función ROM de `std.linalg`; la identidad genérica C×C se construye con lenguaje EXISTENTE (copia para heredar tipo + SetIndex) — el truco de inversa se consolida como PATRÓN de inicialización matricial genérica (RFC-0002 v0.3.18) |
+| 0.4.14 | 2026-11-27 | M22 — SIN cambios de gramática: `percentil`/`moda` son funciones ROM de `std.stat`; el contrato se escribe con el lenguaje EXISTENTE (`type` + `where` de M4 → E0501 en la llamada) y el nearest-rank con `'div` ceiling cuyo intervalo pasó a MODE-AWARE — la imagen del modo, exacta (RFC-0002 v0.3.19) |
 | 0.4.3 | 2026-11-27 | M11 — builtins contextuales `rows(e)`/`cols(e)` (Dim→valor): retornan `Decimal` exacto con intervalo `[1,hi]` demostrado por la cota de la dimensión; la EBNF no cambia (son llamadas `ident(args)` reconocidas por el checker) |
 | 0.4.2 | 2026-11-27 | M10 — unidad comodín en tipos flotantes: `Approx64[*]` y `Approx64[*^2]` (solo en el bracket de `Approx`; el pseudo-unit `*` NO es declarable con `unit`); parámetros transparentes a unidades con ligadura por llamada (RFC-0002 v0.3.7) |
 | 0.4.1 | 2026-11-27 | M7 — encabezado de módulo punteado: `program = "module" ident { "." ident } ";"` para el namespace de la stdlib embebida (`std.money`, `std.si`); los módulos de usuario siguen siendo un identificador simple |
