@@ -1,6 +1,6 @@
 [package]
 name = "abaco_checker"
-version = "0.4.8"
+version = "0.4.9"
 edition = "2021"
 description = "M2: cadena completa de Ábaco (.aba) — checker + IR SSA + intérprete de referencia + backend C99, cero dependencias externas"
 authors = ["Omar Palomares Velasco <@omarPVP123131>"]

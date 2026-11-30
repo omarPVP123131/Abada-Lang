@@ -52,8 +52,10 @@ roadmap M15+.
    sobre el corpus; `abaco_checker lsp` publica diagnósticos E0xxx con
    rango, expone la forma canónica (formatting) y los símbolos sobre
    JSON-RPC 2.0/stdio, cero dependencias (`--emit-json`/`--diag=json`
-   ya existían). Faltan: hover/completions del LSP, gestor de paquetes
-   (O-6), benchmarks contra producción.
+   ya existían) y M28 añade hover (firmas resueltas + firma INFERIDA de
+   lets sin anotación, con intervalo demostrado) y completions del
+   module-scope. Faltan: gestor de paquetes (O-6), watch del LSP,
+   benchmarks contra producción.
 
 ## Veredicto por dimensión
 
@@ -137,5 +139,11 @@ roadmap M15+.
   LSP 0-based, principal en memoria vía clausura_de, deps de disco,
   std.* de ROM), textDocument/formatting = la forma canónica M26 como
   TextEdit de documento completo, documentSymbol de funciones; sync
-  FULL y didChange re-publica. Faltan: hover, completions, watch
-  (v0.5).
+  FULL y didChange re-publica.
+
+- **M28 ✓ — hover + completions** (entregada): hover con la firma
+  COMPLETA (local/ROM con genéricos y origen), la firma inferida de
+  lets sin anotación (dígitos/escala/unidades/intervalo — vía el mismo
+  FnCtx del checker), params/types/units/consts y ayuda de keywords;
+  completions del module-scope (ROM incluida) + gramática. Faltan:
+  watch, go-to-definition (v0.5).

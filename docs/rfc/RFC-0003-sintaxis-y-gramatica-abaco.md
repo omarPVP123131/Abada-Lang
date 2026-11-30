@@ -1,7 +1,7 @@
 # RFC-0003: Especificación de Sintaxis y Gramática — Ábaco (`.aba`) v0.4
 
 **Autor:** Omar Palomares Velasco (`@omarPVP123131`)
-**Estado:** Borrador v0.4.19 para revisión de ingeniería (M0–M27 implementados y verdes)
+**Estado:** Borrador v0.4.20 para revisión de ingeniería (M0–M28 implementados y verdes)
 **Depende de:** RFC-0001, RFC-0002
 **Cierra:** D5 y todas las decisiones de sintaxis (Rondas 1, 2 y 3)
 **Fecha:** 2026-11-27
@@ -385,6 +385,7 @@ Obsérvese lo que la v0.3 eliminó respecto a la v0.2: la anotación de `trabajo
 | 0.4.17 | 2026-11-27 | M25 — SIN cambios de gramática: la identidad de expresiones es semántica del VERIFICADOR (el mismo identificador en ambos operandos refina el intervalo); el lenguaje no gana sintaxis ni el usuario escribe nada — los workarounds 'abs simplemente se RETIRAN del corpus (RFC-0002 v0.3.22) |
 | 0.4.18 | 2026-11-27 | M26 — el formateador CANONIZA la superficie sin cambiar la gramática: `--fmt` emite el lenguaje EXISTENTE con una sola forma (el invariante parse∘fmt∘parse = parse lo demuestra sobre el corpus); documenta la forma canónica de los import wildcard, las unidades y los genéricos `: Dim` (RFC-0002 v0.3.23) |
 | 0.4.19 | 2026-11-27 | M27 — SIN cambios de gramática: el LSP expone la forma canónica (M26) y los spans del lexer sobre JSON-RPC 2.0/stdio; el lenguaje no gana sintaxis — el editor ahora LA VE (RFC-0002 v0.3.24) |
+| 0.4.20 | 2026-11-28 | M28 — SIN cambios de gramática: el hover expone firmas y tipos resueltos con la EBNF viva (genéricos `: Dim in lo..hi` tal cual); DOCUMENTA la restricción descubierta por el corpus del hover: la anotación de un `const` es un tipo NOMBRADO sin genéricos (`const N : Alias` sí, `const N : Decimal<4, 2>` E0900) — el alias cubre el caso genérico (RFC-0002 v0.3.25) |
 | 0.4.3 | 2026-11-27 | M11 — builtins contextuales `rows(e)`/`cols(e)` (Dim→valor): retornan `Decimal` exacto con intervalo `[1,hi]` demostrado por la cota de la dimensión; la EBNF no cambia (son llamadas `ident(args)` reconocidas por el checker) |
 | 0.4.2 | 2026-11-27 | M10 — unidad comodín en tipos flotantes: `Approx64[*]` y `Approx64[*^2]` (solo en el bracket de `Approx`; el pseudo-unit `*` NO es declarable con `unit`); parámetros transparentes a unidades con ligadura por llamada (RFC-0002 v0.3.7) |
 | 0.4.1 | 2026-11-27 | M7 — encabezado de módulo punteado: `program = "module" ident { "." ident } ";"` para el namespace de la stdlib embebida (`std.money`, `std.si`); los módulos de usuario siguen siendo un identificador simple |

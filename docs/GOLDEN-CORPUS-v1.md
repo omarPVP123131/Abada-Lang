@@ -906,3 +906,38 @@ Notas del corpus M27:
   los diagnósticos ya dijeron por qué.
 
 Suite: 394 tests verdes (m27 añade 10).
+
+## M28 — Hover + completions: el editor explica el producto (post-MVP, 2026-11-28)
+
+`textDocument/hover` responde con lo que el checker YA SABE en el
+punto del cursor; `textDocument/completion` con el module-scope del
+entorno. E2E sobre el binario real (el editor mínimo de m27).
+
+| # | verificación | entrada | esperado |
+|---|---------|------|-----------|
+| 153 | firma local en el punto de llamada | hover sobre `f` en `return f(w);` | `function f(x : Decimal<8, 3>[kg]) -> Decimal<8, 3>[kg]` + *declarada en este módulo* |
+| 154 | firma de la ROM con genéricos | hover sobre `mediana` (call) | `export function mediana<C : Dim in 1..64>(v : Matrix<C, 1, Decimal<12, 6>>) -> Decimal<13, 6>` + *de una dependencia importada* |
+| 155 | firma INFERIDA de un let sin anotación | hover sobre `y` en `([y])` con `let y = x + x` | `Decimal<9, 3>[kg] — intervalo [0.000 .. 1000.000]` (el presupuesto del checker: +1 de acarreo) |
+| 156 | 'round ESTRECHA el presupuesto | hover sobre `z` con `let z : Peso = y'round(3, half_even)` | inferida `Decimal<7, 3>[kg]` (1000.000 = 4 enteros + 3 escala) + anotación `Decimal<8, 3>[kg]` |
+| 157 | el resto del module-scope + gramática | hover param/type/unit/const/kw; fuera de símbolo; buffer roto; completions | `**parámetro**`, `**type**`, `**unit**`, `**const**`, ayuda de keyword; null fuera; null sin parse; completions con fns (ROM incluida) 3, tipos 22, consts 21, unidades 11, keywords 14 + checked/saturate/assume |
+
+Notas del corpus M28:
+
+- **El hover NO inventa nada**: la firma inferida sale del MISMO FnCtx
+  del checker (bindings en orden hasta la línea del cursor) — si un
+  diagnóstico está mal, está mal el checker.
+- **`Tok::display()` es markdown**: devuelve el lexema envuelto en
+  backticks — el hit-test del cursor usa el lexema pelado (el primer
+  intento inflaba las longitudes +2 y el hover caía en el token
+  equivocado: `begin` donde se pedía `let`).
+- **Module-scope sin función**: el hover de unidades/tipos/consts en
+  líneas fuera de cualquier función NO exige función que encierre (el
+  primer intento abortaba con `?` — null en todo module-scope).
+- **Restricción de los consts**: la anotación es un tipo NOMBRADO sin
+  genéricos (`const N : Decimal<4, 2>` es E0900 — el alias cubre el
+  caso); documentada en RFC-0003 v0.4.20.
+- **La inferencia RESPONDE**: Decimal<9,3> para x + x (no 8) — el
+  presupuesto de dígitos añade el acarreo; y 'round(3) lo estrecha a 7.
+  El editor ahora muestra las REGLAS, no la intención del usuario.
+
+Suite: 402 tests verdes (m28 añade 8).

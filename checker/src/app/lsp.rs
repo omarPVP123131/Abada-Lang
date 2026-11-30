@@ -22,10 +22,16 @@
 use std::collections::BTreeMap;
 use std::io::{BufRead, Write};
 
+use std::collections::BTreeMap as Btm;
+
 use crate::app::check;
+use crate::app::env::Env;
+use crate::app::infer::{declared_interval, fmt_val, Local};
 use crate::app::link;
 use crate::domain::diag::Diagnostic;
 use crate::lang::fmt::fmt_module;
+use crate::lang::ast::StmtKind;
+use crate::syntax::lexer::{lex, Tok};
 use crate::syntax::parse_module;
 
 // ─── JSON mínimo (subconjunto RFC 8259 suficiente para el protocolo) ────────
@@ -399,6 +405,38 @@ pub fn run() -> ! {
                     },
                 }
             }
+            (Some("textDocument/hover"), Some(id)) => {
+                let u = uri(&params);
+                match docs.get(&u) {
+                    None => send(&resp_err(&id, -32602, "documento no abierto")),
+                    Some((text, _)) => {
+                        let line0 = params
+                            .get("position")
+                            .and_then(|p| p.get("line"))
+                            .and_then(|v| v.as_f64())
+                            .unwrap_or(0.0) as u32;
+                        let char0 = params
+                            .get("position")
+                            .and_then(|p| p.get("character"))
+                            .and_then(|v| v.as_f64())
+                            .unwrap_or(0.0) as u32;
+                        match hover_pos(text, &u, line0, char0) {
+                            Some(md) => send(&resp(
+                                &id,
+                                &format!("{{\"contents\":{{\"kind\":\"markdown\",\"value\":\"{}\"}}}}", jescape(&md)),
+                            )),
+                            None => send(&resp(&id, "null")),
+                        }
+                    }
+                }
+            }
+            (Some("textDocument/completion"), Some(id)) => {
+                let u = uri(&params);
+                match docs.get(&u) {
+                    None => send(&resp_err(&id, -32602, "documento no abierto")),
+                    Some((text, _)) => send(&resp(&id, &completar(text, &u))),
+                }
+            }
             (Some("textDocument/documentSymbol"), Some(id)) => {
                 let u = uri(&params);
                 match docs.get(&u) {
@@ -442,7 +480,7 @@ pub fn run() -> ! {
 }
 
 fn initialize(id: &Jv) -> String {
-    let caps = "{\"positionEncoding\":\"utf-16\",\"textDocumentSync\":1,\"documentFormattingProvider\":true,\"documentSymbolProvider\":true}";
+    let caps = "{\"positionEncoding\":\"utf-16\",\"textDocumentSync\":1,\"documentFormattingProvider\":true,\"documentSymbolProvider\":true,\"hoverProvider\":true,\"completionProvider\":{\"resolveProvider\":false}}";
     let result = format!(
         "{{\"capabilities\":{},\"serverInfo\":{{\"name\":\"abaco_checker\",\"version\":\"{}\"}}}}",
         caps,
@@ -535,6 +573,327 @@ fn pos_fin(text: &str) -> (u32, u32) {
     let l = (parts.len() - 1) as u32;
     let c = parts[parts.len() - 1].chars().count() as u32;
     (l, c)
+}
+
+// ─── M28: hover — lo que el checker ya sabe, en el punto del cursor ─────────
+
+/// Entorno del buffer (como check_project: principal + deps inyectadas).
+fn entorno(text: &str, uri: &str) -> Option<(crate::lang::ast::Module, Env)> {
+    let m = parse_module(text).ok()?;
+    let path = uri_a_ruta(uri);
+    let deps = link::clausura_de(&m, &path).unwrap_or_default();
+    let mut env = Env::build(&m).ok()?;
+    for d in &deps {
+        // como check_project: el env de cada dep se INYECTA en el principal
+        if let Ok(e) = Env::build(&d.module) {
+            crate::app::env::inject_external(&mut env, &e);
+        }
+    }
+    Some((m, env))
+}
+
+/// Token bajo el cursor (el lexer es 1-based; LSP es 0-based). Solo Idents
+/// y keywords tienen hover: Num/Op no cargan significado consultable.
+fn token_en(text: &str, line0: u32, char0: u32) -> Option<TokenHit> {
+    let toks = lex(text).ok()?;
+    let (l, c) = (line0 + 1, char0 + 1);
+    for t in &toks {
+        if t.span.line != l {
+            continue;
+        }
+        // Tok::display() es para markdown: viene envuelto en backticks
+        let txt = t.tok.display();
+        let len = txt.trim_matches('`').chars().count() as u32;
+        if len == 0 {
+            continue;
+        }
+        if t.span.col <= c && c < t.span.col + len {
+            return Some(match &t.tok {
+                Tok::Ident(n) => TokenHit::Ident(n.clone()),
+                Tok::Kw(k) => TokenHit::Kw(*k),
+                _ => return None,
+            });
+        }
+    }
+    None
+}
+
+enum TokenHit {
+    Ident(String),
+    Kw(crate::syntax::lexer::Kw),
+}
+
+/// Ayuda de keyword (estática — es la gramática, no el programa).
+fn ayuda_kw(k: crate::syntax::lexer::Kw) -> Option<&'static str> {
+    use crate::syntax::lexer::Kw::*;
+    Some(match k {
+        Module => "`module N;` — declaración del módulo (debe cuadrar con el nombre de archivo, M6).",
+        Import => "`import X.*;` — importa las firmas exportadas de un módulo hermano o de la ROM `std.*`.",
+        Unit => "`unit u;` / `unit u = a * b / c;` — declara una unidad (álgebra dimensional, RFC-0002 §2).",
+        Type => "`type T = Decimal<D, F>[u] where lo .. hi;` — alias con contrato de rango.",
+        Const => "`const N : T = expr;` — constante de módulo (comprobada en tiempo de verificación).",
+        Function => "`function f(...) -> T is begin ... end f;` — declara una función verificable.",
+        Export => "`export function f ...` — hace la firma visible a los módulos que importan.",
+        Var => "`var x : T = init;` — ÚNICA binding mutable; anotación obligatoria.",
+        Is => "`is` — separa la firma del cuerpo en function/unit/type.",
+        Begin => "`begin` — abre el cuerpo de la función.",
+        End => "`end f;` / `end if;` / `end loop;` / `end case;` — cierra el bloque.",
+        Let => "`let x = init;` / `let x : T = init;` — binding inmutable; sin anotación el checker INFIERE la firma.",
+        For => "`for i in a..b loop … end loop;` — rango inclusivo base 1; `i` es LoopVar con rango demostrado.",
+        In => "`in` — rangos (`for i in 1..N`, `where lo .. hi`, genéricos `Dim in 1..10`).",
+        Loop => "`loop` — cierra el cuerpo de `for`/`while`.",
+        While => "`while cond loop … end loop;` — iteración con condición.",
+        If => "`if cond then … elsif … else … end if;` — condicional; las ramas deben devolver el tipo del retorno.",
+        Then => "`then` — cierra la condición del `if`.",
+        Elsif => "`elsif cond then …` — rama intermedia del `if`.",
+        Else => "`else …` — rama final del `if`.",
+        Case => "`case v when Ok(x) => … when Err(e) => … end case;` — desempaquetado de Result (obligatorio para usarlo).",
+        When => "`when patrón => …` — brazo del `case`.",
+        Return => "`return expr;` — la firma devuelta se asigna al ret con la regla §3.7.",
+        Where => "`where lo .. hi` — contrato de rango del tipo (alimenta los intervalos demostrados).",
+        And => "`and` — conjunción lógica (nivel 2 de precedencia).",
+        Or => "`or` — disyunción lógica (nivel 1 de precedencia).",
+        Not => "`not` — negación lógica.",
+        True => "`true` — literal Boolean.",
+        False => "`false` — literal Boolean.",
+    })
+}
+
+/// Render de una firma inferida (el mismo conocimiento que E0501 muestra
+/// en sus notas: dígitos, escala, unidades e intervalo demostrado).
+fn sig_show(sig: &crate::app::infer::Sig) -> String {
+    use crate::app::infer::Sig;
+    match sig {
+        Sig::Val(v) => {
+            let n = &v.num;
+            let mut base = format!("Decimal<{}, {}>", n.digits, n.scale);
+            if !n.unit.is_dimensionless() {
+                base.push_str(&format!("[{}]", n.unit));
+            }
+            if let Some((r, c)) = &v.dims {
+                base = format!("Matrix<{}, {}> de {}", r, c, base);
+            }
+            format!(
+                "{} — intervalo [{} .. {}]",
+                base,
+                fmt_val(n.interval.lo, n.scale),
+                fmt_val(n.interval.hi, n.scale)
+            )
+        }
+        Sig::FVal(fx) => {
+            let u = if fx.unit.is_dimensionless() {
+                String::new()
+            } else {
+                format!("[{}]", fx.unit)
+            };
+            let d = match &fx.dims {
+                Some((r, c)) => format!("Matrix<{}, {}> de ", r, c),
+                None => String::new(),
+            };
+            format!("{}Approx{}{}", d, fx.width, u)
+        }
+        Sig::Res(inner) => format!("Result<{}>", sig_show(inner)),
+        Sig::Bool => "Boolean".to_string(),
+        Sig::Str(_) => "CStr".to_string(),
+    }
+}
+
+/// Firma textual de una función desde FnInfo.
+fn firma_fn(info: &crate::app::env::FnInfo) -> String {
+    let gens = if info.generics.is_empty() {
+        String::new()
+    } else {
+        let g: Vec<String> = info
+            .generics
+            .iter()
+            .map(|gp| match gp.bound {
+                Some((lo, hi)) => format!("{} : Dim in {}..{}", gp.name, lo, hi),
+                None => format!("{} : Dim", gp.name),
+            })
+            .collect();
+        format!("<{}>", g.join(", "))
+    };
+    let ps: Vec<String> = info
+        .params
+        .iter()
+        .map(|(n, t)| format!("{} : {}", n, t.show()))
+        .collect();
+    format!(
+        "{}function {}{}({}) -> {}",
+        if info.export { "export " } else { "" },
+        info.name,
+        gens,
+        ps.join(", "),
+        info.ret.show()
+    )
+}
+
+/// Hover REAL: token en (line0, char0) → markdown. Orden de resolución:
+/// params y locales del enclosing function → funciones (local o dep) →
+/// types → units → consts. Los `let` SIN anotación se re-infieren con el
+/// mismo FnCtx del checker (binding en orden hasta la línea del cursor;
+/// solo sentencias de nivel superior — v1).
+fn hover_pos(text: &str, uri: &str, line0: u32, char0: u32) -> Option<String> {
+    match token_en(text, line0, char0)? {
+        TokenHit::Kw(k) => ayuda_kw(k).map(String::from),
+        TokenHit::Ident(name) => {
+            let (m, env) = entorno(text, uri)?;
+            let l = line0 + 1;
+            // fase LOCAL (solo si hay función que encierre la línea)
+            if let Some(f) = m
+                .functions
+                .iter()
+                .filter(|f| f.span.line <= l)
+                .last()
+            {
+                let info = env.fns.get(&f.name)?;
+                // params
+                if let Some((pn, pt)) = info.params.iter().find(|(pn, _)| *pn == name) {
+                    return Some(format!(
+                        "**parámetro** `{}` — `{}`\n\nfunción `{}`",
+                        pn,
+                        pt.show(),
+                        f.name
+                    ));
+                }
+                // re-inferencia con el FnCtx del checker: bindings en orden
+                let mut notes = Vec::new();
+                let mut assumes = Vec::new();
+                let mut ctx = crate::app::infer::FnCtx {
+                    env: &env,
+                    fn_name: f.name.clone(),
+                    ret: info.ret.clone(),
+                    locals: Btm::new(),
+                    dim_bounds: f
+                        .generics
+                        .iter()
+                        .filter_map(|g| g.bound.map(|b| (g.name.clone(), b)))
+                        .collect(),
+                    loop_counts: Vec::new(),
+                    in_checked: false,
+                    local_buf: Btm::new(),
+                    notes: &mut notes,
+                    assumes: &mut assumes,
+                    prove: false,
+                };
+                for (pn, pt) in &info.params {
+                    ctx.locals.insert(pn.clone(), Local::Typed(pt.clone(), false, declared_interval(pt)));
+                }
+                for st in &f.body {
+                    if st.span.line > l {
+                        break; // sentencias después del cursor: no existen aún
+                    }
+                    match &st.kind {
+                        StmtKind::Let { name: ln, ann, init } => {
+                            if *ln == name {
+                                // el hover CAE sobre este let: inferir su init
+                                let sig = ctx.infer(init).ok()?;
+                                let mut md = format!("**let** `{}` — `{}`", ln, sig_show(&sig));
+                                if let Some(te) = ann {
+                                    if let Ok(rt) = env.resolve_type(te) {
+                                        md.push_str(&format!("\n\nanotación: `{}`", rt.show()));
+                                    }
+                                }
+                                return Some(md);
+                            }
+                            // binding para los siguientes (los errores ya los
+                            // reporta el checker; aquí solo se ignora)
+                            if let Ok(sig) = ctx.infer(init) {
+                                match ann {
+                                    None => {
+                                        ctx.locals.insert(ln.clone(), Local::Inferred(sig));
+                                    }
+                                    Some(te) => {
+                                        if let Ok(rt) = env.resolve_type(te) {
+                                            let iv = declared_interval(&rt);
+                                            ctx.locals.insert(ln.clone(), Local::Typed(rt, false, iv));
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        StmtKind::Var { name: vn, ty, .. } => {
+                            if let Ok(rt) = env.resolve_type(ty) {
+                                let iv = declared_interval(&rt);
+                                if *vn == name {
+                                    return Some(format!(
+                                        "**var** `{}` — `{}` (mutable)",
+                                        vn,
+                                        rt.show()
+                                    ));
+                                }
+                                ctx.locals.insert(vn.clone(), Local::Typed(rt, true, iv));
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+            }
+            // module-scope: funciones (local o dependencia), types, units, consts
+            if let Some(info) = env.fns.get(&name) {
+                let origen = if m.functions.iter().any(|f| f.name == *info.name) {
+                    "declarada en este módulo"
+                } else {
+                    "de una dependencia importada"
+                };
+                return Some(format!("`{}`\n\n*{}*", firma_fn(info), origen));
+            }
+            if let Some(t) = env.types.get(&name) {
+                return Some(format!("**type** `{}` — `{}`", name, t.show()));
+            }
+            if let Some(uv) = env.units.get(&name) {
+                return Some(format!("**unit** `{}` — `{}`", name, uv));
+            }
+            if let Some(c) = env.consts.get(&name) {
+                return Some(format!("**const** `{}` — `{}`", name, c.show()));
+            }
+            None
+        }
+    }
+}
+
+/// Completions: TODO el module-scope del entorno + keywords de la gramática.
+fn completar(text: &str, uri: &str) -> String {
+    let mut items: Vec<String> = Vec::new();
+    if let Some((_, env)) = entorno(text, uri) {
+        for info in env.fns.values() {
+            items.push(format!(
+                "{{\"label\":\"{}\",\"kind\":3,\"detail\":\"{}\"}}",
+                jescape(&info.name),
+                jescape(&firma_fn(info))
+            ));
+        }
+        for (n, t) in &env.types {
+            items.push(format!(
+                "{{\"label\":\"{}\",\"kind\":22,\"detail\":\"{}\"}}",
+                jescape(n),
+                jescape(&t.show())
+            ));
+        }
+        for (n, c) in &env.consts {
+            items.push(format!(
+                "{{\"label\":\"{}\",\"kind\":21,\"detail\":\"{}\"}}",
+                jescape(n),
+                jescape(&c.show())
+            ));
+        }
+        for (n, uv) in &env.units {
+            items.push(format!(
+                "{{\"label\":\"{}\",\"kind\":11,\"detail\":\"{}\"}}",
+                jescape(n),
+                jescape(&uv.to_string())
+            ));
+        }
+    }
+    let kws = [
+        "let", "var", "if", "elsif", "else", "case", "when", "for", "in", "loop", "while",
+        "return", "end", "function", "export", "unit", "type", "const", "import", "module",
+        "checked", "saturate", "assume",
+    ];
+    for k in kws {
+        items.push(format!("{{\"label\":\"{}\",\"kind\":14}}", k));
+    }
+    format!("[{}]", items.join(","))
 }
 
 /// `file:///a/b%20c.aba` → `/a/b c.aba` (decodificación %XX mínima).

@@ -187,7 +187,8 @@ fn m27_inicializa_con_capacidades() {
 fn m27_metodo_desconocido_es_error_protocolo() {
     let mut ed = Editor::arrancar();
     ed.inicializar();
-    ed.pedir(7, "textDocument/hover", "{\"textDocument\":{\"uri\":\"file:///x.aba\"},\"position\":{\"line\":0,\"character\":0}}");
+    // hover ya EXISTE (M28) — el desconocido de turno es rename
+    ed.pedir(7, "textDocument/rename", "{\"textDocument\":{\"uri\":\"file:///x.aba\"},\"position\":{\"line\":0,\"character\":0},\"newName\":\"y\"}");
     let resp = ed.recibir_hasta("\"id\":7");
     assert!(resp.contains("\"code\":-32601"), "método no implementado: {}", resp);
 }
