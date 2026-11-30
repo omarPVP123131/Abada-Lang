@@ -941,3 +941,38 @@ Notas del corpus M28:
   El editor ahora muestra las REGLAS, no la intención del usuario.
 
 Suite: 402 tests verdes (m28 añade 8).
+
+## M29 — Definición + resaltado + re-publicación: el editor navega el producto (post-MVP, 2026-11-29)
+
+`textDocument/definition` salta al token del nombre con el orden de
+resolución del checker; `documentHighlight` marca todas las ocurrencias
+del identificador; `didChangeWatchedFiles` re-publica lo abierto cuando
+un hermano cambia en disco. E2E sobre el binario real.
+
+| # | verificación | entrada | esperado |
+|---|---------|------|-----------|
+| 158 | definition de función local | cursor sobre `f` en `return f(w);` | Location MISMO documento, rango en el token del nombre (`line` de la decl, carácter tras `function `) |
+| 159 | definition SALTA al hermano | cursor sobre `duplica` en main.aba que importa helper.* | Location con el URI file:// de helper.aba y el rango del nombre en ESE archivo |
+| 160 | definition de la ROM → null | cursor sobre `mediana` (std.stat) | null — `std.*` vive embebido; la definición alcanzable es la firma del hover |
+| 161 | definition de bindings y decls | uso de `y` → `let y`; uso de `w` → param de g; `Peso`/`kg`/`LIMITE` → decls type/unit/const | el token del NOMBRE en cada decl (los spans de decl apuntan al keyword) |
+| 162 | highlight + watch | cursor sobre `x` (3 ocurrencias) / sobre `let` → []; helper cambia en disco → didChangeWatchedFiles | 3 rangos kind 1; keyword → []; re-publica el buffer abierto AHORA ROTO (el cambio del hermano viaja por la clausura re-descubierta del disco) |
+
+Notas del corpus M29:
+
+- **El orden de resolución es el del checker, no uno nuevo**: binding
+  local → fn local → fn del hermano → decl de módulo → null. El editor
+  no puede saltar a un lugar donde el nombre NO resuelve.
+- **El rango devuelto es el token del NOMBRE**: los spans de
+  FunctionDecl/Stmt apuntan al keyword (`function`/`let`) — la
+  declaración se busca como primer Ident(name) en o después de esa
+  línea.
+- **Hallazgo de harness (Rust)**: la continuación de string `\` al fin
+  de línea SE COME la sangría de la línea siguiente — el corpus enviado
+  al servidor llegó sin los 4 espacios de indentación y las posiciones
+  esperadas se desplazaron; el corpus de m29 usa `concat!` por líneas.
+- **La re-publicación por watch NO necesita watcher propio**: el
+  CLIENTE notifica los cambios de disco; el servidor re-descubre la
+  clausura desde el disco en cada pase — un hermano que cambia rompe
+  (o arregla) el buffer abierto sin tocarlo.
+
+Suite: 411 tests verdes (m29 añade 9).

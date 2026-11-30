@@ -54,8 +54,10 @@ roadmap M15+.
    JSON-RPC 2.0/stdio, cero dependencias (`--emit-json`/`--diag=json`
    ya existían) y M28 añade hover (firmas resueltas + firma INFERIDA de
    lets sin anotación, con intervalo demostrado) y completions del
-   module-scope. Faltan: gestor de paquetes (O-6), watch del LSP,
-   benchmarks contra producción.
+   module-scope, y M29 cierra la línea del editor: definition (con el
+   orden de resolución del checker, saltando al archivo del hermano),
+   documentHighlight y re-publicación por didChangeWatchedFiles. Faltan:
+   gestor de paquetes (O-6), benchmarks contra producción.
 
 ## Veredicto por dimensión
 
@@ -145,5 +147,13 @@ roadmap M15+.
   COMPLETA (local/ROM con genéricos y origen), la firma inferida de
   lets sin anotación (dígitos/escala/unidades/intervalo — vía el mismo
   FnCtx del checker), params/types/units/consts y ayuda de keywords;
-  completions del module-scope (ROM incluida) + gramática. Faltan:
-  watch, go-to-definition (v0.5).
+  completions del module-scope (ROM incluida) + gramática.
+
+- **M29 ✓ — definición + resaltado + watch** (entregada): definition
+  con el orden de resolución del checker (binding local → fn local →
+  fn del hermano EN SU ARCHIVO → type/unit/const → null para la ROM),
+  el rango es el token del nombre; documentHighlight léxico (kind 1,
+  honesto); didChangeWatchedFiles re-publica lo abierto (la clausura se
+  re-descubre del disco). La línea del editor del marquee v0.5 queda
+  COMPLETA (restan scopes de referencia reales para highlight semántico
+  y go-to-def de la ROM, v0.5).

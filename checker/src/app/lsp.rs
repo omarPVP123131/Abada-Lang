@@ -31,7 +31,7 @@ use crate::app::link;
 use crate::domain::diag::Diagnostic;
 use crate::lang::fmt::fmt_module;
 use crate::lang::ast::StmtKind;
-use crate::syntax::lexer::{lex, Tok};
+use crate::syntax::lexer::{lex, Kw, Op, Tok};
 use crate::syntax::parse_module;
 
 // ─── JSON mínimo (subconjunto RFC 8259 suficiente para el protocolo) ────────
@@ -410,16 +410,7 @@ pub fn run() -> ! {
                 match docs.get(&u) {
                     None => send(&resp_err(&id, -32602, "documento no abierto")),
                     Some((text, _)) => {
-                        let line0 = params
-                            .get("position")
-                            .and_then(|p| p.get("line"))
-                            .and_then(|v| v.as_f64())
-                            .unwrap_or(0.0) as u32;
-                        let char0 = params
-                            .get("position")
-                            .and_then(|p| p.get("character"))
-                            .and_then(|v| v.as_f64())
-                            .unwrap_or(0.0) as u32;
+                        let (line0, char0) = posicion(&params);
                         match hover_pos(text, &u, line0, char0) {
                             Some(md) => send(&resp(
                                 &id,
@@ -435,6 +426,41 @@ pub fn run() -> ! {
                 match docs.get(&u) {
                     None => send(&resp_err(&id, -32602, "documento no abierto")),
                     Some((text, _)) => send(&resp(&id, &completar(text, &u))),
+                }
+            }
+            (Some("textDocument/definition"), Some(id)) => {
+                let u = uri(&params);
+                match docs.get(&u) {
+                    None => send(&resp_err(&id, -32602, "documento no abierto")),
+                    Some((text, _)) => {
+                        let (line0, char0) = posicion(&params);
+                        match definicion(text, &u, line0, char0) {
+                            Some(l) => send(&resp(&id, &l)),
+                            None => send(&resp(&id, "null")),
+                        }
+                    }
+                }
+            }
+            (Some("textDocument/documentHighlight"), Some(id)) => {
+                let u = uri(&params);
+                match docs.get(&u) {
+                    None => send(&resp_err(&id, -32602, "documento no abierto")),
+                    Some((text, _)) => {
+                        let (line0, char0) = posicion(&params);
+                        send(&resp(&id, &resaltar(text, line0, char0)));
+                    }
+                }
+            }
+            (Some("workspace/didChangeWatchedFiles"), _) => {
+                // un hermano cambió en disco: re-publicar TODO lo abierto
+                // (la clausura se re-descubre desde el disco en cada pase)
+                let abiertos: Vec<(String, String, i64)> = docs
+                    .iter()
+                    .map(|(u, (t, v))| (u.clone(), t.clone(), *v))
+                    .collect();
+                for (u, t, v) in abiertos {
+                    let ds = diagnosticos(&t, &u);
+                    publish(&u, Some(v), &ds);
                 }
             }
             (Some("textDocument/documentSymbol"), Some(id)) => {
@@ -480,7 +506,7 @@ pub fn run() -> ! {
 }
 
 fn initialize(id: &Jv) -> String {
-    let caps = "{\"positionEncoding\":\"utf-16\",\"textDocumentSync\":1,\"documentFormattingProvider\":true,\"documentSymbolProvider\":true,\"hoverProvider\":true,\"completionProvider\":{\"resolveProvider\":false}}";
+    let caps = "{\"positionEncoding\":\"utf-16\",\"textDocumentSync\":1,\"documentFormattingProvider\":true,\"documentSymbolProvider\":true,\"hoverProvider\":true,\"definitionProvider\":true,\"documentHighlightProvider\":true,\"completionProvider\":{\"resolveProvider\":false}}";
     let result = format!(
         "{{\"capabilities\":{},\"serverInfo\":{{\"name\":\"abaco_checker\",\"version\":\"{}\"}}}}",
         caps,
@@ -893,6 +919,151 @@ fn completar(text: &str, uri: &str) -> String {
     for k in kws {
         items.push(format!("{{\"label\":\"{}\",\"kind\":14}}", k));
     }
+    format!("[{}]", items.join(","))
+}
+
+// ─── M29: definición, resaltado y re-publicación por cambio en disco ────────
+
+/// Posición LSP (0-based) desde los params del request.
+fn posicion(params: &Jv) -> (u32, u32) {
+    let p = params.get("position");
+    let line0 = p
+        .and_then(|p| p.get("line"))
+        .and_then(|v| v.as_f64())
+        .unwrap_or(0.0) as u32;
+    let char0 = p
+        .and_then(|p| p.get("character"))
+        .and_then(|v| v.as_f64())
+        .unwrap_or(0.0) as u32;
+    (line0, char0)
+}
+
+/// El rango del TOKEN de declaración de `name`: el primer Ident(name) en o
+/// después de `desde_linea` — los spans de las declaraciones apuntan al
+/// KEYWORD (`function`/`let`/…); el nombre vive más adelante en la línea.
+fn rango_decl(
+    toks: &[crate::syntax::lexer::Token],
+    name: &str,
+    desde_linea: u32,
+    lines: &[&str],
+) -> Option<String> {
+    toks.iter()
+        .find(|t| matches!(&t.tok, Tok::Ident(n) if n.as_str() == name) && t.span.line >= desde_linea)
+        .map(|t| rango(t.span, lines))
+}
+
+fn loc(uri: &str, range: &str) -> String {
+    format!("{{\"uri\":\"{}\",\"range\":{}}}", jescape(uri), range)
+}
+
+fn ruta_a_uri(p: &str) -> String {
+    format!("file://{}", p.replace(' ', "%20"))
+}
+
+/// textDocument/definition → Location o null. Orden de resolución (el MISMO
+/// del nombre en el checker): binding local (param/let/var de la función que
+/// encierra) → función local → función de un HERMANO (salta al archivo en
+/// disco — el dep ya viene parseado con su path en la clausura) → decl de
+/// type/unit/const → null (la ROM no tiene archivo: `std.*` vive embebido).
+fn definicion(text: &str, uri: &str, line0: u32, char0: u32) -> Option<String> {
+    let name = match token_en(text, line0, char0)? {
+        TokenHit::Ident(n) => n,
+        TokenHit::Kw(_) => return None,
+    };
+    let m = parse_module(text).ok()?;
+    let lines: Vec<&str> = text.split('\n').collect();
+    let toks = lex(text).ok()?;
+    let l = line0 + 1;
+
+    // (1) binding local en la función que encierra la línea del cursor
+    if let Some(f) = m.functions.iter().filter(|f| f.span.line <= l).last() {
+        if f.params.iter().any(|(pn, _)| *pn == name) {
+            let r = rango_decl(&toks, &name, f.span.line, &lines)?;
+            return Some(loc(uri, &r));
+        }
+        for st in &f.body {
+            if st.span.line > l {
+                break;
+            }
+            let es_decl = match &st.kind {
+                StmtKind::Let { name: ln, .. } => ln == &name,
+                StmtKind::Var { name: vn, .. } => vn == &name,
+                _ => false,
+            };
+            if es_decl {
+                let r = rango_decl(&toks, &name, st.span.line, &lines)?;
+                return Some(loc(uri, &r));
+            }
+        }
+    }
+    // (2) función local (aunque esté declarada DESPUÉS del cursor)
+    if let Some(f) = m.functions.iter().find(|f| f.name == name) {
+        let r = rango_decl(&toks, &name, f.span.line, &lines)?;
+        return Some(loc(uri, &r));
+    }
+    // (3) función de un hermano: Location en el ARCHIVO del import
+    let path = uri_a_ruta(uri);
+    if let Ok(deps) = link::clausura_de(&m, &path) {
+        for d in &deps {
+            if let Some(f) = d.module.functions.iter().find(|f| f.name == name) {
+                if let Ok(src) = std::fs::read_to_string(&d.path) {
+                    let ls: Vec<&str> = src.split('\n').collect();
+                    let dtoks = lex(&src).ok()?;
+                    let r = rango_decl(&dtoks, &name, f.span.line, &ls)?;
+                    return Some(loc(&ruta_a_uri(&d.path.to_string_lossy()), &r));
+                }
+            }
+        }
+    }
+    // (4) decl de type/unit/const en el propio módulo: el token Ident(name)
+    // que sigue a Kw(Type|Unit|Const) en la MISMA línea
+    let mut kw_de_decl: Option<(Kw, u32)> = None;
+    let mut linea_actual = 0u32;
+    for t in &toks {
+        if t.span.line != linea_actual {
+            linea_actual = t.span.line;
+            kw_de_decl = None;
+        }
+        match &t.tok {
+            Tok::Kw(k) if matches!(k, Kw::Type | Kw::Unit | Kw::Const) => {
+                kw_de_decl = Some((k.clone(), t.span.line));
+            }
+            Tok::Ident(n) if n.as_str() == name => {
+                if let Some((_, kl)) = kw_de_decl {
+                    if kl == t.span.line {
+                        return Some(loc(uri, &rango(t.span, &lines)));
+                    }
+                }
+            }
+            Tok::Op(Op::Semi) => kw_de_decl = None,
+            _ => {}
+        }
+    }
+    None
+}
+
+/// textDocument/documentHighlight → TODAS las ocurrencias del identificador
+/// bajo el cursor. Resaltado LÉXICO, kind 1 = Text — honesto: el checker no
+/// construye un mapa de referencias (eso es v0.5 con scopes reales).
+fn resaltar(text: &str, line0: u32, char0: u32) -> String {
+    let name = match token_en(text, line0, char0) {
+        Some(TokenHit::Ident(n)) => n,
+        _ => return "[]".to_string(),
+    };
+    let lines: Vec<&str> = text.split('\n').collect();
+    let toks = match lex(text) {
+        Ok(t) => t,
+        Err(_) => return "[]".to_string(),
+    };
+    let items: Vec<String> = toks
+        .iter()
+        .filter_map(|t| match &t.tok {
+            Tok::Ident(n) if n.as_str() == name => {
+                Some(format!("{{\"range\":{},\"kind\":1}}", rango(t.span, &lines)))
+            }
+            _ => None,
+        })
+        .collect();
     format!("[{}]", items.join(","))
 }
 
