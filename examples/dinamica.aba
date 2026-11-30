@@ -1,0 +1,83 @@
+-- ============================================================
+-- dinamica.aba — Dinámica de N partículas (F = m·a) verificada
+-- Ábaco v0.3 · universo Exact · toda pérdida es explícita
+-- Corpus de aceptación de M0/M1 (RFC-0003 §7)
+-- Sintaxis v0.3: Decimal, var, atributos Ada, sufijo de unidad, base 1
+-- ============================================================
+
+module dinamica;
+
+import std.si.*;
+
+-- 1. Sistema de unidades (álgebra de exponentes, RFC-0002 §5.1)
+unit kg;
+unit m;
+unit s;
+unit N = kg * m / s^2;
+unit J = N * m;
+
+-- 2. Tipos exactos y acotados (Decimal<D, F>: D dígitos totales, F escala)
+type Masa        = Decimal<8, 3>[kg]      where 0.001 .. 10000.000;
+type Aceleracion = Decimal<6, 3>[m / s^2] where -100.000 .. 100.000;
+type Fuerza      = Decimal<12, 4>[N];
+type Distancia   = Decimal<8, 3>[m]       where 0.000 .. 100000.000;
+type Trabajo     = Decimal<20, 7>[J];
+type MasaTotal   = Decimal<12, 3>[kg]     where 0.000 .. 20000000.000;
+
+-- 3. Matmul verificado: (N x 1) * (1 x 3) -> (N x 3)
+--    Unidades: [kg] * [m/s^2] -> [N]
+--    Inferido exacto: Decimal<14, 6>[N], intervalo [-1_000_000.000000 .. 1_000_000.000000]
+--    EXPORTADA: cruza la frontera ABI C con validación "one check at the border"
+export function calcular_dinamica<N_PARTICULAS : Dim>(
+    masas : Matrix<N_PARTICULAS, 1, Masa>,
+    acel  : Matrix<1, 3, Aceleracion>
+) -> Matrix<N_PARTICULAS, 3, Fuerza> is
+begin
+    -- Escala 6 -> 4 exige 'round explícito (E0203 sin él);
+    -- el intervalo cabe en Fuerza, no se requiere checked.
+    return (masas * acel)'round(4, half_even);
+end calcular_dinamica;
+
+-- 4. Suma con cota genérica: el intervalo [N*0.001 .. N*10000.000]
+--    con N <= 1024 queda demostrado dentro de MasaTotal.
+--    Sin anotación: la inferencia deduce Decimal<11, 3>[kg] (cota N: +3 dígitos).
+export function masa_total<N : Dim in 1..1024>(
+    masas : Matrix<N, 1, Masa>
+) -> MasaTotal is
+begin
+    let suma = sum(masas);   -- inferido Decimal<11, 3>[kg] ⊆ MasaTotal, demostrado
+    return suma;
+end masa_total;
+
+-- 5. Acumulador con tipado fijo (RFC-0002 §4.3):
+--    `var` es la ÚNICA binding mutable y su anotación es el presupuesto (R10).
+--    Indexación base 1: i recorre 1..N (inclusivo).
+export function trabajo_total<N : Dim in 1..1024>(
+    fuerzas    : Matrix<N, 1, Fuerza>,
+    distancias : Matrix<N, 1, Distancia>
+) -> Result<Trabajo> is
+begin
+    var acc : Decimal<26, 7>[J] = 0[J];
+    for i in 1..N loop
+        -- [N] * [m] -> [J]; exacto Decimal<20, 7>[J] inferido; índices base 1 verificados
+        let trabajo_i = fuerzas[i, 1] * distancias[i, 1];
+        acc := acc + trabajo_i;   -- suma inferida Decimal<27,7> (acarreo); rango cabe en acc
+    end loop;
+    -- El intervalo acumulado puede exceder Trabajo -> checked obligatorio (E0501).
+    -- Sin 'round redundante: la escala de acc ya es 7; el estrechamiento real es checked.
+    return checked(acc);
+end trabajo_total;
+
+-- 6. Función PRIVADA (sin export): literales de matriz con sufijo de unidad.
+--    El sufijo fija el tipo del elemento: Decimal<4,3>[m/s^2] (errata M0:
+--    la v0.3 decía Decimal<5,3>) -> widening exacto a Aceleracion.
+function demo_gravedad(
+    masas : Matrix<8, 1, Masa>
+) -> Matrix<8, 3, Fuerza> is
+begin
+    let gravedad = [ 0.000, 0.000, -9.807[m/s^2] ];   -- Matrix<1, 3, Decimal<5,3>[m/s^2]>
+    return calcular_dinamica<8>(masas, gravedad);
+end demo_gravedad;
+
+-- Variante de 8 masas concretas (corpus de testing diferencial del backend C99):
+--   [ 1.000[kg] ; 2.500[kg] ; 0.800[kg] ; 12.750[kg] ; 3.300[kg] ; 0.150[kg] ; 45.000[kg] ; 7.125[kg] ]

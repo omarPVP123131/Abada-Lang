@@ -1,0 +1,65 @@
+-- geo.aba — cliente M18: math flotante COMPLETA (tan/asin/acos/atan2/pow/hypot).
+--
+-- La trigonometría es INEXACTA por naturaleza (R4): los ángulos y las
+-- razones viajan como Approx64 y lo que vuelve a Exact pasa por
+-- exact_checked (UN redondeo half_even documentado; puede fallar E0702
+-- si el f64 es no finito o no cabe en Decimal<P,F>). Las unidades SÍ
+-- verifican en flotante: hypot exige catetos HOMOGÉNEOS ([m] y [m]) y
+-- comparte su unidad; atan2/pow/sin exigen dimensionless — el radián es
+-- adimensional en SI, así que los ángulos van sin unidad.
+--
+-- Vector cruz de universos: pow(7.5, 0.5) flotante vs 'sqrt EXACTA (M17)
+-- sobre el RMS de [1,2,3,4] — dos universos, UNA respuesta: 2.738613.
+
+module geo;
+
+unit m;
+
+-- hipotenusa con unidades homogéneas: hypot(3[m], 4[m]) = 5[m].
+export function distancia_2d(x : Approx64[m], y : Approx64[m]) -> Result<Decimal<12, 6>[m]> is
+begin
+    return exact_checked<12, 6>(hypot(x, y));
+end distancia_2d;
+
+-- cateto opuesto y adyacente por trigonometría; la hipotenusa DEBE
+-- volver a `radio` (identidad pitagórica que hypot estabiliza).
+export function radio_trigonometrico(ang : Approx64, radio : Approx64[m]) -> Result<Decimal<12, 6>[m]> is
+begin
+    let dy = radio * sin(ang);
+    let dx = radio * cos(ang);
+    return exact_checked<12, 6>(hypot(dy, dx));
+end radio_trigonometrico;
+
+-- atan2(1, 1) es el f64 MÁS CERCANO a π/4: 0.785398 (half_even).
+export function azimut(dy : Approx64, dx : Approx64) -> Result<Decimal<12, 6>> is
+begin
+    return exact_checked<12, 6>(atan2(dy, dx));
+end azimut;
+
+-- pow(x, 0.5) es la sqrt flotante: cruza universos contra la raíz
+-- EXACTA 'sqrt de M17 (RFC-0002 v0.3.14).
+export function raiz_flotante(x : Approx64) -> Result<Decimal<12, 6>> is
+begin
+    return exact_checked<12, 6>(pow(x, approx(0.5)));
+end raiz_flotante;
+
+-- asin(0.5) = π/6 ≈ 0.523599.
+export function arco_seno(x : Approx64) -> Result<Decimal<12, 6>> is
+begin
+    return exact_checked<12, 6>(asin(x));
+end arco_seno;
+
+-- tan(atan2(1,1)) vuelve a 1.00000000: el f64 de π/4 arrastra una
+-- inexactitud de ~1e-16, POR DEBAJO del octavo decimal. La honestidad de
+-- la coma flotante: el error EXISTE aunque el redondeo lo esconda (el
+-- cruce pow(7.5, 0.5) vs 'sqrt exacta muestra los dos universos).
+export function tangente_de_cuarto() -> Result<Decimal<12, 8>> is
+begin
+    return exact_checked<12, 8>(tan(atan2(approx(1.000000), approx(1.000000))));
+end tangente_de_cuarto;
+
+-- cero argumentos: el sujeto del microbenchmark --bench (M18).
+export function cuarto() -> Result<Decimal<12, 6>> is
+begin
+    return exact_checked<12, 6>(atan2(approx(1.000000), approx(1.000000)));
+end cuarto;

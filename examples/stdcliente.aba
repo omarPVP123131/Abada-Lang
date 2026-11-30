@@ -1,0 +1,135 @@
+-- ============================================================
+-- stdcliente.aba — primer cliente de la stdlib EMBEBIDA (M7)
+-- Ábaco v0.4 · `import std.money.*;` resuelve contra la ROM del
+-- binario (checker/stdlib/money.aba vía include_str!) — no hay
+-- archivo std/ en el disco. Compara con cliente.aba (M6), cuyo
+-- import resuelve contra el hermano statslib.aba.
+-- Sin unidades: compón las tuyas en el llamador (limitación M7).
+-- ============================================================
+
+module stdcliente;
+
+import std.money.*;
+import std.si.*;
+import std.stat.*;
+
+unit s;
+unit m;
+
+-- La cláusula where ENCADENA entre módulos: este acotado [0,1] es la
+-- demostración que el checker consume para llamar a aplica_tasa (su
+-- param Tasa exige [0,1] en la stdlib).
+type Tasa = Decimal<5, 4> where 0.0000 .. 1.0000;
+
+-- 1. Compra con tasa: delega en la stdlib el producto exacto y el
+--    ÚNICO redondeo half_even a centavos.
+export function compra(base : Decimal<12, 2>, tasa : Tasa) -> Decimal<12, 2> is
+begin
+    return aplica_tasa(base, tasa);
+end compra;
+
+-- 2. Mitad exacta: el divisor LITERAL 2.00 está demostrado ≠ 0 DENTRO
+--    de la stdlib — el cliente no repite la demostración (R3).
+export function a_mitades(monto : Decimal<12, 2>) -> Decimal<12, 2> is
+begin
+    return mitad(monto);
+end a_mitades;
+
+-- 3. Cierre de precio con 4 decimales a centavos (half-even al par).
+export function cierra_precio(x : Decimal<12, 4>) -> Decimal<12, 2> is
+begin
+    return centavos(x);
+end cierra_precio;
+
+-- 4. Desglose sin sesgo: centavos redondeados y el trunco para el
+--    desglose contable (ambos desde la stdlib). La suma necesita 13
+--    dígitos: el checker lo DEMUESTRA por intervalos y exige el tipo
+--    honesto (Decimal<13, 2>), no uno más estrecho.
+export function desglose(x : Decimal<12, 4>) -> Decimal<13, 2> is
+begin
+    return trunca(x) + centavos(x);
+end desglose;
+
+-- 5. La sombra local manda TAMBIÉN sobre std: esta `mitad` local
+--    (tercios redondeados hacia arriba... simplificado a ×0.5 con
+--    centavo extra) gana a la de la stdlib en ESTE módulo.
+export function mitad(monto : Decimal<12, 2>) -> Decimal<12, 2> is
+begin
+    return monto'div(2.00, 2, ceiling);
+end mitad;
+
+-- 6. M8 — genérica de la ROM: C se liga por unificación (3) y la cota
+--    (1..10) se contrasta; el retorno Decimal<14,2> lo demuestra el
+--    intervalo (3 × 10^10 cabe).
+export function total_partes(v : Matrix<3, 1, Decimal<10, 2>>) -> Decimal<14, 2> is
+begin
+    return sumatoria(v);
+end total_partes;
+
+-- 7. M9 — std.stat flotante: media genérica de la ROM sobre datos
+--    [s]; el conteo n viaja explícito (dimensionless) y el álgebra
+--    de unidades hace el resto ([s]/[] = [s]).
+export function media_muestras(v : Matrix<4, 1, Approx64[s]>) -> Approx64[s] is
+begin
+    return media(v);
+end media_muestras;
+
+-- 7b. M9 — varianza muestral de la ROM (E[x²] − m²) → [s^2].
+export function dispersion(v : Matrix<4, 1, Approx64[s]>) -> Approx64[s^2] is
+begin
+    return varianza(v);
+end dispersion;
+
+-- 7c. M10 — el MISMO media de la ROM con datos [m]: la unidad del
+--     argumento liga el comodín y el retorno es Approx64[m] — sin
+--     copiar la función para cada unidad (transparente).
+export function media_metros(v : Matrix<3, 1, Approx64[m]>) -> Approx64[m] is
+begin
+    return media(v);
+end media_metros;
+
+-- 7d. M10 — varianza [m] → [m^2]: el comodín propaga POTENCIAS.
+export function dispersion_metros(v : Matrix<3, 1, Approx64[m]>) -> Approx64[m^2] is
+begin
+    return varianza(v);
+end dispersion_metros;
+
+-- 8. M9/M11 — media EXACTA de la ROM: sin conteo explícito —
+--    rows(v) con la cota 1..8 DEMUESTRA el divisor ≠ 0 (M11).
+export function cierra_media(v : Matrix<4, 1, Decimal<12, 6>[s]>) -> Decimal<13, 6>[s] is
+begin
+    return media_exacta(v);
+end cierra_media;
+
+-- 9. M9 — std.si exacto: kilo y micro desde la ROM (escala 2 y 8).
+export function escala_kilo(x : Decimal<10, 2>) -> Decimal<13, 2> is
+begin
+    return kilo(x);
+end escala_kilo;
+
+export function escala_micro(x : Decimal<10, 2>) -> Decimal<14, 8> is
+begin
+    return micro(x);
+end escala_micro;
+
+-- 11. M12 (O-5) — CStr: la etiqueta de build viaja en el binario y el
+--     anfitrión C la lee sin parsear nada.
+export function etiqueta() -> CStr is
+begin
+    return "stdcliente v0.4 (ROM: money+stat+si)";
+end etiqueta;
+
+-- 12. M13 (O-4) — 'mod: el residuo de repartir el total en tramos de
+--     100.00 es EXACTO y su intervalo [0, 100.00] DEMUESTRA la asignación
+--     al retorno (R3 sin checked; 0.00 ∈ [0, 100.00] es honesto: el
+--     residuo PUEDE ser cero).
+export function residuo(total : Decimal<12, 2>) -> Decimal<5, 2> is
+begin
+    return total'mod(100.00);
+end residuo;
+
+-- 13. Composición: usa la mitad LOCAL (techo), no la de la stdlib.
+export function escinde(monto : Decimal<12, 2>) -> Decimal<13, 2> is
+begin
+    return mitad(monto) + aplica_tasa(monto, 0.0100);
+end escinde;

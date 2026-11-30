@@ -1,0 +1,70 @@
+-- ============================================================
+-- statslib.aba — biblioteca de estadística flotante (M6)
+-- Ábaco v0.4 · primer módulo BIBLIOTECA del corpus
+-- Exporta funciones que `cliente.aba` consume vía `import statslib.*`.
+-- Las funciones sin `export` son PRIVADAS: no son visibles desde
+-- fuera (el checker lo informa con E9990 y sugerencia de export).
+-- ============================================================
+
+module statslib;
+
+unit s;
+
+-- Exportada: duplica el valor (f64 con unidades verificadas).
+export function duplica(x : Approx64[s]) -> Approx64[s] is
+begin
+    return x + x;
+end duplica;
+
+-- Exportada: media de dos muestras (división flotante, orden
+-- documentado; E0601 si el divisor literal fuese 0).
+export function media(a : Approx64[s], b : Approx64[s]) -> Approx64[s] is
+begin
+    return (a + b) / 2.0f64;
+end media;
+
+-- Exportada (Exact): redondeo half_even a la escala del destino con
+-- rango demostrado por las cotas where — el tramo exacto del proyecto.
+type Medida = Decimal<8, 3>[s] where -1000.000 .. 1000.000;
+
+export function redondeo3(x : Medida) -> Medida is
+begin
+    return x'round(3, half_even);
+end redondeo3;
+
+-- Exportada: suma fija de una matriz flotante 4×1 (cross-module con
+-- matrices: dims calificadas en el IR, mismo ABI aplanado).
+export function suma4(t : Matrix<4, 1, Approx64[s]>) -> Approx64[s] is
+begin
+    return t[1, 1] + t[2, 1] + t[3, 1] + t[4, 1];
+end suma4;
+
+-- Exportada GENÉRICA (M8): suma una columna de C filas (C ∈ 1..16),
+-- cruzando módulos con el genérico LIGADO por unificación y su cota
+-- contrastada en cada llamada (E0402 si la viola).
+export function sumaN<C : Dim in 1..16>(v : Matrix<C, 1, Approx64[s]>) -> Approx64[s] is
+begin
+    var acc : Approx64[s] = 0.0f64;
+    for i in 1..C loop
+        acc := acc + v[i, 1];
+    end loop;
+    return acc;
+end sumaN;
+
+-- Exportada GENÉRICA exacta (M8): suma C montos Decimal<8,3>[s]
+-- (el alias Medida); 8 filas × 1000.000 → Decimal<14,3> demostrado.
+export function suma_exacta<C : Dim in 1..8>(v : Matrix<C, 1, Medida>) -> Decimal<14, 3>[s] is
+begin
+    var acc : Decimal<14, 3>[s] = 0.000;
+    for i in 1..C loop
+        acc := acc + v[i, 1];
+    end loop;
+    return acc;
+end suma_exacta;
+
+-- PRIVADA: utilidad interna; llamarla desde otro módulo es E9990
+-- con la nota "es PRIVADA del módulo importado statslib".
+function compensa(x : Approx64[s]) -> Approx64[s] is
+begin
+    return x + 0.0000001f64;
+end compensa;

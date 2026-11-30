@@ -1,0 +1,129 @@
+-- ============================================================
+-- stdlib/stat.aba — std.stat: estadística exacta y flotante (M9)
+-- Ábaco v0.4 · embebida en el binario (include_str!, ROM).
+--
+-- Reglas de la stdlib M9/M10/M11 (además de las de M7):
+--   * M10: media y varianza son TRANSPARENTES A UNIDADES: el
+--     parámetro `Approx64[*]` liga la unidad del argumento en cada
+--     llamada ([s] → retorno [s]; [m] → [m]; varianza → [*^2]).
+--     media_exacta sigue monomórfica [s]: el comodín es de momento
+--     solo del universo Approx (Decimal con unidad implica escala
+--     y ABI — candidato v0.5).
+--   * M11: el CONTEO ya no es un parámetro — `rows(v)` materializa
+--     la dimensión REAL como Decimal exacto con intervalo [1,hi]
+--     demostrado por la cota `Dim in lo..hi`. En flotante atraviesa
+--     approx() (explícito, R4); en Exact es el divisor de 'div cuya
+--     demostración ≠ 0 vive en la cota — sin checked.
+--   * El CONTEO viaja como parámetro dimensionless: el álgebra de
+--     unidades flotantes ya lo trata ([s]/[] = [s]); convertir una
+--     Dim en valor es candidato para v0.5.
+--   * El retorno de media_exacta es Decimal<13,6>: con n=1 la media
+--     es la suma completa (8 × 10^6/10^6 → 13 dígitos demostrado).
+-- ============================================================
+
+module std.stat;
+
+unit s;
+
+-- Media flotante genérica y TRANSPARENTE A UNIDADES (M8+M10+M11):
+-- C se liga por unificación de dims; `*` se liga con la unidad del
+-- argumento; el conteo es rows(v) — sin parámetro artificial.
+export function media<C : Dim in 1..64>(
+    v : Matrix<C, 1, Approx64[*]>
+) -> Approx64[*] is
+begin
+    return sum(v) / approx(rows(v));
+end media;
+
+-- Varianza muestral flotante por la fórmula computacional
+-- E[x²] − m²: q = v'*v (suma de cuadrados, orden ascendente §2.6);
+-- el resultado queda en [s^2] por álgebra de unidades.
+export function varianza<C : Dim in 1..64>(
+    v : Matrix<C, 1, Approx64[*]>
+) -> Approx64[*^2] is
+begin
+    let n = approx(rows(v));
+    let m = sum(v) / n;
+    let q = v'transpose * v;
+    return q[1, 1] / n - m * m;
+end varianza;
+
+-- Media EXACTA: suma exacta de C muestras Decimal<12,6>[s] y UN
+-- 'div half_even cuyo divisor es rows(v): la cota `C in 1..8`
+-- DEMUESTRA el intervalo [1,8] — ≠ 0 por demostración, no por
+-- checked. Retorno honesto Decimal<13,6>: con C = 1 la media es la
+-- suma completa.
+export function media_exacta<C : Dim in 1..8>(
+    v : Matrix<C, 1, Decimal<12, 6>[s]>
+) -> Decimal<13, 6>[s] is
+begin
+    return sum(v)'div(rows(v), 6, half_even);
+end media_exacta;
+
+-- ─── M17: estadística de ORDEN (mediana/min/max) ──────────────────────
+-- Ordenar exige swaps EN SITIO (M15 destranca) y COPIA por valor (M16):
+-- `var M = v` es un buffer propio escribible. Los índices son expresiones
+-- con intervalo DEMOSTRADO ⊆ [1, C] (M17): `pos` (var con intervalo
+-- [1, C]) y `mid+1`. El par se promedia con 'div(2) — divisor demostrado.
+
+-- Selección: mínimo por posición i (búsqueda en j > i con guard), swap
+-- en sitio. O(C²) — honesto para C ≤ 64.
+export function mediana<C : Dim in 1..64>(
+    v : Matrix<C, 1, Decimal<12, 6>>
+) -> Decimal<13, 6> is
+begin
+    var M : Matrix<C, 1, Decimal<12, 6>> = v;
+    var tmp : Decimal<12, 6> = 0;
+    var pos : Decimal<3, 0> = 0;
+    for i in 1..C loop
+        pos := i;
+        for j in 1..C loop
+            if j > i then
+                if M[j, 1] < M[pos, 1] then
+                    pos := j;
+                end if;
+            end if;
+        end loop;
+        tmp := M[i, 1];
+        M[i, 1] := M[pos, 1];
+        M[pos, 1] := tmp;
+    end loop;
+    let n = rows(M);
+    var mid : Decimal<3, 0> = 0;
+    mid := (n + 1) 'div(2, 0, floor);
+    var r : Decimal<13, 6> = 0;
+    if n 'mod(2) = 1 then
+        r := M[mid, 1];
+    else
+        var mid2 : Decimal<3, 0> = 0;
+        mid2 := mid + 1;
+        r := (M[mid, 1] + M[mid2, 1]) 'div(2, 6, half_even);
+    end if;
+    return r;
+end mediana;
+
+export function minimo<C : Dim in 1..64>(
+    v : Matrix<C, 1, Decimal<12, 6>>
+) -> Decimal<12, 6> is
+begin
+    var m : Decimal<12, 6> = v[1, 1];
+    for i in 1..C loop
+        if v[i, 1] < m then
+            m := v[i, 1];
+        end if;
+    end loop;
+    return m;
+end minimo;
+
+export function maximo<C : Dim in 1..64>(
+    v : Matrix<C, 1, Decimal<12, 6>>
+) -> Decimal<12, 6> is
+begin
+    var m : Decimal<12, 6> = v[1, 1];
+    for i in 1..C loop
+        if v[i, 1] > m then
+            m := v[i, 1];
+        end if;
+    end loop;
+    return m;
+end maximo;

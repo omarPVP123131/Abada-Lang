@@ -1,0 +1,55 @@
+-- eigen.aba — cliente M20: AUTOVALORES de matrices simétricas por
+-- Jacobi cíclico EXACTO (std.linalg.jacobi).
+--
+-- La diagonalización usa el inventario completo del prototipo:
+--   * bucles con cotas (M3/M11) sobre TODOS los pares p<q × 8 barridos;
+--   * escritura en sitio (M15) y copia por valor (M16);
+--   * la rotación se construye con la raíz EXACTA 'sqrt (M17):
+--     t = signo(θ)/(|θ|+√(θ²+1)), c = 1/√(t²+1) — half_even a escala 8
+--     en cada paso, error decimal visible en el tipo (sin arrastre
+--     binario); el intervalo de th² exige 'abs (no rastrea identidad —
+--     la misma limitación honesta documentada en M17);
+--   * guard `if P[p,q] /= 0` salta pares ya diagonalizados (una matriz
+--     DIAGONAL pasa intacta) y la división de riesgo va en checked(...)?;
+--   * 2.0·x con el coeficiente P3-Mul (M19).
+--
+-- Retorno: P = Jᵀ·A·J DIAGONALIZADA completa — la diagonal SON los
+-- autovalores y el fuera-de-diagonal residual ES la estimación de
+-- convergencia (visible, no escondida). Exige A simétrica.
+
+module eigen;
+
+import std.linalg.*;
+
+-- [[4, 1]; [1, 3]]: λ = (7 ± √5)/2 → 4.61803399 / 2.38196601.
+-- Los últimos dígitos llevan el redondeo honesto de 8 barridos
+-- half_even a escala 8 (±1 ulp del valor analítico).
+export function lambda_2x2() -> Result<Matrix<2, 2, Decimal<14, 8>>> is
+begin
+    var A : Matrix<2, 2, Decimal<14, 8>> = [4.00000000, 1.00000000; 1.00000000, 3.00000000];
+    return jacobi(A);
+end lambda_2x2;
+
+-- matriz DIAGONAL: el guard salta los pares con a_pq = 0 — los
+-- autovalores SON la diagonal, INTACTA (ninguna rotación perturba).
+export function lambda_diagonal() -> Result<Matrix<2, 2, Decimal<14, 8>>> is
+begin
+    var D : Matrix<2, 2, Decimal<14, 8>> = [2.00000000, 0.00000000; 0.00000000, 3.00000000];
+    return jacobi(D);
+end lambda_diagonal;
+
+-- 3×3 con bloque acoplado [[2, 0.5]; [0.5, 3]] y valor aislado 6:
+-- λ = (5 ± √2)/2 → 3.20710678 / 1.79289322, y 6.00000000.
+export function lambda_3x3() -> Result<Matrix<3, 3, Decimal<14, 8>>> is
+begin
+    var A : Matrix<3, 3, Decimal<14, 8>> = [2.00000000, 0.50000000, 0.00000000; 0.50000000, 3.00000000, 0.00000000; 0.00000000, 0.00000000, 6.00000000];
+    return jacobi(A);
+end lambda_3x3;
+
+-- la TRAZA se preserva: λ1 + λ2 = a11 + a22 = 7 (invariante de la
+-- similitud ortogonal — cada rotación es una base change isométrica).
+export function traza_preservada() -> Result<Decimal<17, 8>> is
+begin
+    let J = jacobi([4.00000000, 1.00000000; 1.00000000, 3.00000000])?;
+    return checked(J[1, 1] + J[2, 2]);
+end traza_preservada;

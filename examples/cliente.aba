@@ -1,0 +1,70 @@
+-- ============================================================
+-- cliente.aba — primer CLIENTE de una biblioteca Ábaco (M6)
+-- Ábaco v0.4 · linking multi-módulo end-to-end
+-- `import statslib.*;` resuelve contra el archivo hermano
+-- `statslib.aba`: sus funciones EXPORTADAS se verifican con
+-- comparación estructural y enlazan al IR calificado
+-- (`statslib.media`, símbolo C `aba_cliente_statslib_media`).
+-- ============================================================
+
+module cliente;
+
+import statslib.*;
+
+-- Estructuralmente idéntico al `Medida` de statslib (los alias NO
+-- cruzan módulos; la comparación es sobre tipos resueltos).
+type Medida = Decimal<8, 3>[s] where -1000.000 .. 1000.000;
+
+unit s;
+
+-- 1. Composición cross-módulo (flotante): media de la lib y duplica
+--    de la lib, conectados por el checker del proyecto.
+export function pipeline(a : Approx64[s], b : Approx64[s]) -> Approx64[s] is
+begin
+    let m = media(a, b);        -- statslib.media (calificado en el IR)
+    return duplica(m);          -- statslib.duplica
+end pipeline;
+
+-- 2. Mezcla de universos con frontera en la lib: exacto local →
+--    flotante de la lib → exacto otra vez (todo verificado).
+--    El retorno es el tipo EXACTO completo (sin where): exact_checked<8,3>
+--    garantiza cabe en Decimal<8,3>; el rango acotado de Lectura es una
+--    obligación ADICIONAL que el Result no puede demostrar (§3.7).
+type Lectura = Decimal<8, 3>[s] where -1000.000 .. 1000.000;
+
+export function cierra(x : Lectura, y : Lectura) -> Result<Decimal<8, 3>[s]> is
+begin
+    let m = media(approx(x), approx(y));   -- Exact → Approx → lib
+    return exact_checked<8, 3>(m);         -- Approx → Exact (Result)
+end cierra;
+
+-- 3. Función propia del cliente: demuestra que la sombra local mandaría —
+--    si el cliente declarara su propia `duplica`, TODAS las llamadas a
+--    `duplica` dentro del cliente resolverían a la local (el checker inyecta
+--    las de la lib sin pisar nombres). Aquí `triplica` es nombre propio.
+-- 4. Cross-module con MATRIZ flotante: la lib suma una 4×1 completa.
+export function total(t : Matrix<4, 1, Approx64[s]>) -> Approx64[s] is
+begin
+    return suma4(t);
+end total;
+
+-- 5. M8 — genéricos CROSS-MODULE: C se liga por unificación (3) y la
+--    cota del callee (1..16) se contrasta en la llamada.
+export function totalN(v : Matrix<3, 1, Approx64[s]>) -> Approx64[s] is
+begin
+    return sumaN(v);
+end totalN;
+
+-- 6. Genérico EXACTO cross-module: los ALIAS no cruzan módulos (M6
+--    inyecta firmas, no tipos) — el cliente declara SU alias Medida
+--    estructuralmente idéntico al de statslib y la comparación
+--    estructural hace el resto.
+export function totalE(v : Matrix<3, 1, Medida>) -> Decimal<14, 3>[s] is
+begin
+    return suma_exacta(v);
+end totalE;
+
+export function triplica(a : Approx64[s]) -> Approx64[s] is
+begin
+    return a + a + a;    -- ×3 local; `duplica` sigue siendo la de la lib (×2)
+end triplica;

@@ -1,0 +1,361 @@
+//! Diagnósticos como objetos de valor (RFC-0002 §10, Apéndice B).
+//!
+//! El diagnóstico ES parte del producto: código estable, span (línea:columna),
+//! contexto jerárquico (`módulo > función > sentencia`), notas con los valores
+//! que el solver conocía y sugerencia de corrección. M1 añade spans reales del
+//! lexer y salida `--diag=json` (sin dependencias: serialización manual).
+
+/// Posición en el código fuente (1-based; `line = 0` = sintético, sin parser).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub struct Span {
+    pub line: u32,
+    pub col: u32,
+}
+
+impl Span {
+    pub fn new(line: u32, col: u32) -> Self {
+        Self { line, col }
+    }
+
+    /// Span sintético (AST construido a mano — corpus M0).
+    pub fn synthetic() -> Self {
+        Self { line: 0, col: 0 }
+    }
+
+    pub fn is_real(&self) -> bool {
+        self.line > 0
+    }
+}
+
+/// Códigos de error estables (RFC-0002 Apéndice B + RFC-0003 v0.3).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum DiagCode {
+    /// Error de linking multi-módulo (M6): ciclo de imports, nombre de
+    /// módulo que no cuadra con el archivo, profundidad excedida.
+    E0100,
+    /// Tipo `Decimal` imposible: `F > D` o `D > 38`.
+    E0101,
+    /// Presupuesto de dígitos excedido en una subexpresión.
+    E0102,
+    /// Literal no ajustable al destino sin redondeo explícito.
+    E0201,
+    /// Estrechamiento de escala implícito (falta `'round`).
+    E0203,
+    /// Orden de estrechamiento incorrecto (`checked` antes de `'round`).
+    E0204,
+    /// Aserción de tipo no verificada (anotación `let` que difiere de la inferencia).
+    E0205,
+    /// Unidades incompatibles (vectores de exponentes distintos).
+    E0301,
+    /// Dimensiones no unificables (con contraejemplo).
+    E0401,
+    /// Dimensión fuera de la gramática lineal v0.1 / cota requerida ausente.
+    E0402,
+    /// Índice literal fuera del rango base 1 (`1..R` / `1..C`).
+    E0403,
+    /// Intervalo fuera del rango del destino sin `saturate`/`checked`/`assume`.
+    E0501,
+    /// Divisor posiblemente nulo sin `checked`.
+    E0601,
+    /// M17: raíz `'sqrt` sobre valor posiblemente negativo.
+    E0602,
+    /// Mezcla implícita de universos (Exact/Approx).
+    E0701,
+    /// Presupuesto de memoria estática excedido.
+    E0801,
+    /// Error de sintaxis (familia E09xx, introducida con el parser de M1).
+    E0900,
+    /// Interno: operación definida en la spec pero no implementada en el prototipo.
+    E9990,
+}
+
+impl DiagCode {
+    /// Identificador textual del código.
+    pub fn id(&self) -> &'static str {
+        match self {
+            Self::E0100 => "E0100",
+            Self::E0101 => "E0101",
+            Self::E0102 => "E0102",
+            Self::E0201 => "E0201",
+            Self::E0203 => "E0203",
+            Self::E0204 => "E0204",
+            Self::E0205 => "E0205",
+            Self::E0301 => "E0301",
+            Self::E0401 => "E0401",
+            Self::E0402 => "E0402",
+            Self::E0403 => "E0403",
+            Self::E0501 => "E0501",
+            Self::E0601 => "E0601",
+            Self::E0602 => "E0602",
+            Self::E0701 => "E0701",
+            Self::E0801 => "E0801",
+            Self::E0900 => "E0900",
+            Self::E9990 => "E9990",
+        }
+    }
+
+    /// Número del código tal como viaja en `aba_res.err` del C emitido.
+    pub fn num(&self) -> i64 {
+        match self {
+            Self::E0100 => 100,
+            Self::E0101 => 101,
+            Self::E0102 => 102,
+            Self::E0201 => 201,
+            Self::E0203 => 203,
+            Self::E0204 => 204,
+            Self::E0205 => 205,
+            Self::E0301 => 301,
+            Self::E0401 => 401,
+            Self::E0402 => 402,
+            Self::E0403 => 403,
+            Self::E0501 => 501,
+            Self::E0601 => 601,
+            Self::E0602 => 602,
+            Self::E0701 => 701,
+            Self::E0801 => 801,
+            Self::E0900 => 900,
+            Self::E9990 => 9990,
+        }
+    }
+
+    /// Título canónico por NÚMERO de código (fuente de la tabla
+    /// `aba_error_message` del C emitido — M12, O-5).
+    pub fn title_for(num: i64) -> Option<&'static str> {
+        Some(match num {
+            100 => "error de linking del proyecto",
+            101 => "tipo Decimal imposible",
+            102 => "presupuesto de dígitos excedido",
+            201 => "literal no ajustable al destino",
+            203 => "estrechamiento de escala implícito",
+            204 => "orden de estrechamiento incorrecto",
+            205 => "aserción de tipo no verificada",
+            301 => "unidades incompatibles",
+            401 => "dimensiones no unificables",
+            402 => "dimensión fuera del alcance lineal v0.1",
+            403 => "índice fuera de rango (base 1)",
+            501 => "intervalo fuera del rango del destino",
+            601 => "divisor posiblemente nulo",
+            701 => "mezcla implícita de universos",
+            702 => "no representable en el destino",
+            710 => "obligación assume incumplida",
+            801 => "presupuesto de memoria estática excedido",
+            900 => "error de sintaxis",
+            9990 => "no implementado en el prototipo",
+            _ => return None,
+        })
+    }
+
+    /// Catálogo completo (número, título) — para la tabla del backend C.
+    /// Incluye los códigos SOLO-RUNTIME (E0702/E0710) que no tienen
+    /// variante en tiempo de verificación (RtErr los produce directo).
+    pub fn catalog() -> Vec<(i64, &'static str)> {
+        use DiagCode::*;
+        let mut v: Vec<(i64, &'static str)> = [
+            E0100, E0101, E0102, E0201, E0203, E0204, E0205, E0301, E0401, E0402, E0403, E0501,
+            E0601, E0602, E0701, E0801, E0900, E9990,
+        ]
+        .iter()
+        .map(|c| (c.num(), c.title()))
+        .collect();
+        // Códigos del RUNTIME (RFC-0002 Apéndice B, sin variante de check).
+        v.push((702, "no representable en el destino"));
+        v.push((710, "obligación assume incumplida"));
+        v.sort_by_key(|(n, _)| *n);
+        v
+    }
+
+    /// Título en español (idioma de diagnósticos — RFC-0003 v0.3, decisión O-1).
+    pub fn title(&self) -> &'static str {
+        match self {
+            Self::E0100 => "error de linking del proyecto",
+            Self::E0101 => "tipo Decimal imposible",
+            Self::E0102 => "presupuesto de dígitos excedido",
+            Self::E0201 => "literal no ajustable al destino",
+            Self::E0203 => "estrechamiento de escala implícito",
+            Self::E0204 => "orden de estrechamiento incorrecto",
+            Self::E0205 => "aserción de tipo no verificada",
+            Self::E0301 => "unidades incompatibles",
+            Self::E0401 => "dimensiones no unificables",
+            Self::E0402 => "dimensión fuera del alcance lineal v0.1",
+            Self::E0403 => "índice fuera de rango (base 1)",
+            Self::E0501 => "intervalo fuera del rango del destino",
+            Self::E0601 => "divisor posiblemente nulo",
+            Self::E0602 => "raíz de posiblemente negativo",
+            Self::E0701 => "mezcla implícita de universos",
+            Self::E0801 => "presupuesto de memoria estática excedido",
+            Self::E0900 => "error de sintaxis",
+            Self::E9990 => "no implementado en el prototipo",
+        }
+    }
+}
+
+/// Diagnóstico estructurado: código + span + contexto + detalle + notas + ayuda.
+#[derive(Clone, Debug)]
+pub struct Diagnostic {
+    pub code: DiagCode,
+    pub span: Option<Span>,
+    pub context: String,
+    pub detail: String,
+    pub notes: Vec<String>,
+    pub help: Option<String>,
+}
+
+impl Diagnostic {
+    /// Construye un diagnóstico mínimo (contexto se enriquece por el llamador).
+    pub fn new(code: DiagCode, detail: impl Into<String>) -> Self {
+        Self {
+            code,
+            span: None,
+            context: String::new(),
+            detail: detail.into(),
+            notes: Vec::new(),
+            help: None,
+        }
+    }
+
+    /// Añade contexto jerárquico (módulo > función > sentencia).
+    pub fn with_context(mut self, ctx: impl Into<String>) -> Self {
+        self.context = ctx.into();
+        self
+    }
+
+    /// Fija el span (fuerza: diagnóstico emitido directamente por el parser).
+    pub fn with_span(mut self, s: Span) -> Self {
+        self.span = Some(s);
+        self
+    }
+
+    /// Adjunta el span del nodo si el diagnóstico aún no tiene uno (M1:
+    /// cada error semántico hereda el span de su expresión/sentencia).
+    pub fn with_span_if_none(mut self, s: Span) -> Self {
+        if s.is_real() && self.span.is_none() {
+            self.span = Some(s);
+        }
+        self
+    }
+
+    /// Encadena una nota (lo que el solver sabía).
+    pub fn note(mut self, n: impl Into<String>) -> Self {
+        self.notes.push(n.into());
+        self
+    }
+
+    /// Fija la sugerencia de corrección.
+    pub fn help(mut self, h: impl Into<String>) -> Self {
+        self.help = Some(h.into());
+        self
+    }
+
+    /// Render en el formato de RFC-0002 §10.
+    pub fn render(&self) -> String {
+        let mut s = String::new();
+        s.push_str(&format!("error[{}]: {}\n", self.code.id(), self.code.title()));
+        match self.span {
+            Some(sp) if sp.is_real() => {
+                s.push_str(&format!("  --> {}:{}:{}\n", self.context, sp.line, sp.col));
+            }
+            _ => {
+                s.push_str(&format!("  --> {}\n", self.context));
+            }
+        }
+        s.push_str("   |\n");
+        s.push_str(&format!("   | {}\n", self.detail));
+        for n in &self.notes {
+            s.push_str(&format!("   nota: {}\n", n));
+        }
+        if let Some(h) = &self.help {
+            s.push_str(&format!("   ayuda: {}\n", h));
+        }
+        s
+    }
+
+    /// Serialización JSON mínima (cero dependencias) para `--diag=json`.
+    pub fn json(&self) -> String {
+        let notes: Vec<String> = self.notes.iter().map(|n| format!("\"{}\"", json_escape(n))).collect();
+        let help = match &self.help {
+            Some(h) => format!("\"{}\"", json_escape(h)),
+            None => "null".to_string(),
+        };
+        let (line, col) = match self.span {
+            Some(sp) if sp.is_real() => (sp.line.to_string(), sp.col.to_string()),
+            _ => ("null".to_string(), "null".to_string()),
+        };
+        format!(
+            "{{\"code\":\"{}\",\"title\":\"{}\",\"context\":\"{}\",\"line\":{},\"col\":{},\"detail\":\"{}\",\"notes\":[{}],\"help\":{}}}",
+            self.code.id(),
+            json_escape(self.code.title()),
+            json_escape(&self.context),
+            line,
+            col,
+            json_escape(&self.detail),
+            notes.join(","),
+            help
+        )
+    }
+}
+
+/// Escape JSON mínimo (cero dependencias).
+pub fn json_escape(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for c in s.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
+            c => out.push(c),
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn render_formato_rfc_con_span() {
+        let d = Diagnostic::new(DiagCode::E0301, "unidades [m] ≠ [m/s] en la suma")
+            .with_context("fusion.exa > let x")
+            .with_span(Span::new(8, 20))
+            .note("pos: (m: 1)")
+            .note("vel: (m: 1, s: -1)")
+            .help("usa `pos + vel * dt` con dt: Decimal<_,_>[s]");
+        let r = d.render();
+        assert!(r.starts_with("error[E0301]: unidades incompatibles"));
+        assert!(r.contains("--> fusion.exa > let x:8:20"));
+        assert!(r.contains("ayuda:"));
+    }
+
+    #[test]
+    fn span_sintetico_no_se_muestra() {
+        let d = Diagnostic::new(DiagCode::E0501, "no cabe").with_context("m > fn f");
+        assert!(d.render().contains("--> m > fn f\n"));
+        assert!(!d.render().contains(":0:0"));
+    }
+
+    #[test]
+    fn json_escapa_y_estructura() {
+        let d = Diagnostic::new(DiagCode::E0900, "se esperaba \";\"")
+            .with_context("mod > fn")
+            .with_span(Span::new(3, 7))
+            .note("nota \"con comillas\"");
+        let j = d.json();
+        assert!(j.starts_with("{\"code\":\"E0900\""));
+        assert!(j.contains("\"line\":3"));
+        assert!(j.contains("\"col\":7"));
+        assert!(j.contains("se esperaba \\\";\\\""));
+        assert!(j.contains("nota \\\"con comillas\\\""));
+    }
+
+    #[test]
+    fn with_span_if_none_no_pisa() {
+        let d = Diagnostic::new(DiagCode::E0900, "parser").with_span(Span::new(1, 1));
+        let d2 = d.clone().with_span_if_none(Span::new(9, 9));
+        assert_eq!(d2.span, Some(Span::new(1, 1)));
+        let d3 = Diagnostic::new(DiagCode::E0501, "semántico").with_span_if_none(Span::new(5, 2));
+        assert_eq!(d3.span, Some(Span::new(5, 2)));
+    }
+}

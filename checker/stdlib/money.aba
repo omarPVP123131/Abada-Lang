@@ -1,0 +1,60 @@
+-- ============================================================
+-- stdlib/money.aba — std.money: funciones monetarias exactas (M7)
+-- Ábaco v0.4 · stdlib EMBEBIDA en el binario (include_str!, ROM):
+-- no se busca en disco; añadir módulo = archivo aquí + fila en
+-- `app::stdlib::lookup`.
+--
+-- Reglas de la stdlib M7:
+--   * Sin genéricos: no cruzan módulos (limitación M6 documentada).
+--   * Sin unidades: el llamador compone las suyas (sin polimorfismo
+--     de unidades entre módulos).
+--   * Toda pérdida es explícita: UN redondeo half_even a centavos.
+--   * La cláusula where de Tasa ES la demostración de rango que el
+--     checker consume para aceptar el retorno a Decimal<12,2> sin
+--     checked (RFC-0003 §8, errata RFC-0002 §5.2).
+-- ============================================================
+
+module std.money;
+
+-- Tasa como fracción [0, 1]: el acotado where reduce el intervalo del
+-- producto base×tasa a ±10^10 → caben 12 dígitos a escala 2.
+type Tasa = Decimal<5, 4> where 0.0000 .. 1.0000;
+
+-- Redondeo half-even a centavos desde 4 decimales (RFC-0002 §3:
+-- empates al par; el intervalo se redondea hacia afuera).
+export function centavos(x : Decimal<12, 4>) -> Decimal<12, 2> is
+begin
+    return x'round(2, half_even);
+end centavos;
+
+-- Truncado hacia cero a centavos (desglose sin sesgo acumulado).
+export function trunca(x : Decimal<12, 4>) -> Decimal<12, 2> is
+begin
+    return x'round(2, truncate);
+end trunca;
+
+-- Aplica una tasa (fracción) a un monto: producto exacto a 6
+-- decimales y UN redondeo half_even final a centavos.
+export function aplica_tasa(base : Decimal<12, 2>, tasa : Tasa) -> Decimal<12, 2> is
+begin
+    return (base * tasa)'round(2, half_even);
+end aplica_tasa;
+
+-- GENÉRICA (M8): suma C montos Decimal<10,2>; 10 filas × 10^10 →
+-- Decimal<14,2> demostrado por intervalos. La cota 1..10 se contrasta
+-- en cada llamada, también desde módulos de usuario.
+export function sumatoria<C : Dim in 1..10>(v : Matrix<C, 1, Decimal<10, 2>>) -> Decimal<14, 2> is
+begin
+    var acc : Decimal<14, 2> = 0.00;
+    for i in 1..C loop
+        acc := acc + v[i, 1];
+    end loop;
+    return acc;
+end sumatoria;
+
+-- Mitad exacta de un monto: divisor LITERAL 2.00, demostrado ≠ 0 (R3);
+-- 'div redondea half_even a la escala del destino.
+export function mitad(monto : Decimal<12, 2>) -> Decimal<12, 2> is
+begin
+    return monto'div(2.00, 2, half_even);
+end mitad;

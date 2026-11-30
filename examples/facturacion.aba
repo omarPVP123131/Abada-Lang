@@ -1,0 +1,85 @@
+-- ============================================================
+-- facturacion.aba — Pipeline de cobro exacto con IVA y divisas
+-- Ábaco v0.3 · universo Exact · toda pérdida es explícita
+-- Corpus de aceptación de M0/M1 (RFC-0003 §7)
+-- Sintaxis v0.3: Decimal, var, atributos Ada, sufijo de unidad, base 1
+-- ============================================================
+
+module facturacion;
+
+import std.money.*;
+
+-- 1. Unidades monetarias (RFC-0002 §5.2: divisas + procedencia)
+unit USD;
+unit EUR;
+
+-- 2. Tipos exactos y acotados
+type PrecioUSD  = Decimal<10, 2>[USD]  where 0.00 .. 1000000.00;
+type Impuesto   = Decimal<3, 2>        where 0.00 .. 1.00;
+type Cantidad   = Decimal<4, 0>        where 0 .. 9999;
+type MontoEUR   = Decimal<12, 2>[EUR]  where 0.00 .. 10000000.00;
+
+const IVA_FRONTERA : Impuesto = 0.16;
+
+-- 3. Subtotal (PRIVADA): Hadamard elementwise + suma acotada por C
+--    precios .* cantidades: exacto Decimal<14, 2>[USD] por línea
+--    sum con C <= 1000: inferido Decimal<17, 2>[USD], intervalo
+--    [0 .. 999_899_999_900_010.00] demostrado (verificado por el solver M1)
+function subtotal_cobrado<C : Dim in 1..1000>(
+    precios    : Matrix<C, 1, PrecioUSD>,
+    cantidades : Matrix<C, 1, Cantidad>
+) -> Decimal<20, 2>[USD] is
+begin
+    let lineas = sum(precios .* cantidades);
+    return lineas;   -- rango [0 .. 10^13] ⊆ Decimal<20,2> demostrado
+end subtotal_cobrado;
+
+-- 4. IVA (EXPORTADA): exactitud total hasta el estrechamiento explícito final
+export function aplicar_iva(
+    subtotal : Decimal<20, 2>[USD],
+    tasa     : Impuesto
+) -> Result<PrecioUSD> is
+begin
+    let iva         = subtotal * tasa;    -- exacto: Decimal<23, 4>[USD], inferido
+    let total_bruto = subtotal + iva;     -- acarreo +1 dígito: Decimal<24, 4>[USD]
+    -- Escala 4 -> 2 exige 'round explícito (E0203); el rango no es demostrable
+    -- dentro de PrecioUSD -> checked (E0501). Orden normativo: 'round antes de checked.
+    return checked(total_bruto'round(2, half_even));
+end aplicar_iva;
+
+-- 5. Comparaciones sin coerción (R5): literales con sufijo de unidad
+function tasa_por_volumen(subtotal : Decimal<20, 2>[USD]) -> Impuesto is
+begin
+    if subtotal >= 100000.00[USD] then
+        return 0.10;
+    elsif subtotal >= 10000.00[USD] then
+        return 0.12;
+    else
+        return 0.16;
+    end if;
+end tasa_por_volumen;
+
+-- 6. Divisas (EXPORTADA): procedencia obligatoria (Fuente<T>) y cancelación dimensional
+--    [EUR] * [USD/EUR] -> [USD]
+--    Errata RFC-0002 §5.2 corregida: las cláusulas where SON la demostración
+--    que el compilador consume para aceptar el retorno sin checked (RFC-0003 §8).
+type TipoCambioUSDperEUR = Decimal<12, 6>[USD / EUR] where 0.000001 .. 100.000000;
+
+export function convertir_eur_a_usd(
+    monto : MontoEUR,
+    fx    : Fuente<TipoCambioUSDperEUR>
+) -> Decimal<12, 2>[USD] is
+begin
+    let bruto = monto * fx.valor();     -- exacto: Decimal<24, 8>[USD], inferido
+    return bruto'round(2, half_even);   -- rango <= 10^9 demostrado por las cotas where
+end convertir_eur_a_usd;
+
+-- 7. Composición (EXPORTADA): Result se propaga sin abrirlo
+export function cobro_total<C : Dim in 1..1000>(
+    precios    : Matrix<C, 1, PrecioUSD>,
+    cantidades : Matrix<C, 1, Cantidad>
+) -> Result<PrecioUSD> is
+begin
+    let sub = subtotal_cobrado(precios, cantidades);
+    return aplicar_iva(sub, tasa_por_volumen(sub));
+end cobro_total;

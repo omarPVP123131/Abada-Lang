@@ -1,0 +1,35 @@
+-- analisis.aba — cliente M17: estadística de ORDEN y raíz EXACTA.
+-- La mediana ORDENA (selección con swaps en sitio — M15 destranca, M16
+-- copia por valor) y el RMS cierra con x'sqrt(F, modo): la raíz
+-- correctamente redondeada DEMOSTRADA por comparación entera r²+r
+-- (sin empates: (r+½)² = r²+r+¼ jamás es entero). Nada de flotantes:
+-- el RMS de [1, 2, 3, 4] es sqrt(7.5) ≈ 2.7386128… → 2.738613 half-even.
+
+module analisis;
+
+import std.stat.*;
+
+export function mediana_muestras(v : Matrix<4, 1, Decimal<12, 6>>) -> Result<Decimal<13, 6>> is
+begin
+    return checked(mediana(v));
+end mediana_muestras;
+
+-- RMS exacto: dot(v, v) (unidades y firma las impone el intervalo, M14),
+-- un solo 'div cuyo divisor rows(v) está DEMOSTRADO en [1, 4] (M11) y la
+-- raíz exacta a escala 6 (2F = 12 ≥ escala del cociente — M17).
+export function raiz_media(v : Matrix<4, 1, Decimal<12, 6>>) -> Result<Decimal<15, 6>> is
+begin
+    -- 'abs: el intervalo del producto NO rastrea identidad de expresiones
+    -- (x·x puede "parecer" negativo); Σx² ≥ 0 en runtime y |Σx²| = Σx² —
+    -- el estrechamiento es sound y documenta la no-negatividad.
+    let q = dot(v, v)'abs;
+    let m = q 'div(rows(v), 12, half_even);
+    return checked(m'sqrt(6, half_even));
+end raiz_media;
+
+export function extremos(v : Matrix<4, 1, Decimal<12, 6>>) -> Result<Decimal<12, 6>> is
+begin
+    var lo : Decimal<12, 6> = minimo(v);
+    var hi : Decimal<12, 6> = maximo(v);
+    return checked(hi - lo);
+end extremos;

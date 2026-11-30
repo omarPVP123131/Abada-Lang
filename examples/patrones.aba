@@ -1,0 +1,51 @@
+-- ============================================================
+-- patrones.aba — patrones de precisión y unidades del universo Exact
+-- Ábaco v0.3 · corpus extendido de M1
+-- Ejercita: 'div con divisor demostrado, 'abs, 'transpose,
+-- checked + propagación de Result con `?`
+-- ============================================================
+
+module patrones;
+
+import std.money.*;
+
+unit USD;
+
+-- BaseUSD NO lleva cota: su intervalo es el rango representable ±9.999.999.999,99
+-- (por eso mitad_cuota SÍ necesita checked: la multiplicación lo desborda).
+type BaseUSD  = Decimal<12, 2>[USD];
+type MontoUSD = Decimal<12, 2>[USD]  where 0.00 .. 5000000000.00;
+type CuotaUSD = Decimal<12, 2>[USD]  where 0.00 .. 5000000000.00;
+type Impuesto = Decimal<3, 2>        where 0.00 .. 1.00;
+
+-- 1. 'div con divisor demostrado ≠ 0 (R3): la mitad exacta de un monto
+export function mitad(monto : MontoUSD) -> CuotaUSD is
+begin
+    return monto'div(2.00, 2, half_even);
+end mitad;
+
+-- 2. checked + propagación con `?` + 'abs + 'div:
+--    sub ∈ ±9.999.999.999,99 y tasa ∈ [0,00 .. 1,00] → bruto puede exceder
+--    MontoUSD; checked lo convierte en Result y `?` lo propaga al llamador.
+export function mitad_cuota(sub : BaseUSD, tasa : Impuesto) -> Result<MontoUSD> is
+begin
+    let bruto    = sub * tasa;                            -- exacto: Decimal<15, 4>[USD]
+    let con_iva  = checked(bruto'round(2, half_even))?;   -- 'round ANTES de checked (R10)
+    let magnitud = con_iva'abs;                           -- [0 .. 9.999.999.999,99]
+    return magnitud'div(2.00, 2, half_even);              -- /2 exacto: cabe en MontoUSD
+end mitad_cuota;
+
+-- 3. 'transpose: (1 x N) -> (N x 1) con unidades, escala y rango intactos
+export function vector_columna<N : Dim in 1..100>(
+    fila : Matrix<1, N, MontoUSD>
+) -> Matrix<N, 1, MontoUSD> is
+begin
+    return fila'transpose;
+end vector_columna;
+
+-- 4. resta exacta + 'abs: la magnitud de la diferencia entre montos
+export function diferencia(a : MontoUSD, b : MontoUSD) -> Decimal<15, 2>[USD] is
+begin
+    let delta = a - b;    -- exacto: Decimal<13, 2>[USD], intervalo ±5.000.000.000,00
+    return delta'abs;
+end diferencia;

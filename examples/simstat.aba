@@ -1,0 +1,77 @@
+-- ============================================================
+-- simstat.aba — estadística de simulación en universo Approx
+-- Ábaco v0.4 · corpus de aceptación de M4 (RFC-0002 §2.6, §12)
+-- Ejercita: f64/f32 IEEE-754 con unidades y dims verificadas,
+-- mezclas controladas approx()/exact_checked<P,F>, assume(cond)
+-- descargable con --prove, y el orden de reducción ascendente.
+-- NaN/Inf son posibles aquí; el dinero sigue en Exact.
+-- ============================================================
+
+module simstat;
+
+import std.money.*;
+
+unit s;
+unit m;
+
+-- 1. Media aritmética f64: reducción sum en orden ascendente (§2.6),
+--    división flotante por literal con sufijo obligatorio (1e5f64).
+function media(t : Matrix<8, 1, Approx64[s]>) -> Approx64[s] is
+begin
+    return sum(t) / 8.0f64;
+end media;
+
+-- 2. Variante f32 escalar: E0701 prohíbe mezclar f32 con f64
+--    implícitamente; cada universo y ancho se declara por separado.
+--    (En matrices el IR M4 soporta solo f64: MatF64.)
+function media_f32(a : Approx32[s], b : Approx32[s]) -> Approx32[s] is
+begin
+    return (a + b) / 2.0f32;
+end media_f32;
+
+-- 3. Suma de cuadrados vía matmul flotante (v' * v: 1×N·N×1 → 1×1);
+--    transpose permitido en Approx (no hay pérdida inherente).
+function energia<N : Dim in 1..1024>(v : Matrix<N, 1, Approx64[m/s]>) -> Approx64[m^2/s^2] is
+begin
+    let q = v'transpose * v;   -- reducción ascendente por celda
+    return q[1, 1];
+end energia;
+
+-- 4. Mezcla controlada Exact→Approx (total): tick exacto a f64.
+--    approx(e) redondea al f64 más cercano del decimal exacto.
+type Tick = Decimal<12, 6>[s];
+
+export function tiempo_a_real(t : Matrix<8, 1, Tick>) -> Approx64[s] is
+begin
+    return approx(t[1, 1]);
+end tiempo_a_real;
+
+-- 5. Mezcla controlada Approx→Exact: Result, puede fallar (E0702)
+--    si el f64 es NaN/Inf o no cabe en Decimal<P,F> con UN redondeo
+--    half_even documentado.
+export function tick_desde_real(x : Approx64[s]) -> Result<Tick> is
+begin
+    return exact_checked<12, 6>(x);
+end tick_desde_real;
+
+-- 6. assume(cond): obligación de prueba sobre flotantes. La primera
+--    (tautología demostrable por intervalos exactos) se DESCARGA con
+--    --prove; la segunda queda en el manifiesto para dev/test, que
+--    inserta un assert en runtime (release solo la registra).
+export function normaliza(x : Approx64[s]) -> Approx64[s] is
+begin
+    assume(0.0f64[s] <= 1.0f64[s]);      -- demostrable: descargada con --prove
+    assume(x >= 0.0f64[s]);              -- no demostrable: obligación de prueba
+    return x;
+end normaliza;
+
+-- 7. Pipeline compuesto: exacto → flotante → estadística → exacto.
+--    La pérdida se concentra en un único punto (approx) y se recupera
+--    con UN redondeo exact_checked; el checker verifica unidades y
+--    dims a través de TODO el pipeline, también en Approx (§2.6).
+export function resumen(t : Matrix<8, 1, Tick>) -> Result<Tick> is
+begin
+    let x = approx(t[1, 1]);             -- Exact → Approx (total)
+    let doble = x + x;                   -- f64 + f64: misma unidad y ancho
+    return exact_checked<12, 6>(doble);  -- Approx → Exact (puede fallar)
+end resumen;

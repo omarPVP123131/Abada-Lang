@@ -1,0 +1,69 @@
+-- mecanica.aba — cliente M19: raíz N-ésima EXACTA + INVERSA en std.linalg.
+--
+-- Dos joyas en un archivo:
+--   * lado_cubo: L = ∛V con 'nroot(3) — la GENERALIZACIÓN del umbral de
+--     M17 sin empates por PARIDAD (rⁿ y (r+1)ⁿ son consecutivos → su
+--     suma es impar; 2N es par → jamás empate). La unidad se divide:
+--     [m³] con n=3 → [m] (el checker exige múltiplos de n, E0402).
+--   * por_inversa: A·x = f resuelto por la INVERSA (Gauss-Jordan sobre
+--     [A | I], singular → Err(E0601)) — y por_solve lo resuelve con la
+--     gaussiana DIRECTA de M16: DOS caminos, UNA respuesta (x = A⁻¹·f
+--     es la misma solución que el pivoteo de solve encuentra).
+--
+-- El período del péndulo usa la raíz CUADRADA exacta (M17) sobre [s²]
+-- (exponentes pares → [s]): el caso n=2 es el umbral original.
+
+module mecanica;
+
+unit m;
+unit s;
+
+import std.linalg.*;
+
+-- lado del cubo desde el volumen: L = ∛V exacto. [m^3] con n=3 → [m].
+export function lado_cubo(vol : Decimal<12, 6>[m^3]) -> Decimal<12, 6>[m] is
+begin
+    -- 'abs documenta la no-negatividad (un volumen es ≥ 0 en física);
+    -- |V| = V cuando V ≥ 0 — sound, y la nota queda en el manifiesto.
+    return vol'abs'nroot(3, 6, half_even);
+end lado_cubo;
+
+-- área del cubo desde el volumen: la cara es ∛V² — raíz y potencia exactas.
+export function cara_cubo(vol : Decimal<12, 6>[m^3]) -> Decimal<12, 6>[m^2] is
+begin
+    let l = vol'abs'nroot(3, 6, half_even);
+    return (l * l)'round(6, half_even);
+end cara_cubo;
+
+-- período del péndulo simple: T = 2π·√(L/g). La división [m]/[m/s²]
+-- produce [s²] (exponentes PARES → 'sqrt exige n=2, el caso M17) y el
+-- resultado es [s]. 2π ≈ 6.283185 a 6 decimales.
+-- q = L/g (la división por la gravedad va en checked en el llamador —
+-- ver por_inversa para el patrón Result); aquí la raíz sobre [s²]:
+-- 'abs documenta q ≥ 0 (una razón de magnitudes) y 'sqrt (M17, el caso
+-- n=2) exige exponentes PARES → [s].
+export function periodo(q : Decimal<12, 6>[s^2]) -> Decimal<12, 6>[s] is
+begin
+    let r = q'abs'sqrt(6, half_even);
+    return (6.283185 * r)'round(6, half_even);
+end periodo;
+
+-- resolver A·x = f por la INVERSA: x = A⁻¹·f (std.linalg M19).
+export function por_inversa(
+    A : Matrix<2, 2, Decimal<12, 6>>,
+    fvec : Matrix<2, 1, Decimal<12, 6>>
+) -> Result<Matrix<2, 1, Decimal<12, 6>>> is
+begin
+    let I = inversa(A)?;
+    return checked((I * fvec)'round(6, half_even));
+end por_inversa;
+
+-- el MISMO sistema por la gaussiana DIRECTA (M16): dos caminos, una
+-- respuesta — el cruce que documenta que la inversa es correcta.
+export function por_solve(
+    A : Matrix<2, 2, Decimal<12, 6>>,
+    fvec : Matrix<2, 1, Decimal<12, 6>>
+) -> Result<Matrix<2, 1, Decimal<12, 6>>> is
+begin
+    return solve(A, fvec);
+end por_solve;

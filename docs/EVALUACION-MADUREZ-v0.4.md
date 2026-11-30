@@ -1,0 +1,85 @@
+# Evaluación de madurez — Ábaco v0.4 (post-M20, 2026-11-27)
+
+**Pregunta:** ¿es ya un lenguaje matemático y científico especializado, o seguimos verde?
+
+**Respuesta corta:** el NÚCLEO semántico ya es una rareza en su clase —
+ningún lenguaje mainstream DEMUESTRA precondiciones al compilar. Como
+HERRAMIENTA científica general sigue verde: puede **verificar y reducir**,
+aún no puede **resolver ni iterar**. Esta evaluación es la brújula del
+roadmap M15+.
+
+## Lo que YA es de especializado (verde oscuro, con evidencia)
+
+| Capacidad | Evidencia | ¿Quién más la tiene? |
+|---|---|---|
+| División con precondición DEMOSTRADA (0 ∉ intervalo) | `'div` exige demostración por intervalos o `checked` (E0601); cotas que ENCADENAN entre módulos (E0501) | Nadie mainstream (Ada/Julia/Fortran lo dejan al runtime) |
+| Decimal exacto con presupuesto demostrado | D≤38 por `needed_digits` (E0102); redondeo normativo por modo; `'mod` Ada exacto | Ada Decimal (sin presupuesto demostrable) |
+| Unidades compiladas + genéricos `[*]` ligados por llamada | E0301, álgebra de exponentes, `Approx64[*^k]` | F# units (sin demostraciones) |
+| `sqrt` exige exponentes PARES de unidad | [m²]→[m] verificado; impar → E0402 | Nadie |
+| Intervalo que CORRIGE firmas | el dot de `Decimal<6,2>` DICTA `Decimal<13,4>` (vector 83) | Nadie |
+| Oráculo ↔ C99 bit a bit | 87 vectores golden; optimización como contrato (M5) | Raro fuera de proyectos formales |
+| Frontera C que HABLA | ABI aplanado tipado + `abaco_{mod}_error_message` con el catálogo (M12) | Nadie |
+| Cero dependencias, 253 tests, stdlib escrita EN Ábaco | R3 consumida por la propia ROM | — |
+
+## Lo que sigue VERDE para "científico" (brechas reales)
+
+1. **Iteración: RESUELTA (M15)** — `while` honesto con presupuesto y
+   escritura `M[i,j] := x` (swaps en sitio). Jacobi, Gauss-Seidel,
+   Newton: ya se pueden escribir.
+2. **Álgebra lineal resolutiva: RESUELTA (M16+M19+M20)** — `solve(A, b)`
+   gaussiana EXACTA + `inversa(A)` Gauss-Jordan + `jacobi(A)` AUTOVALORES
+   de simétricas por Jacobi cíclico (rotaciones con 'sqrt exacta M17;
+   singular → `Err(E0601)`, NUNCA abort). Falta AUTOVECTORES (acumular
+   J, v0.5) y la dominancia diagonal DEMOSTRADA sin checked (v0.5).
+3. **Math flotante: COMPLETA (M18)** — sqrt/exp/ln/sin/cos/tan/asin/acos/abs
+   + atan2/pow/hypot (hypot con unidades homogéneas que COMPARTE).
+   Falta: floor/ceil/round flotantes y constantes π/e como builtins (v0.5).
+4. **sqrt EXACTO: RESUELTO (M17+M19)** — `'sqrt` y `'nroot(n)` correctamente
+   redondeados DEMOSTRADOS por comparación entera (sin empates por
+   paridad). Falta el intervalo como VALOR de primera clase (v0.5).
+5. **Estadística de orden: RESUELTA (M17)** — `mediana`/`minimo`/`maximo`
+   en la ROM (selección con swaps M15 sobre copia M16). Falta
+   percentiles arbitrarios y moda.
+6. **Sin I/O de datos**: las matrices entran desde C; CStr solo sale. Sin
+   RNG. `simstat` finge azar con literales.
+7. **Sin ecosistema**: sin gestor de paquetes (O-6), sin LSP/formatter,
+   sin `--emit-json` para tooling, sin benchmarks contra producción.
+
+## Veredicto por dimensión
+
+| Dimensión | Estado |
+|---|---|
+| Semántica de Exact (decimal+unidades+demostraciones) | **Madura** — diferenciadora |
+| IR/oráculo/backend C + corpus bit a bit | **Madura** |
+| Frontera C (ABI + catálogo) | **Madura** |
+| Biblioteca matemática | **Completa para su alcance** (M14 + M16 solve + M17 sqrt exacto/orden + M18 trig/atan2/pow/hypot) |
+| Algoritmos iterativos | **Bloqueada** (M15 la destranca) |
+| Álgebra lineal resolutiva | **Resuelta** (M16: `solve` exacta con Result) |
+| Ecosistema/tooling | **Ausente** |
+
+## Roadmap propuesto (de verde a herramienta)
+
+- **M15 ✓ — iteración honesta** (entregada): `while` con presupuesto
+  registrado en el manifiesto (obligación de terminación — E0710) +
+  asignación a elementos `M[i,j] := x`.
+- **M16 ✓ — std.linalg exacta** (entregada): `solve(A, b)` gaussiana
+  con `checked('div)` (singular → Err(E0601), Result<Matrix> de
+  primera clase). Pendiente del marquee: dominancia diagonal
+  DEMOSTRADA → sin checked (v0.5).
+- **M17 ✓ — sqrt exacto + orden** (entregada): `x'sqrt(F, modo)`
+  correctamente redondeado DEMOSTRADO por comparación entera (r²+r);
+  `mediana`/`minimo`/`maximo` en la ROM. Pendiente: raíz N-ésima,
+  intervalo como valor de primera clase (v0.5).
+- **M18 ✓ — math flotante completa + tooling** (entregada):
+  `tan/asin/acos/atan2/pow/hypot` (MathFn2 con unidades homogéneas en
+  hypot), `--emit-json` y `--bench`.
+- **M19 ✓ — raíz N-ésima + inversa** (entregada): `'nroot(n, F, modo)`
+  con el umbral generalizado por PARIDAD (sin empates), `inversa` en
+  std.linalg con cruce contra solve, y el fix P3-Mul (literal
+  coeficiente).
+- **MVP v0.4.0 ✓** (declarado en M19): 21 commits, paquete y Drive.
+- **M20 ✓ — autovalores por Jacobi cíclico** (entregada, primer hito
+  post-MVP bajo la regla commits+paquete+Drive): `std.linalg.jacobi`
+  con rotaciones construidas por 'sqrt exacta (M17); diagonal intacta
+  por guard; traza preservada EXACTA. Pendiente: AUTOVECTORES (v0.5),
+  dominancia diagonal DEMOSTRADA (v0.5), percentiles/moda (v0.5).

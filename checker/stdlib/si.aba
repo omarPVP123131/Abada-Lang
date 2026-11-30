@@ -1,0 +1,52 @@
+-- ============================================================
+-- stdlib/si.aba — std.si: prefijos SI exactos (M9)
+-- Ábaco v0.4 · embebida en el binario (include_str!, ROM).
+--
+-- Cambios de escala EXACTOS por potencias de diez (Decimal, sin
+-- unidad: el llamador compone la suya — con unidades, un literal
+-- flex `1000.00[u]` ya multiplica en línea). Todo redondeo es
+-- explícito y, para estas escalas, IDENTITY en valor: ×10^k no
+-- pierde decimales y ÷10^k con escala destino ampliada tampoco
+-- (el redondeo documenta la intención, no corrige errores).
+--
+--   kilo  ×10³  Decimal<10,2> → Decimal<13,2>  (12 decimales de cota: 13 dígitos)
+--   mega  ×10⁶  Decimal<10,2> → Decimal<16,2>
+--   mili  ÷10³  Decimal<10,2> → Decimal<12,5>  (escala 2+3 = 5: exacto)
+--   micro ÷10⁶  Decimal<10,2> → Decimal<14,8>
+--   centi ÷10²  Decimal<10,2> → Decimal<12,4>
+--
+-- Los divisores son LITERALES (1000.00/1000000.00/100.00):
+-- demostrados ≠ 0 por forma (R3) — sin checked.
+-- ============================================================
+
+module std.si;
+
+-- Kilo: ×1000 exacto, UN redondeo explícito a escala 2 (identity).
+export function kilo(x : Decimal<10, 2>) -> Decimal<13, 2> is
+begin
+    return (x * 1000.00)'round(2, half_even);
+end kilo;
+
+-- Mega: ×10⁶ exacto a escala 2.
+export function mega(x : Decimal<10, 2>) -> Decimal<16, 2> is
+begin
+    return (x * 1000000.00)'round(2, half_even);
+end mega;
+
+-- Mili: ÷1000 con escala destino 5 (2 + 3): exacto sin pérdida.
+export function mili(x : Decimal<10, 2>) -> Decimal<12, 5> is
+begin
+    return x'div(1000.00, 5, half_even);
+end mili;
+
+-- Micro: ÷10⁶ con escala destino 8: exacto sin pérdida.
+export function micro(x : Decimal<10, 2>) -> Decimal<14, 8> is
+begin
+    return x'div(1000000.00, 8, half_even);
+end micro;
+
+-- Centi: ÷100 con escala destino 4: exacto sin pérdida.
+export function centi(x : Decimal<10, 2>) -> Decimal<12, 4> is
+begin
+    return x'div(100.00, 4, half_even);
+end centi;

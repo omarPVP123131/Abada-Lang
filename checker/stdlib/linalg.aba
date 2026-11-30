@@ -1,0 +1,166 @@
+-- ============================================================
+-- stdlib/linalg.aba — std.linalg: álgebra lineal EXACTA (M16)
+-- Ábaco v0.4 · embebida en el binario (include_str!, ROM).
+--
+-- Reglas de la stdlib M16 (además de las de M7/M9/M11):
+--   * solve es GAUSS-JORDAN exacto sobre Decimal: cada 'div va
+--     envuelto en checked(...) — una matriz SINGULAR (pivote que
+--     queda 0 tras la eliminación) produce Err(E0601) del Result,
+--     NUNCA un aborto: el llamador decide cómo recuperarse.
+--   * El mismo mecanismo convierte el desborde del presupuesto de
+--     dígitos (crecimiento geométrico de los pivotes) en Err(E0501):
+--     el tipo del elemento es el contrato del dominio.
+--   * El conteo es la COTA de la dim genérica (M11): `C in 1..8`
+--     demuestra que los bucles barren [1,8] — sin parámetros
+--     artificiales de tamaño.
+-- ============================================================
+
+module std.linalg;
+
+-- Resolución exacta de A·x = b por Gauss-Jordan con pivoteo implícito
+-- en el elemento k. Los tres 'div por pivote y las tres etapas de
+-- redondeo viven en checked: singular → Err(E0601); desborde del
+-- elemento → Err(E0501). El retorno es el Result del propio cuerpo.
+export function solve<C : Dim in 1..8>(
+    A : Matrix<C, C, Decimal<12, 6>>,
+    b : Matrix<C, 1, Decimal<12, 6>>
+) -> Result<Matrix<C, 1, Decimal<12, 6>>> is
+begin
+    var P : Matrix<C, C, Decimal<12, 6>> = A;
+    var x : Matrix<C, 1, Decimal<12, 6>> = b;
+    var f : Decimal<25, 11> = 0;
+    for k in 1..C loop
+        for i in 1..C loop
+            if i /= k then
+                f := checked(P[i, k]'div(P[k, k], 11, half_even))?;
+                for j in 1..C loop
+                    P[i, j] := checked((P[i, j] - f * P[k, j])'round(6, half_even))?;
+                end loop;
+                x[i, 1] := checked((x[i, 1] - f * x[k, 1])'round(6, half_even))?;
+            end if;
+        end loop;
+    end loop;
+    for i in 1..C loop
+        x[i, 1] := checked(x[i, 1]'div(P[i, i], 6, half_even))?;
+    end loop;
+    return checked(x);
+end solve;
+
+-- ============================================================
+-- M19: INVERSA exacta por Gauss-Jordan sobre [A | I]. El pivote
+-- vive en checked como en solve: singular → Err(E0601); desborde
+-- del elemento → Err(E0501). La identidad se construye sobre una
+-- COPIA de A (semántica de valor M16) puesta a cero elemento a
+-- elemento (M15) y diagonal a uno.
+-- ============================================================
+export function inversa<C : Dim in 1..8>(
+    A : Matrix<C, C, Decimal<12, 6>>
+) -> Result<Matrix<C, C, Decimal<12, 6>>> is
+begin
+    var P : Matrix<C, C, Decimal<12, 6>> = A;
+    var I : Matrix<C, C, Decimal<12, 6>> = A;
+    for i in 1..C loop
+        for j in 1..C loop
+            I[i, j] := 0;
+        end loop;
+    end loop;
+    for k in 1..C loop
+        I[k, k] := 1;
+    end loop;
+    var f : Decimal<25, 11> = 0;
+    for k in 1..C loop
+        for i in 1..C loop
+            if i /= k then
+                f := checked(P[i, k]'div(P[k, k], 11, half_even))?;
+                for j in 1..C loop
+                    P[i, j] := checked((P[i, j] - f * P[k, j])'round(6, half_even))?;
+                    I[i, j] := checked((I[i, j] - f * I[k, j])'round(6, half_even))?;
+                end loop;
+            end if;
+        end loop;
+    end loop;
+    for i in 1..C loop
+        for j in 1..C loop
+            I[i, j] := checked(I[i, j]'div(P[i, i], 6, half_even))?;
+        end loop;
+    end loop;
+    return checked(I);
+end inversa;
+
+-- ============================================================
+-- M20: AUTOVALORES de matrices SIMÉTRICAS por Jacobi CÍCLICO.
+--
+-- La diagonalización destranca con el inventario completo:
+--   * bucles `for` con cotas (M3/M11) recorren TODOS los pares
+--     p<q por barrido (cíclico) y 8 barridos fijos — sin
+--     convergencia temprana, sin presupuesto oculto;
+--   * escritura en sitio M[i,j] := x (M15) actualiza la matriz
+--     trabajo; la copia por valor (M16) protege al llamador;
+--   * la ROTACIÓN se construye con la raíz EXACTA 'sqrt (M17):
+--     t = signo(θ)/(|θ|+√(θ²+1)), c = 1/√(t²+1) — cada operación
+--     es half_even a escala 8: el error de redondeo NO se arrastra
+--     por Representación binaria, es decimal visible en el tipo;
+--   * el guard `if P[p,q] /= 0` salta los pares ya diagonalizados
+--     (una matriz DIAGONAL pasa intacta) y la única división de
+--     riesgo va en checked(...)? — singular → Err(E0601), como
+--     solve/inversa (el guard hace que NUNCA se ejecute con 0);
+--   * 2.0·x con el coeficiente P3-Mul (M19): los barridos no
+--     cuadran la unidad ([m²] de A sería mentir en [1]).
+--
+-- HONESTO: exige A simétrica (el llamador); con asimétrica el
+-- resultado NO está definido. Retorna P = Jᵀ·A·J DIAGONALIZADA
+-- completa: la diagonal SON los autovalores y el fuera-de-diagonal
+-- residual ES la estimación de convergencia — visible, no escondida.
+-- Los AUTOVECTORES (acumular J) quedan v0.5.
+-- ============================================================
+export function jacobi<C : Dim in 1..6>(
+    A : Matrix<C, C, Decimal<14, 8>>
+) -> Result<Matrix<C, C, Decimal<14, 8>>> is
+begin
+    var P : Matrix<C, C, Decimal<14, 8>> = A;
+    for sweep in 1..8 loop
+        for p in 1..C loop
+            for q in 1..C loop
+                if p < q then
+                    if P[p, q] /= 0.00000000 then
+                        let dif = (P[q, q] - P[p, p])'round(8, half_even);
+                        let dos = (2.0 * P[p, q])'round(8, half_even);
+                        let th = checked(dif 'div(dos, 8, half_even))?;
+                        let sq = ((th * th)'abs + 1.00000000)'round(8, half_even)'sqrt(8, half_even);
+                        let den = (th'abs + sq)'round(8, half_even);
+                        var sg : Decimal<14, 8> = 1.00000000;
+                        if th < 0.00000000 then
+                            sg := -1.00000000;
+                        end if;
+                        let t = checked(sg 'div(den, 8, half_even))?;
+                        let c = checked(1.00000000 'div(((t * t)'abs + 1.00000000)'round(8, half_even)'sqrt(8, half_even), 8, half_even))?;
+                        let s = (t * c)'round(8, half_even);
+                        for j in 1..C loop
+                            if j /= p then
+                                if j /= q then
+                                    let api = P[p, j];
+                                    let aqj = P[q, j];
+                                    P[p, j] := checked((c * api - s * aqj)'round(8, half_even))?;
+                                    P[q, j] := checked((s * api + c * aqj)'round(8, half_even))?;
+                                    P[j, p] := P[p, j];
+                                    P[j, q] := P[q, j];
+                                end if;
+                            end if;
+                        end loop;
+                        let app = P[p, p];
+                        let aqq = P[q, q];
+                        let apq = P[p, q];
+                        let c2 = (c * c)'round(8, half_even);
+                        let s2 = (s * s)'round(8, half_even);
+                        let sc = (s * c)'round(8, half_even);
+                        P[p, p] := checked((c2 * app - 2.0 * sc * apq + s2 * aqq)'round(8, half_even))?;
+                        P[q, q] := checked((s2 * app + 2.0 * sc * apq + c2 * aqq)'round(8, half_even))?;
+                        P[p, q] := 0.00000000;
+                        P[q, p] := 0.00000000;
+                    end if;
+                end if;
+            end loop;
+        end loop;
+    end loop;
+    return checked(P);
+end jacobi;
