@@ -1009,3 +1009,37 @@ Notas del corpus M30:
   incorpora rutas absolutas al fuente para sus temp dirs.
 
 Suite: 423 tests verdes (m30 añade 12).
+
+## M31 — Gestor de paquetes: el ecosistema de módulos sale del directorio (post-MVP, 2026-11-30)
+
+`abaco_checker pkg init|install|verify` — manifiesto + vendor
+content-addressed + lock determinista, cero dependencias. La
+integración con el lenguaje: `link::discover_deps` resuelve imports
+contra `vendor/` (walk-up, máx 4 niveles).
+
+| # | verificación | entrada | esperado |
+|---|---------|------|-----------|
+| 168 | install vendoriza y firma | abaco.pkg con dep helper | `vendida: helper fnv64:…` + vendor/helper.aba + abaco.lock con la huella; install ×2 → lock IDÉNTICO byte a byte (BTreeMap determinista) |
+| 169 | verify verde / manipulado / sin lock | verify ×3 | `ok: 1 dep(s) con hash íntegro · proyecto verifica` (entry corre el check) · PKG-E0200 con AMBAS huellas al vandalizar el vendido · PKG-E0201 sin lock |
+| 170 | install negativos | dep `module otro;` / dep que no parsea / path ausente | PKG-E0101 / PKG-E0102 (con el render del diag) / PKG-E0100 |
+| 171 | el vendido ES la clausura | main SIN hermano que importa helper (solo en vendor/) | `[OK]` por el checker + oráculo EXACTO `5.00` por `--exec` (duplica honesto: x + x → Decimal<5, 2>; el exec que verifica deps standalone OBLIGÓ a la honestidad del vendido) |
+| 172 | el error honesto + init | import sin hermano NI vendor; pkg init ×2 | E0100 con "vendor/ hacia la raíz" en el mensaje; init crea esqueleto y NO pisa (2.ª vez PKG-E0100) |
+
+Notas del corpus M31:
+
+- **El lock es una RESOLUCIÓN, no una copia**: la huella FNV-1a 64 del
+  contenido permite verificar el vendor sin confianza — pkg verify
+  re-computa y compara (PKG-E0200). La reproducibilidad: la misma
+  entrada produce los mismos bytes SIEMPRE.
+- **La regla de linking crece sin romper la M6**: hermano directo
+  primero (compatibilidad total con el corpus existente — 16/16 humo),
+  vendor por walk-up después; el vendido resuelve SUS imports desde
+  vendor/ (auto-contenido); la ROM conserva su búsqueda.
+- **JSON compartido**: el parser/emisor JSON del LSP (M27) se extrajo a
+  domain/json.rs — el gestor lo reutiliza (cero dependencias, un solo
+  código).
+- **El --exec verifica deps standalone** (M6): un vendido deshonesto
+  (x + x anotado como Decimal<4, 2>) es E0501 — la honestidad del
+  vendor no es opcional.
+
+Suite: 432 tests verdes (m31 añade 9).

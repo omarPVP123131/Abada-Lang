@@ -90,16 +90,35 @@ fn discover_deps(
                 }
             }
         } else {
-            // Import REAL contra archivos hermanos: DEBE existir (E0100).
-            let path = dir.join(format!("{}.aba", root));
-            let src = std::fs::read_to_string(&path).map_err(|_| {
-                format!(
-                    "no se encuentra el módulo `{}` (se buscó {}) — importado por {}",
-                    root,
-                    path.display(),
-                    m.name
-                )
-            })?;
+            // Import REAL: hermano directo → vendor del PAQUETE (M31, O-6).
+            // Si no hay hermano, se busca `<ancestro>/vendor/<root>.aba`
+            // caminando hacia arriba (máx 4): los paquetes vendidos
+            // participan de la clausura como cualquier módulo.
+            let directo = dir.join(format!("{}.aba", root));
+            let (path, src) = match std::fs::read_to_string(&directo) {
+                Ok(s) => (directo, s),
+                Err(_) => match buscar_vendor(dir, root) {
+                    Some(p) => {
+                        let s = std::fs::read_to_string(&p).map_err(|_| {
+                            format!(
+                                "no se encuentra el módulo `{}` (se buscó {}) — importado por {}",
+                                root,
+                                p.display(),
+                                m.name
+                            )
+                        })?;
+                        (p, s)
+                    }
+                    None => {
+                        return Err(format!(
+                            "no se encuentra el módulo `{}` (se buscó {} y vendor/ hacia la raíz) — importado por {}",
+                            root,
+                            directo.display(),
+                            m.name
+                        ))
+                    }
+                },
+            };
             (path.display().to_string(), src)
         };
         let dep = parse_module(&src).map_err(|d| {
@@ -114,7 +133,18 @@ fn discover_deps(
             ));
         }
         visited.insert(seg.clone());
-        let sub = discover_deps(&dep, dir, visited, depth + 1)?;
+        // los imports del dep resuelven desde SU directorio (un vendido
+        // encuentra de nuevo el mismo vendor/ por walk-up); la ROM no
+        // tiene directorio propio — se mantiene el del importador
+        let dep_dir = if label.starts_with("stdlib://") {
+            dir.to_path_buf()
+        } else {
+            Path::new(&label)
+                .parent()
+                .map(|p| p.to_path_buf())
+                .unwrap_or_else(|| dir.to_path_buf())
+        };
+        let sub = discover_deps(&dep, &dep_dir, visited, depth + 1)?;
         out.push(Dep { module: dep, path: PathBuf::from(&label), deps: sub });
     }
     Ok(out)
@@ -129,4 +159,20 @@ pub fn flatten(deps: &[Dep]) -> Vec<&Module> {
         out.extend(flatten(&d.deps));
     }
     out
+}
+
+/// M31 — busca `vendor/<root>.aba` caminando hacia arriba (máx 4 padres):
+/// el vendor del paquete es la caché local de las dependencias vendidas.
+fn buscar_vendor(dir: &Path, root: &str) -> Option<PathBuf> {
+    let mut d = dir.to_path_buf();
+    for _ in 0..4 {
+        let cand = d.join("vendor").join(format!("{}.aba", root));
+        if cand.exists() {
+            return Some(cand);
+        }
+        if !d.pop() {
+            break;
+        }
+    }
+    None
 }

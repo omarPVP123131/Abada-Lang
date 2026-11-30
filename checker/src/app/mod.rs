@@ -11,6 +11,8 @@
 //!               imports desde archivos hermanos).
 //! * [`lsp`]   — M27: servidor de lenguaje LSP sobre stdio (JSON-RPC 2.0):
 //!               diagnósticos publicados + forma canónica M26 + símbolos.
+//! * [`pkg`]   — M31: gestor de paquetes (O-6): manifiesto + vendor
+//!               content-addressed + lock determinista.
 //! * [`stdlib`] — M7: la stdlib embebida en el binario (`std.*` vive en el
 //!               ejecutable, como una ROM; no se busca en disco).
 //!
@@ -25,4 +27,5 @@ pub mod env;
 pub mod infer;
 pub mod link;
 pub mod lsp;
+pub mod pkg;
 pub mod stdlib;

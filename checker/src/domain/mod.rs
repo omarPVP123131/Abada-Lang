@@ -16,6 +16,7 @@
 
 pub mod decimal;
 pub mod diag;
+pub mod json;
 pub mod dims;
 pub mod interval;
 pub mod units;

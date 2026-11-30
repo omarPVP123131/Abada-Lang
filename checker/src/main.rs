@@ -39,6 +39,16 @@ fn main() {
         "--manifest" if args.len() >= 2 => manifest_mode(&args[1], prove),
         "--fmt" if args.len() >= 2 => fmt_mode(&args[1]),
         "lsp" | "--lsp" => abaco_checker::app::lsp::run(),
+        "pkg" if args.len() >= 2 => {
+            let dir = args.get(2).map(|s| s.as_str()).unwrap_or("");
+            match abaco_checker::app::pkg::run(&args[1], dir) {
+                Ok(report) => print!("{}", report),
+                Err(e) => {
+                    eprintln!("{}", e);
+                    std::process::exit(1);
+                }
+            }
+        }
         _ => run_files(&args, prove),
     }
 }

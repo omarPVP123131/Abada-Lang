@@ -58,8 +58,11 @@ roadmap M15+.
    lets sin anotación, con intervalo demostrado) y completions del
    module-scope, y M29 cierra la línea del editor: definition (con el
    orden de resolución del checker, saltando al archivo del hermano),
-   documentHighlight y re-publicación por didChangeWatchedFiles. Faltan:
-   gestor de paquetes (O-6), benchmarks contra producción.
+   documentHighlight y re-publicación por didChangeWatchedFiles, y M31
+   entrega el GESTOR DE PAQUETES (O-6): abaco.pkg + vendor
+   content-addressed + abaco.lock determinista, con la regla de linking
+   extendida (imports resuelven contra vendor/). Faltan: benchmarks
+   contra producción.
 
 ## Veredicto por dimensión
 
@@ -71,7 +74,7 @@ roadmap M15+.
 | Biblioteca matemática | **Completa para su alcance** (M14 + M16 solve + M17 sqrt exacto/orden + M18 trig/atan2/pow/hypot) |
 | Algoritmos iterativos | **Bloqueada** (M15 la destranca) |
 | Álgebra lineal resolutiva | **Resuelta** (M16: `solve` exacta con Result) |
-| Ecosistema/tooling | **Ausente** |
+| Ecosistema/tooling | **Presente** (formatter M26 · LSP M27–29 · paquetes M31 · emit-json/bench) |
 
 ## Roadmap propuesto (de verde a herramienta)
 
@@ -166,3 +169,11 @@ roadmap M15+.
   completo (E0205 si la anotación finge); E0802 datos externos en
   runtime; backend C espejo (M11 compila el C emitido). Pendiente:
   SALIDA de texto (v0.5).
+
+- **M31 ✓ — gestor de paquetes (O-6)** (entregada): abaco.pkg +
+  vendor/ content-addressed (FNV-1a 64) + abaco.lock determinista;
+  pkg init/install/verify con errores PKG-E0100…E0300; la regla de
+  linking extendida (import sin hermano → vendor/<nombre>.aba por
+  walk-up, los vendidos participan de la clausura y el LSP hereda);
+  el main sin hermano verifica por vendor (oráculo 5.00 exacto).
+  Pendiente: registro remoto (hoy solo vendor local) (v0.5).
