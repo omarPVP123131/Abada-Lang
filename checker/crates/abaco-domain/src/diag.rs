@@ -45,6 +45,19 @@ pub enum DiagCode {
     E0204,
     /// Aserción de tipo no verificada (anotación `let` que difiere de la inferencia).
     E0205,
+    /// M34: `ensures` referencia una `property` que no existe en el módulo.
+    E0206,
+    /// M34: la instanciación `ensures P(…)` pasa una aridad distinta a la
+    /// declarada por la propiedad.
+    E0207,
+    /// M34: el cuerpo de una `property` no es UNA comparación lineal
+    /// (las propiedades se descargan por intervalos exactos — decidible).
+    E0208,
+    /// M34: un call site viola la propiedad `ensures` del callee —
+    /// contraejemplo por intervalos exactos con los argumentos actuales.
+    E0209,
+    /// M34: propiedad duplicada (dos `property` con el mismo nombre).
+    E0210,
     /// Unidades incompatibles (vectores de exponentes distintos).
     E0301,
     /// Dimensiones no unificables (con contraejemplo).
@@ -83,6 +96,11 @@ impl DiagCode {
             Self::E0203 => "E0203",
             Self::E0204 => "E0204",
             Self::E0205 => "E0205",
+            Self::E0206 => "E0206",
+            Self::E0207 => "E0207",
+            Self::E0208 => "E0208",
+            Self::E0209 => "E0209",
+            Self::E0210 => "E0210",
             Self::E0301 => "E0301",
             Self::E0401 => "E0401",
             Self::E0402 => "E0402",
@@ -108,6 +126,11 @@ impl DiagCode {
             Self::E0203 => 203,
             Self::E0204 => 204,
             Self::E0205 => 205,
+            Self::E0206 => 206,
+            Self::E0207 => 207,
+            Self::E0208 => 208,
+            Self::E0209 => 209,
+            Self::E0210 => 210,
             Self::E0301 => 301,
             Self::E0401 => 401,
             Self::E0402 => 402,
@@ -179,6 +202,11 @@ impl DiagCode {
             Self::E0203 => "estrechamiento de escala implícito",
             Self::E0204 => "orden de estrechamiento incorrecto",
             Self::E0205 => "aserción de tipo no verificada",
+            Self::E0206 => "propiedad desconocida en ensures",
+            Self::E0207 => "aridad incorrecta en la instanciación ensures",
+            Self::E0208 => "el cuerpo de la propiedad no es una comparación",
+            Self::E0209 => "call site viola la propiedad ensures",
+            Self::E0210 => "propiedad duplicada",
             Self::E0301 => "unidades incompatibles",
             Self::E0401 => "dimensiones no unificables",
             Self::E0402 => "dimensión fuera del alcance lineal v0.1",

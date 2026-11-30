@@ -108,6 +108,7 @@ notas con los valores que el solver conocía y ayuda de corrección.
 |---|---|
 | E01xx (proyecto) | E0100 linking · E0101 `Decimal` imposible · E0102 presupuesto excedido |
 | E02xx (escala/tipo) | E0203 falta `'round` · E0204 orden `checked` · E0205 anotación que finge |
+| E02xx (contratos, M34) | E0206 propiedad desconocida · E0207 aridad `ensures` · E0208 cuerpo no decidible · **E0209 call site viola la propiedad (contraejemplo)** · E0210 duplicada |
 | E03xx (unidades) | E0301 incompatibles · E0303 procedencia |
 | E04xx (dims) | E0401 no unificables (con contraejemplo) · E0402 cota ausente · E0403 índice |
 | E05xx–E07xx (rango/errores) | E0501 intervalo no cabe · E0601 divisor nulo · E0701 mezcla Approx/Exact |
@@ -116,12 +117,14 @@ notas con los valores que el solver conocía y ayuda de corrección.
 
 ## Estado
 
-**v0.5.0** — hitos M0…M33 cerrados: núcleo exacto (M0–M2), pruebas y linking
+**v0.5.1** — hitos M0…M34 cerrados: núcleo exacto (M0–M2), pruebas y linking
 (M3–M6), stdlib ROM (M7–M9), universos Exact/Approx (M4/M14), raíces y mod
 (M13/M22–M24), RNG determinista (M24), identidad de intervalos (M25),
 formateador canónico (M26), LSP completo (M27–M29), I/O de datos (M30),
 gestor de paquetes (O-6, M31), Monte Carlo real (M32), workspace
-profesional (M33).
+profesional (M33), **`property`/`ensures` — el destilado de Lean: la
+propiedad se nombra y el solver de intervalos es la táctica que la
+descarga en la firma y en cada call site (M34)**.
 
 **439 tests verdes** (`cargo test --release --workspace`), 0 warnings,
 humo 16/16 clientes, prueba diferencial Rust/C bit a bit con gcc.

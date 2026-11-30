@@ -415,6 +415,8 @@ fn ayuda_kw(k: abaco_syntax::lexer::Kw) -> Option<&'static str> {
         Type => "`type T = Decimal<D, F>[u] where lo .. hi;` — alias con contrato de rango.",
         Const => "`const N : T = expr;` — constante de módulo (comprobada en tiempo de verificación).",
         Function => "`function f(...) -> T is begin ... end f;` — declara una función verificable.",
+        Property => "`property N(p1 : T1, …) : comparación;` — propiedad nombrada (M34): el solver de intervalos la descarga sin tácticas.",
+        Ensures => "`ensures N(args);` — contrato en la firma: instancia una `property`; se descarga en la firma y en cada call site (E0209 si se viola).",
         Export => "`export function f ...` — hace la firma visible a los módulos que importan.",
         Var => "`var x : T = init;` — ÚNICA binding mutable; anotación obligatoria.",
         Is => "`is` — separa la firma del cuerpo en function/unit/type.",
@@ -670,6 +672,7 @@ fn completar(text: &str, uri: &str) -> String {
     let kws = [
         "let", "var", "if", "elsif", "else", "case", "when", "for", "in", "loop", "while",
         "return", "end", "function", "export", "unit", "type", "const", "import", "module",
+        "property", "ensures",
         "checked", "saturate", "assume",
     ];
     for k in kws {

@@ -1,7 +1,7 @@
 # RFC-0003: Especificación de Sintaxis y Gramática — Ábaco (`.aba`) v0.4
 
 **Autor:** Omar Palomares Velasco (`@omarPVP123131`)
-**Estado:** Borrador v0.4.25 para revisión de ingeniería (M0–M33 implementados y verdes)
+**Estado:** Borrador v0.4.26 para revisión de ingeniería (M0–M34 implementados y verdes)
 **Depende de:** RFC-0001, RFC-0002
 **Cierra:** D5 y todas las decisiones de sintaxis (Rondas 1, 2 y 3)
 **Fecha:** 2026-11-27
@@ -103,7 +103,7 @@ end aplicar_iva;
 ```ebnf
 (* ===== Programa ===== *)
 program        = "module" ident { "." ident } ";" { top_decl } ;   -- punteado para std.* (M7)
-top_decl       = import_decl | unit_decl | type_decl | const_decl | function_decl ;
+top_decl       = import_decl | unit_decl | type_decl | const_decl | property_decl | function_decl ;  -- property_decl (M34)
 
 import_decl    = "import" ident { "." ident } [ ".*" ] ";" ;
 
@@ -126,7 +126,9 @@ const_decl     = "const" ident ":" ident "=" number ";" ;
 
 (* ===== Funciones ===== *)
 function_decl  = [ "export" ] "function" ident [ generic_params ] "(" [ params ] ")"
-                 "->" type_expr "is" block "end" ident ";" ;
+                 "->" type_expr { ensures_clause } "is" block "end" ident ";" ;
+ensures_clause = "ensures" ident "(" [ expr { "," expr } ] ")" ";" ;   -- M34: instancia una property del módulo
+property_decl  = "property" ident "(" [ params ] ")" ":" cmp_expr ";" ;  -- M34: UNA comparación lineal (E0208 si no)
 generic_params = "<" gen_param { "," gen_param } ">" ;
 gen_param      = ident ":" "Dim" [ "in" signed_number ".." signed_number ] ;
 params         = param { "," param } ;
@@ -391,6 +393,7 @@ Obsérvese lo que la v0.3 eliminó respecto a la v0.2: la anotación de `trabajo
 | 0.4.23 | 2026-11-30 | M31 — SIN cambios de gramática: el GESTOR DE PAQUETES (O-6) fija el FORMATO de abaco.pkg (JSON: pkg/version/entry?/deps[name,version,path]), abaco.lock (JSON: entries[name,version,hash fnv64:<hex>,source] ordenado por nombre — reproducible byte a byte) y los errores del gestor (PKG-E0100 manifiesto/dep · E0101 nombre≠module · E0102 no parsea · E0103 lock malformado · E0200 vendor manipulado · E0201 lock ausente · E0300 proyecto no verifica); el lenguaje no gana sintaxis (RFC-0002 v0.3.28) |
 | 0.4.24 | 2026-11-30 | M32 — SIN cambios de gramática: el corpus Monte Carlo usa la EBNF existente (cadenas desplegadas de estados, if de conteo, 'div exacto, approx → f64); el anfitrión de simulación consume la ROM std.random con semilla fija — la reproducibilidad como política del corpus (RFC-0002 v0.3.29) |
 | 0.4.25 | 2026-11-30 | M33 — SIN cambios de gramática: el refactor a workspace de 7 crates no toca la EBNF ni el CLI (binario único abaco_checker); la arquitectura queda documentada en docs/ARQUITECTURA.md (RFC-0002 v0.3.30) |
+| 0.4.26 | 2026-11-30 | M34 — DOS keywords nuevas: `property N(params) : comparación;` (top_decl) y `ensures N(args);` en el encabezado de function (antes de `is`); el formatter emite `is` en línea propia SOLO cuando hay ensures (la canónica sin contratos no cambia un byte); round-trip parse∘fmt∘parse verificado con contratos |
 | 0.4.3 | 2026-11-27 | M11 — builtins contextuales `rows(e)`/`cols(e)` (Dim→valor): retornan `Decimal` exacto con intervalo `[1,hi]` demostrado por la cota de la dimensión; la EBNF no cambia (son llamadas `ident(args)` reconocidas por el checker) |
 | 0.4.2 | 2026-11-27 | M10 — unidad comodín en tipos flotantes: `Approx64[*]` y `Approx64[*^2]` (solo en el bracket de `Approx`; el pseudo-unit `*` NO es declarable con `unit`); parámetros transparentes a unidades con ligadura por llamada (RFC-0002 v0.3.7) |
 | 0.4.1 | 2026-11-27 | M7 — encabezado de módulo punteado: `program = "module" ident { "." ident } ";"` para el namespace de la stdlib embebida (`std.money`, `std.si`); los módulos de usuario siguen siendo un identificador simple |

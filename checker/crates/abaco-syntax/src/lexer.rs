@@ -18,6 +18,10 @@ pub enum Kw {
     Type,
     Const,
     Function,
+    /// M34: `property` — propiedad nombrada descargada por intervalos.
+    Property,
+    /// M34: `ensures` — cláusula de contrato en el encabezado de función.
+    Ensures,
     Export,
     Var,
     Is,
@@ -52,6 +56,8 @@ impl Kw {
             "type" => Kw::Type,
             "const" => Kw::Const,
             "function" => Kw::Function,
+            "property" => Kw::Property,
+            "ensures" => Kw::Ensures,
             "export" => Kw::Export,
             "var" => Kw::Var,
             "is" => Kw::Is,
@@ -87,6 +93,8 @@ impl Kw {
             Kw::Type => "type",
             Kw::Const => "const",
             Kw::Function => "function",
+            Kw::Property => "property",
+            Kw::Ensures => "ensures",
             Kw::Export => "export",
             Kw::Var => "var",
             Kw::Is => "is",

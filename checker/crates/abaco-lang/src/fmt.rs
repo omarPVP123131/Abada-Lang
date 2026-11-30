@@ -27,7 +27,7 @@ use abaco_domain::diag::Span;
 use abaco_domain::interval::fmt_val_lit;
 use crate::ast::{
     AttrName, BinOp, CaseAlt, CmpOp, ConstDecl, Expr, ExprKind, ForBound, FunctionDecl, GenericParam,
-    LitNum, Module, Stmt, StmtKind, TypeDecl, TypeExpr, UnitDecl, UnitTerms,
+    LitNum, Module, PropertyDecl, Stmt, StmtKind, TypeDecl, TypeExpr, UnitDecl, UnitTerms,
 };
 
 // niveles de precedencia (espejo del parser: or < and < cmp < add < mul < pow < unary < postfix)
@@ -65,6 +65,12 @@ pub fn fmt_module(m: &Module) -> String {
         out.push('\n');
         for c in &m.consts {
             out.push_str(&fmt_const(c));
+        }
+    }
+    if !m.properties.is_empty() {
+        out.push('\n');
+        for p in &m.properties {
+            out.push_str(&fmt_property(p));
         }
     }
     for f in &m.functions {
@@ -197,13 +203,35 @@ fn fmt_function(f: &FunctionDecl) -> String {
         .iter()
         .map(|(n, t)| format!("{} : {}", n, fmt_type(t)))
         .collect();
-    out.push_str(&format!("({}) -> {} is\n", params.join(", "), fmt_type(&f.ret)));
+    if f.ensures.is_empty() {
+        out.push_str(&format!("({}) -> {} is\n", params.join(", "), fmt_type(&f.ret)));
+    } else {
+        // M34: con contratos, `is` baja a su propia línea tras las cláusulas
+        // (la forma sin ensures conserva la canónica histórica byte a byte).
+        out.push_str(&format!("({}) -> {}\n", params.join(", "), fmt_type(&f.ret)));
+        for c in &f.ensures {
+            let args = c.args.iter().map(|a| emit(a, 0)).collect::<Vec<_>>().join(", ");
+            out.push_str(&format!("    ensures {}({});\n", c.prop, args));
+        }
+        out.push_str("is\n");
+    }
     out.push_str("begin\n");
     for s in &f.body {
         out.push_str(&fmt_stmt(s, 1));
     }
     out.push_str(&format!("end {};\n", f.name));
     out
+}
+
+/// M34: `property NAME(params) : comparación;` — forma canónica en una línea.
+fn fmt_property(p: &PropertyDecl) -> String {
+    let params = p
+        .params
+        .iter()
+        .map(|(n, t)| format!("{} : {}", n, fmt_type(t)))
+        .collect::<Vec<_>>()
+        .join(", ");
+    format!("property {}({}) : {};\n", p.name, params, emit(&p.body, 0))
 }
 
 fn fmt_stmt(s: &Stmt, depth: usize) -> String {
@@ -448,8 +476,20 @@ fn emit2(e: &Expr) -> (String, i32) {
 }
 
 pub fn strip_spans(m: &mut Module) {
+    // M34: propiedades — span propio + cuerpo.
+    for p in &mut m.properties {
+        p.span = Span::synthetic();
+        strip_expr(&mut p.body);
+    }
     for f in &mut m.functions {
         f.span = Span::synthetic();
+        // M34: cláusulas ensures — span propio + argumentos.
+        for c in &mut f.ensures {
+            c.span = Span::synthetic();
+            for a in &mut c.args {
+                strip_expr(a);
+            }
+        }
         for s in &mut f.body {
             strip_stmt(s);
         }

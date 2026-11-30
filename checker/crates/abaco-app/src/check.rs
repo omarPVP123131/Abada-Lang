@@ -24,6 +24,27 @@ pub struct AssumeRec {
     pub kind: &'static str,
 }
 
+/// M34 — veredicto de una descarga `ensures` por intervalos exactos.
+pub enum EnsuresVeredicto {
+    /// La comparación se cumple para TODO el intervalo enlazado.
+    Demostrada,
+    /// El solver no pudo demostrarla: en la firma queda como obligación
+    /// visible del manifiesto; en un call site es E0209 con contraejemplo.
+    NoDemostrable,
+}
+
+/// M34 — de dónde salen los intervalos enlazados a los params de la
+/// propiedad. Los args de la CLÁUSULA (`ensures p(base)`) son expresiones
+/// del ESPACIO DEL CALLEE: solo tienen sentido en su firma. En un call
+/// site la propiedad se instancia POSICIONALMENTE con los intervalos
+/// reales de los argumentos de la llamada.
+pub enum EnsuresModo {
+    /// Los args de la cláusula se infieren en el ctx actual (firma del callee).
+    Firma,
+    /// Enlace posicional: (intervalo, escala) por cada param de la propiedad.
+    CallSite(Vec<(Interval, u8)>),
+}
+
 /// Resultado de verificar un módulo.
 pub struct CheckOutcome {
     pub ok: bool,
@@ -121,6 +142,24 @@ fn check_function(
     for (pn, pt) in &info.params {
         let iv = initial_interval(pt);
         ctx.locals.insert(pn.clone(), Local::Typed(pt.clone(), false, iv));
+    }
+    // M34 — descarga en la FIRMA: los intervalos DECLARADOS (`where`) son
+    // los enlazados; lo que aquí no se demuestra queda como obligación
+    // visible en el manifiesto y se descarga en cada call site (E0209).
+    for item in &info.ensures {
+        let mut contra = String::new();
+        match ctx.discharge_ensures(item, EnsuresModo::Firma, &mut contra)? {
+            EnsuresVeredicto::Demostrada => ctx.notes.push(format!(
+                "{} > property {} DEMOSTRADA en la firma (intervalos exactos)",
+                ctx.ctx("ensures"),
+                item.prop
+            )),
+            EnsuresVeredicto::NoDemostrable => ctx.notes.push(format!(
+                "{} > property {} NO demostrable en la firma: obligación que se descarga en cada call site",
+                ctx.ctx("ensures"),
+                item.prop
+            )),
+        }
     }
     for stmt in &f.body {
         ctx.exec_stmt(stmt)?;
@@ -644,6 +683,89 @@ impl<'a> FnCtx<'a> {
             ));
         }
         Ok(())
+    }
+
+    /// M34 — descarga una cláusula `ensures` con aritmética de intervalos
+    /// exacta: enlaza cada parámetro de la propiedad al intervalo REAL del
+    /// argumento (en la firma: el `where` declarado; en el call site: el
+    /// inferido de los argumentos) y decide el cuerpo con `prove_cmp`.
+    /// El cuerpo ya fue validado como comparación en Env::build (E0208);
+    /// aquí se re-infiere para cazar unidades contra los args reales.
+    pub(crate) fn discharge_ensures(
+        &mut self,
+        item: &crate::env::EnsuresItem,
+        modo: EnsuresModo,
+        contra: &mut String,
+    ) -> Result<EnsuresVeredicto, Diagnostic> {
+        // 1. Enlazar params → intervalos: en FIRMA se infieren los args de
+        //    la cláusula (ctx del callee); en CALL SITE llegan posicionales.
+        let mut prev = Vec::new();
+        let mut enlazados = Vec::new();
+        let en_firma = matches!(modo, EnsuresModo::Firma);
+        let mut ivs_call: std::vec::IntoIter<(Interval, u8)> = match modo {
+            EnsuresModo::Firma => Vec::new().into_iter(),
+            EnsuresModo::CallSite(ivs) => ivs.into_iter(),
+        };
+        for (pi, (pn, pt)) in item.params.iter().enumerate() {
+            let (iv, sc) = if en_firma {
+                let ae = &item.args[pi];
+                let sig = self
+                    .infer(ae)
+                    .map_err(|d| d.with_context(self.ctx(&format!("ensures {}", item.prop))))?;
+                    match sig {
+                        Sig::Val(v) => (v.num.interval, v.num.scale),
+                        // El universo Approx no se descarga por intervalos exactos (M34).
+                        _ => {
+                            *contra = format!("universo Approx no descargable · cuerpo: {}", item.body.show());
+                            return Ok(EnsuresVeredicto::NoDemostrable);
+                        }
+                    }
+            } else {
+                match ivs_call.next() {
+                    Some(p) => p,
+                    None => {
+                        *contra = format!("sin enlace completo de argumentos · cuerpo: {}", item.body.show());
+                        return Ok(EnsuresVeredicto::NoDemostrable);
+                    }
+                }
+            };
+            enlazados.push((pn.clone(), iv, sc));
+            prev.push((pn.clone(), self.locals.insert(pn.clone(), Local::Typed(pt.clone(), false, iv))));
+        }
+        // 2. Decidir el cuerpo (una comparación — E0208 en Env::build).
+        let veredicto = match &item.body.kind {
+            ExprKind::Cmp { op, lhs, rhs } => {
+                if matches!(self.infer(&item.body), Ok(Sig::Bool)) {
+                    match self.prove_cmp(*op, lhs, rhs) {
+                        Some(true) => EnsuresVeredicto::Demostrada,
+                        _ => EnsuresVeredicto::NoDemostrable,
+                    }
+                } else {
+                    EnsuresVeredicto::NoDemostrable
+                }
+            }
+            _ => EnsuresVeredicto::NoDemostrable,
+        };
+        // 3. Restaurar el contexto del llamador (el cuerpo puede referir
+        //    nombres que chocan con locales — el enlace es temporal).
+        for (pn, old) in prev {
+            match old {
+                Some(l) => {
+                    self.locals.insert(pn, l);
+                }
+                None => {
+                    self.locals.remove(&pn);
+                }
+            }
+        }
+        if matches!(veredicto, EnsuresVeredicto::NoDemostrable) && contra.is_empty() {
+            let parts: Vec<String> = enlazados
+                .iter()
+                .map(|(n, iv, s)| format!("{} ∈ [{} .. {}]", n, crate::infer::fmt_val(iv.lo, *s), crate::infer::fmt_val(iv.hi, *s)))
+                .collect();
+            *contra = format!("argumentos: {} · cuerpo: {}", parts.join(", "), item.body.show());
+        }
+        Ok(veredicto)
     }
 
     /// Demuestra `lhs op rhs` con intervalos exactos: calcula el intervalo de

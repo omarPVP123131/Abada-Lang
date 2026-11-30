@@ -1,0 +1,58 @@
+-- ============================================================
+-- contratos.aba — M34: property/ensures (el destilado de Lean)
+-- La propiedad se NOMBRA; el solver de intervalos es la táctica.
+-- Ábaco v0.5 · universo Exact · toda pérdida es explícita
+-- ============================================================
+
+module contratos;
+
+unit USD;
+
+-- 1. Tipos exactos y acotados (el where alimenta los intervalos)
+type Salario     = Decimal<8, 2>[USD]  where 0.00 .. 99999.99;
+type Bono        = Decimal<6, 2>[USD]  where 0.00 .. 9999.99;
+type Presupuesto = Decimal<9, 2>[USD]  where 0.00 .. 999999.99;
+
+-- 2. Propiedades nombradas: UNA comparación lineal cada una (E0208 si no)
+property no_negativo (x : Salario) : x >= 0.00[USD];
+property presupuesto_cubre (ingreso : Presupuesto, gasto : Presupuesto) : ingreso >= gasto;
+
+-- 3. Nómina con contratos DEMOSTRADOS en la firma: el where 0.00.. ya
+--    garantiza x >= 0.00 para TODO el dominio del parámetro
+export function liquidar (
+    base : Salario,
+    bono : Bono
+) -> Decimal<10, 2>[USD]
+    ensures no_negativo(base);
+    ensures no_negativo(bono);
+is
+begin
+    let bruto = base + bono;
+    return bruto;
+end liquidar;
+
+-- 4. Propiedad RELACIONAL: con los where COMPLETOS no es demostrable en
+--    la firma → obligación visible del manifiesto que se descarga en
+--    CADA call site (E0209 con contraejemplo si se viola)
+export function reparte (
+    ingreso : Presupuesto,
+    gasto   : Presupuesto
+) -> Decimal<9, 2>[USD]
+    ensures presupuesto_cubre(ingreso, gasto);
+is
+begin
+    let queda = ingreso - gasto;
+    return queda;
+end reparte;
+
+-- 5. Cliente: los call sites descargan los contratos con valores REALES
+--    Oráculo exacto: 50000.00 + 3000.00 = 53000.00 (pago)
+--                    80000.00 - 30000.00 = 50000.00 (ajuste)
+--                    total = 103000.00
+export function nomina () -> Decimal<11, 2>[USD]
+is
+begin
+    let pago = liquidar(50000.00[USD], 3000.00[USD]);
+    let ajuste = reparte(80000.00[USD], 30000.00[USD]);
+    return pago + ajuste;
+end nomina;

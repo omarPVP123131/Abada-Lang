@@ -5,11 +5,11 @@
 use std::collections::BTreeMap;
 
 use abaco_domain::decimal::DecimalType;
-use abaco_domain::diag::{DiagCode, Diagnostic};
+use abaco_domain::diag::{DiagCode, Diagnostic, Span};
 use abaco_domain::dims::DimExpr;
 use abaco_domain::interval::{needed_digits, Interval};
 use abaco_domain::units::UnitVector;
-use abaco_lang::ast::{GenericParam, LitNum, Module, TypeExpr};
+use abaco_lang::ast::{Expr, ExprKind, GenericParam, LitNum, Module, TypeExpr};
 
 /// Tipo decimal resuelto: algebra del dominio + cota `where` como intervalo demostrado.
 #[derive(Clone, Debug)]
@@ -65,6 +65,29 @@ impl ResolvedType {
 
 /// Firma de función capturada en la declaración: params/ret resueltos y la
 /// plantilla de retorno (dims simbólicas) para instanciar en llamadas.
+/// M34 — propiedad nombrada con la firma YA resuelta (los parámetros a
+/// `ResolvedType`); el cuerpo se conserva como `Expr` porque se infiere
+/// en el contexto de CADA descarga (firma o call site).
+#[derive(Clone, Debug)]
+pub struct ResolvedProperty {
+    pub name: String,
+    pub params: Vec<(String, ResolvedType)>,
+    pub body: Expr,
+    pub span: Span,
+}
+
+/// M34 — contrato `ensures` listo para descargar: la propiedad RESUELTA
+/// (autocontenida: cruza módulos con `inject_external`) + los argumentos
+/// de instanciación (expresiones del contexto llamador).
+#[derive(Clone, Debug)]
+pub struct EnsuresItem {
+    pub prop: String,
+    pub params: Vec<(String, ResolvedType)>,
+    pub body: Expr,
+    pub span: Span,
+    pub args: Vec<Expr>,
+}
+
 #[derive(Clone, Debug)]
 pub struct FnInfo {
     pub name: String,
@@ -73,6 +96,8 @@ pub struct FnInfo {
     pub params: Vec<(String, ResolvedType)>,
     pub ret: ResolvedType,
     pub ret_tpl: crate::infer::Sig,
+    /// M34: contratos `ensures` resueltos (propiedad + args de instanciación).
+    pub ensures: Vec<EnsuresItem>,
 }
 
 impl FnInfo {
@@ -97,6 +122,8 @@ pub struct Env {
     pub units: BTreeMap<String, UnitVector>,
     pub types: BTreeMap<String, ResolvedType>,
     pub consts: BTreeMap<String, ResolvedType>,
+    /// M34: propiedades nombradas del módulo, firmas resueltas.
+    pub properties: BTreeMap<String, ResolvedProperty>,
     pub fns: BTreeMap<String, FnInfo>,
     /// Funciones PRIVADAS de módulos importados (nombre → módulo): solo para
     /// el diagnóstico de calidad (§10) cuando el programa intenta llamarlas.
@@ -111,6 +138,7 @@ impl Env {
             units: BTreeMap::new(),
             types: BTreeMap::new(),
             consts: BTreeMap::new(),
+            properties: BTreeMap::new(),
             fns: BTreeMap::new(),
             hidden: BTreeMap::new(),
         };
@@ -153,6 +181,43 @@ impl Env {
             env.consts.insert(c.name.clone(), rty);
         }
 
+        // 3.5 M34 — propiedades: firma resuelta + cuerpo validado como
+        // UNA comparación (el solver de intervalos es la táctica; E0208 si
+        // el cuerpo no es decidible por intervalos).
+        for p in &m.properties {
+            let ctx = format!("{} > property {}", m.name, p.name);
+            if env.properties.contains_key(&p.name) {
+                return Err(Diagnostic::new(
+                    DiagCode::E0210,
+                    format!("propiedad duplicada: `{}` (una propiedad se declara una vez por módulo)", p.name),
+                )
+                .with_span(p.span)
+                .with_context(ctx));
+            }
+            if !matches!(p.body.kind, ExprKind::Cmp { .. }) {
+                return Err(Diagnostic::new(
+                    DiagCode::E0208,
+                    format!(
+                        "el cuerpo de la propiedad `{}` debe ser UNA comparación lineal (sin and/or/ni llamadas a sentencias): las propiedades se descargan por intervalos exactos",
+                        p.name
+                    ),
+                )
+                .with_span(p.body.span)
+                .with_context(ctx));
+            }
+            let mut params = Vec::new();
+            for (pn, pt) in &p.params {
+                let r = env
+                    .resolve_type(pt)
+                    .map_err(|d| d.with_context(format!("{} > param {}", ctx, pn)))?;
+                params.push((pn.clone(), r));
+            }
+            env.properties.insert(
+                p.name.clone(),
+                ResolvedProperty { name: p.name.clone(), params, body: p.body.clone(), span: p.span },
+            );
+        }
+
         // 4. Funciones: firma resuelta + plantilla de retorno.
         for f in &m.functions {
             let fname = f.name.clone();
@@ -170,13 +235,52 @@ impl Env {
             }
             let ret = env.resolve_type(&f.ret).map_err(|d| d.with_context(format!("{} > fn {} > return", m.name, fname)))?;
             let ret_tpl = crate::infer::sig_of_type(&ret);
+            // M34 — cláusulas `ensures`: la propiedad se resuelve contra
+            // las propiedades DE ESTE módulo (E0206 desconocida, E0207
+            // aridad); el EnsuresItem es autocontenido y viaja con la
+            // firma exportada (inject_external) hasta cada call site.
+            let mut ensures = Vec::new();
+            for c in &f.ensures {
+                let ctx = format!("{} > fn {} > ensures {}", m.name, fname, c.prop);
+                let p = env.properties.get(&c.prop).ok_or_else(|| {
+                    Diagnostic::new(
+                        DiagCode::E0206,
+                        format!(
+                            "propiedad desconocida: `{}` — declárala en este módulo con `property {}(…): …;`",
+                            c.prop, c.prop
+                        ),
+                    )
+                    .with_span(c.span)
+                    .with_context(ctx.clone())
+                })?;
+                if p.params.len() != c.args.len() {
+                    return Err(Diagnostic::new(
+                        DiagCode::E0207,
+                        format!(
+                            "la propiedad `{}` exige {} argumento(s) y la cláusula ensures pasa {}",
+                            c.prop,
+                            p.params.len(),
+                            c.args.len()
+                        ),
+                    )
+                    .with_span(c.span)
+                    .with_context(ctx));
+                }
+                ensures.push(EnsuresItem {
+                    prop: c.prop.clone(),
+                    params: p.params.clone(),
+                    body: p.body.clone(),
+                    span: c.span,
+                    args: c.args.clone(),
+                });
+            }
             if env.fns.contains_key(&fname) {
                 return Err(Diagnostic::new(DiagCode::E9990, format!("función duplicada: {}", fname))
                     .with_context(format!("{} > fn {}", m.name, fname)));
             }
             env.fns.insert(
                 fname.clone(),
-                FnInfo { name: fname, export: f.export, generics: f.generics.clone(), params, ret, ret_tpl },
+                FnInfo { name: fname, export: f.export, generics: f.generics.clone(), params, ret, ret_tpl, ensures },
             );
         }
 

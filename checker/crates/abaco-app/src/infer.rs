@@ -17,6 +17,7 @@ use abaco_domain::units::UnitVector;
 use abaco_lang::ast::{AttrName, BinOp, Expr, ExprKind, ForBound, LitNum, UnitTerms};
 
 use super::assign;
+use super::check::{EnsuresModo, EnsuresVeredicto};
 use super::env::{Env, ResolvedType};
 
 /// M33 — `fmt_val` vive en el dominio (la usaba el lexer vía app:
@@ -1251,6 +1252,54 @@ impl<'a> FnCtx<'a> {
                             .with_context(self.ctx(func)));
                         }
                     },
+                }
+            }
+        }
+        // M34 — descarga en el CALL SITE: los intervalos REALES de los
+        // argumentos (más finos que el `where` de la firma) deciden cada
+        // cláusula `ensures` del callee — POSICIONALMENTE (los args de la
+        // cláusula viven en el espacio del callee, no del llamador);
+        // violarla es E0209 con contraejemplo y span de la llamada.
+        if !info.ensures.is_empty() {
+            let mut ivs = Vec::new();
+            let mut exacto = true;
+            for s in &arg_sigs {
+                match s {
+                    Sig::Val(v) => ivs.push((v.num.interval.clone(), v.num.scale)),
+                    _ => {
+                        exacto = false;
+                        break;
+                    }
+                }
+            }
+            if exacto {
+                let call_site = args
+                    .first()
+                    .map(|a| a.span)
+                    .unwrap_or_else(|| abaco_domain::diag::Span::synthetic());
+                let items = info.ensures.clone();
+                for item in &items {
+                    let mut contra = String::new();
+                    // CLON por cláusula: cada ensures instancia la llamada
+                    // completa (tomar y drenar dejó la 2ª cláusula sin ivs).
+                    let modo = EnsuresModo::CallSite(ivs.clone());
+                    match self.discharge_ensures(item, modo, &mut contra)? {
+                        EnsuresVeredicto::Demostrada => {}
+                        EnsuresVeredicto::NoDemostrable => {
+                            return Err(Diagnostic::new(
+                                DiagCode::E0209,
+                                format!(
+                                    "la llamada a `{}` viola la propiedad `{}`: `{}` NO se cumple con los argumentos actuales (contraejemplo: {})",
+                                    func,
+                                    item.prop,
+                                    item.body.show(),
+                                    contra
+                                ),
+                            )
+                            .with_span(call_site)
+                            .with_context(self.ctx(func)));
+                        }
+                    }
                 }
             }
         }

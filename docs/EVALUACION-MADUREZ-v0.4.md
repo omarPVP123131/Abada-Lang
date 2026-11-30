@@ -196,3 +196,12 @@ roadmap M15+.
   ARQUITECTURA + ABACO-VS-LEAN. La comparación con Lean queda fijada:
   complementarios — Lean demuestra teoremas ∀ interactivamente; Ábaco
   verifica programas cuantitativos automáticamente y ejecuta exacto.
+
+- **M34 ✓ — property/ensures (el destilado de Lean)** (entregada): la
+  propiedad se NOMBRA y el solver de intervalos es la táctica — descarga
+  automática en la firma y en cada call site (instancia posicional),
+  E0209 con contraejemplo exacto, contratos que cruzan módulos.
+  Pendiente v0.5+: postcondiciones sobre el RETORNO (identificar el
+  valor devuelto en la propiedad), propiedades exportables con el
+  paquete, and/or en cuerpos (una comparación por propiedad hoy —
+  varias ensures compensan).

@@ -1099,3 +1099,23 @@ tests y el CLI no cambian de API).
   es la garantía).
 
 Suite: 439 tests verdes (m33 añade 0 — la aceptación del refactor es que la suite NO cambia).
+
+## M34 — property/ensures: el destilado de Lean (post-MVP, 2026-11-30)
+
+Cliente nuevo `examples/contratos.aba` (nómina con contratos). Oráculos
+EXACTOS, todos al primer tiro:
+
+| Vector | Valor | Fuente |
+|---|---|---|
+| `nomina()` (CLI --exec) | `103000.00` | 50000.00 + 3000.00 = 53000.00 (pago, ensures no_negativo ×2 DEMOSTRADAS en firma por el where 0.00..); 80000.00 − 30000.00 = 50000.00 (ajuste, presupuesto_cubre RELACIONAL descargada por el call site); 53000.00 + 50000.00 |
+| call site violador `reparte(30000.00, 80000.00)` | `E0209` | "la llamada a `reparte` viola la propiedad `cubre`: `ingreso ≥ gasto` NO se cumple … (contraejemplo: argumentos: ingreso ∈ [30000.00 .. 30000.00], gasto ∈ [80000.00 .. 80000.00] · cuerpo: ingreso ≥ gasto)" — span en la línea de la llamada DEL LLAMADOR |
+| manifiesto de contratos.aba | 3 notas | no_negativo DEMOSTRADA ×2; presupuesto_cubre "NO demostrable en la firma: obligación que se descarga en cada call site" |
+| E0206/E0207/E0208/E0210 | rechazo | desconocida · aridad · cuerpo no comparación · duplicada |
+| contrato importado | `E0209` | main importa lib con reparte ensures cubre → el call site del IMPORTADOR contrata (span línea 7 del llamador) |
+| fmt round-trip | idéntico | parse∘fmt∘parse con property/ensures; `is` baja de línea SOLO con contratos |
+
+Semántica (RFC-0002 §4.5): los args de la cláusula viven en el espacio del
+CALLEE (firma); en el call site la instancia es POSICIONAL con los
+intervalos reales de los argumentos — el dato del Flujo C afina el `where`.
+
+Suite: 452 tests verdes --workspace (m34 añade 13); 0 warnings; humo 17/17.

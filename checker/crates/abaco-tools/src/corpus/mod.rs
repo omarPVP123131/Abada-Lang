@@ -216,6 +216,7 @@ pub(crate) fn fndecl(
         generics,
         params: params.into_iter().map(|(k, v)| (k.to_string(), v)).collect(),
         ret,
+        ensures: Vec::new(),
         body,
     }
 }
@@ -229,7 +230,7 @@ pub(crate) fn unit_def(name: &str, def: UnitTerms) -> UnitDecl {
 }
 
 pub(crate) fn module(name: &str, units: Vec<UnitDecl>, types: Vec<TypeDecl>, consts: Vec<ConstDecl>, functions: Vec<FunctionDecl>) -> Module {
-    Module { name: name.to_string(), imports: Vec::new(), units, types, consts, functions }
+    Module { name: name.to_string(), imports: Vec::new(), units, types, consts, properties: Vec::new(), functions }
 }
 
 pub(crate) fn tdecl(name: &str, ty: TypeExpr) -> TypeDecl {

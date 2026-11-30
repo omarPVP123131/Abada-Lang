@@ -11,8 +11,8 @@
 use abaco_domain::diag::{DiagCode, Diagnostic, Span};
 use abaco_domain::dims::DimExpr;
 use abaco_lang::ast::{
-    CaseAlt, ConstDecl, CmpOp, AttrName, Expr, ExprKind, ForBound, FunctionDecl, GenericParam,
-    LitNum, Module, Stmt, StmtKind, TypeDecl, TypeExpr, UnitDecl, UnitTerms,
+    CaseAlt, ConstDecl, CmpOp, AttrName, EnsuresClause, Expr, ExprKind, ForBound, FunctionDecl, GenericParam,
+    LitNum, Module, PropertyDecl, Stmt, StmtKind, TypeDecl, TypeExpr, UnitDecl, UnitTerms,
 };
 use crate::lexer::{Kw, Op, Tok, Token};
 
@@ -140,6 +140,7 @@ impl Parser {
         let mut units = Vec::new();
         let mut types = Vec::new();
         let mut consts = Vec::new();
+        let mut properties = Vec::new();
         let mut functions = Vec::new();
         let mut imports = Vec::new();
 
@@ -157,14 +158,17 @@ impl Parser {
                 Tok::Kw(Kw::Const) => {
                     consts.push(self.const_decl()?);
                 }
+                Tok::Kw(Kw::Property) => {
+                    properties.push(self.property_decl()?);
+                }
                 Tok::Kw(Kw::Export) | Tok::Kw(Kw::Function) => {
                     functions.push(self.function_decl()?);
                 }
-                _ => return Err(self.err("declaración no reconocida (se esperaba import/unit/type/const/function)")),
+                _ => return Err(self.err("declaración no reconocida (se esperaba import/unit/type/const/property/function)")),
             }
         }
 
-        Ok(Module { name, imports, units, types, consts, functions })
+        Ok(Module { name, imports, units, types, consts, properties, functions })
     }
 
     /// `import a.b.*;` → `["a"]` (primer segmento: el nombre de módulo
@@ -401,6 +405,36 @@ impl Parser {
 
     // ===== funciones =====
 
+    // ===== propiedades (M34: property/ensures — el destilado de Lean) =====
+
+    /// `property NAME(p1 : T1, p2 : T2) : comparación;` — la propiedad
+    /// nombra el contrato; el solver de intervalos es la táctica.
+    fn property_decl(&mut self) -> Result<PropertyDecl, Diagnostic> {
+        let start_span = self.peek().span;
+        self.expect_kw(Kw::Property)?;
+        let (name, _) = self.expect_ident()?;
+        self.expect_op(Op::LParen)?;
+        let mut params = Vec::new();
+        if !self.at_op(Op::RParen) {
+            loop {
+                let (pn, _) = self.expect_ident()?;
+                self.expect_op(Op::Colon)?;
+                let pt = self.type_expr()?;
+                params.push((pn, pt));
+                if self.at_op(Op::Comma) {
+                    self.bump();
+                } else {
+                    break;
+                }
+            }
+        }
+        self.expect_op(Op::RParen)?;
+        self.expect_op(Op::Colon)?;
+        let body = self.expr()?;
+        self.expect_op(Op::Semi)?;
+        Ok(PropertyDecl { span: start_span, name, params, body })
+    }
+
     fn function_decl(&mut self) -> Result<FunctionDecl, Diagnostic> {
         let start_span = self.peek().span;
         let export = if self.at_kw(Kw::Export) {
@@ -462,6 +496,29 @@ impl Parser {
         self.expect_op(Op::RParen)?;
         self.expect_op(Op::ThinArrow)?;
         let ret = self.type_expr()?;
+        // M34: cláusulas `ensures P(args);` — contratos del destilado Lean,
+        // descargados en la firma y en cada call site por intervalos.
+        let mut ensures = Vec::new();
+        while self.at_kw(Kw::Ensures) {
+            let es = self.peek().span;
+            self.bump();
+            let (prop, _) = self.expect_ident()?;
+            self.expect_op(Op::LParen)?;
+            let mut args = Vec::new();
+            if !self.at_op(Op::RParen) {
+                loop {
+                    args.push(self.expr()?);
+                    if self.at_op(Op::Comma) {
+                        self.bump();
+                    } else {
+                        break;
+                    }
+                }
+            }
+            self.expect_op(Op::RParen)?;
+            self.expect_op(Op::Semi)?;
+            ensures.push(EnsuresClause { span: es, prop, args });
+        }
         self.expect_kw(Kw::Is)?;
         self.expect_kw(Kw::Begin)?;
         let body = self.stmt_block(&[Kw::End])?;
@@ -479,7 +536,7 @@ impl Parser {
             .with_context("parser"));
         }
         self.expect_op(Op::Semi)?;
-        Ok(FunctionDecl { span: start_span, export, name, generics, params, ret, body })
+        Ok(FunctionDecl { span: start_span, export, name, generics, params, ret, ensures, body })
     }
 
     // ===== sentencias =====

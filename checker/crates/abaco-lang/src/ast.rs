@@ -66,6 +66,29 @@ pub struct ConstDecl {
     pub value: LitNum,
 }
 
+/// M34 — `property NAME(params) : comparación;` (el destilado de los
+/// `theorem` de Lean: el nombre bautiza la propiedad y el SOLVER de
+/// intervalos es la táctica que la descarga — sin sesión interactiva).
+/// El cuerpo es UNA comparación lineal (E0208 si no): decidible.
+#[derive(Debug)]
+pub struct PropertyDecl {
+    pub span: Span,
+    pub name: String,
+    pub params: Vec<(String, TypeExpr)>,
+    pub body: Expr,
+}
+
+/// M34 — cláusula `ensures NAME(args);` en el encabezado de una función:
+/// instancia la propiedad con expresiones sobre los parámetros de ESA
+/// función; el checker la descarga en la firma (intervalos declarados)
+/// y en CADA call site (intervalos reales de los argumentos).
+#[derive(Clone, Debug)]
+pub struct EnsuresClause {
+    pub span: Span,
+    pub prop: String,
+    pub args: Vec<Expr>,
+}
+
 #[derive(Clone, Debug)]
 pub struct GenericParam {
     pub name: String,
@@ -80,6 +103,8 @@ pub struct FunctionDecl {
     pub generics: Vec<GenericParam>,
     pub params: Vec<(String, TypeExpr)>,
     pub ret: TypeExpr,
+    /// M34: cláusulas `ensures P(args);` (contratos del destilado Lean).
+    pub ensures: Vec<EnsuresClause>,
     pub body: Vec<Stmt>,
 }
 
@@ -226,6 +251,8 @@ pub struct Module {
     pub units: Vec<UnitDecl>,
     pub types: Vec<TypeDecl>,
     pub consts: Vec<ConstDecl>,
+    /// M34: propiedades nombradas del módulo (`property … : comparación;`).
+    pub properties: Vec<PropertyDecl>,
     pub functions: Vec<FunctionDecl>,
 }
 
