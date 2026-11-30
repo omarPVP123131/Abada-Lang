@@ -19,13 +19,22 @@ end mediana_muestras;
 -- raíz exacta a escala 6 (2F = 12 ≥ escala del cociente — M17).
 export function raiz_media(v : Matrix<4, 1, Decimal<12, 6>>) -> Result<Decimal<15, 6>> is
 begin
-    -- 'abs: el intervalo del producto NO rastrea identidad de expresiones
-    -- (x·x puede "parecer" negativo); Σx² ≥ 0 en runtime y |Σx²| = Σx² —
-    -- el estrechamiento es sound y documenta la no-negatividad.
-    let q = dot(v, v)'abs;
+    -- M25: dot(v, v) = Σv² ≥ 0 DEMOSTRADO por identidad de expresiones
+    -- (el checker reconoce el mismo identificador en ambos operandos) —
+    -- el 'abs del workaround de M17 está JUBILADO.
+    let q = dot(v, v);
     let m = q 'div(rows(v), 12, half_even);
     return checked(m'sqrt(6, half_even));
 end raiz_media;
+
+-- M25 — la demo canónica de la identidad: dot(v, v) = Σv² ≥ 0 queda
+-- DEMOSTRADO por el checker (mismo identificador en ambos operandos)
+-- y el CONTRATO no-negativo del retorno lo consume — antes de M25
+-- esto era E0501 (el intervalo del producto "parecía" negativo).
+export function energia_no_negativa(v : Matrix<4, 1, Decimal<12, 6>>) -> Decimal<25, 12> where 0.0 .. 4000000000000.0 is
+begin
+    return dot(v, v);
+end energia_no_negativa;
 
 export function extremos(v : Matrix<4, 1, Decimal<12, 6>>) -> Result<Decimal<12, 6>> is
 begin

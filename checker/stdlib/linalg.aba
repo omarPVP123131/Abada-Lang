@@ -126,14 +126,14 @@ begin
                         let dif = (P[q, q] - P[p, p])'round(8, half_even);
                         let dos = (2.0 * P[p, q])'round(8, half_even);
                         let th = checked(dif 'div(dos, 8, half_even))?;
-                        let sq = ((th * th)'abs + 1.00000000)'round(8, half_even)'sqrt(8, half_even);
+                        let sq = (th * th + 1.00000000)'round(8, half_even)'sqrt(8, half_even);
                         let den = (th'abs + sq)'round(8, half_even);
                         var sg : Decimal<14, 8> = 1.00000000;
                         if th < 0.00000000 then
                             sg := -1.00000000;
                         end if;
                         let t = checked(sg 'div(den, 8, half_even))?;
-                        let c = checked(1.00000000 'div(((t * t)'abs + 1.00000000)'round(8, half_even)'sqrt(8, half_even), 8, half_even))?;
+                        let c = checked(1.00000000 'div((t * t + 1.00000000)'round(8, half_even)'sqrt(8, half_even), 8, half_even))?;
                         let s = (t * c)'round(8, half_even);
                         for j in 1..C loop
                             if j /= p then
@@ -206,14 +206,14 @@ begin
                         let dif = (P[q, q] - P[p, p])'round(8, half_even);
                         let dos = (2.0 * P[p, q])'round(8, half_even);
                         let th = checked(dif 'div(dos, 8, half_even))?;
-                        let sq = ((th * th)'abs + 1.00000000)'round(8, half_even)'sqrt(8, half_even);
+                        let sq = (th * th + 1.00000000)'round(8, half_even)'sqrt(8, half_even);
                         let den = (th'abs + sq)'round(8, half_even);
                         var sg : Decimal<14, 8> = 1.00000000;
                         if th < 0.00000000 then
                             sg := -1.00000000;
                         end if;
                         let t = checked(sg 'div(den, 8, half_even))?;
-                        let c = checked(1.00000000 'div(((t * t)'abs + 1.00000000)'round(8, half_even)'sqrt(8, half_even), 8, half_even))?;
+                        let c = checked(1.00000000 'div((t * t + 1.00000000)'round(8, half_even)'sqrt(8, half_even), 8, half_even))?;
                         let s = (t * c)'round(8, half_even);
                         for j in 1..C loop
                             if j /= p then

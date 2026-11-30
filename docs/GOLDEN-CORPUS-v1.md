@@ -795,3 +795,38 @@ Notas del corpus M24:
   (5-8 llamadas por función, cada una con intervalo demostrable).
 
 Suite: 369 tests verdes (m24 añade 12).
+
+## M25 — Identidad de expresiones: el intervalo rastrea al mismo identificador (post-MVP, 2026-11-27)
+
+La limitación documentada desde M17 se cierra: cuando ambos operandos
+son el MISMO identificador, el checker refina el intervalo con la
+operación que ES. Los cinco workarounds 'abs sobre cuadrados quedan
+JUBILADOS sin mover un bit de los GOLDEN.
+
+| # | verificación | entrada | esperado |
+|---|---------|------|-----------|
+| 138 | Σv² demostrada | `energia_no_negativa([3; −4; 1; 2])` — dot(v, v) en contrato `where 0.0 ..` | `30.000000000000` — E0501 antes de M25 (el intervalo "parecía" negativo) |
+| 139 | raiz_media sin 'abs | `raiz_media([3; −4; 1; 2])` | `Ok(2.738613)` — √(30/4); el 'abs de M17 jubilado, el GOLDEN intacto |
+| 140 | cuadrado + reflexiva | x·x y x − x con x = −2.5 (straddle del 0) | `6.250000000000` (imagen de t²) y `0.000000` (punto exacto) en contratos no-negativos |
+| 141 | soundness ×3 | dot(v, w); x·y; x − y (nombres distintos) | 3× E0501 — la identidad NO se presume para identificadores distintos |
+| 142 | e2e gcc M25 | analisis.c | `energia=30.000000000000`, `rms=2.738613` — bit a bit con el oráculo |
+
+Notas del corpus M25:
+
+- **La imagen de t², no el producto de fronteras**: num_mul sobre
+  (x, x) incluía el combo cruzado lo·hi — el cuadrado JAMÁS lo es:
+  [lo², hi²] (lo ≥ 0), [hi², lo²] (hi ≤ 0) o [0, max(|lo|,|hi|)²]
+  (straddle). num_square en decimal.rs, llamada desde Mul escalar,
+  Hadamard y dot cuando los operandos son el mismo identificador.
+- **Shallow y conservador**: mismo nombre = misma variable; NO se
+  intenta igualdad estructural profunda. dot(v, w) con w idéntico en
+  forma NO se refina — los tres contrastes E0501 son la demostración
+  de soundness del propio hito.
+- **Jubilación sin coste**: el 'abs sobre un cuadrado era numéricamente
+  un no-op (solo demostrativo) — jacobi/jacobi_eigen/raiz_media
+  conservan sus GOLDEN bit a bit. La suite M17/M20/M21 valida que la
+  refactorización no movió nada.
+- **El contrato como juez**: el mismo `where 0.0 ..` que acepta x·x
+  rechaza x·y — el tipo decide cuándo una demostración basta.
+
+Suite: 378 tests verdes (m25 añade 9).

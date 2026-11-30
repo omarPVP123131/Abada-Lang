@@ -1,7 +1,7 @@
 # RFC-0003: Especificación de Sintaxis y Gramática — Ábaco (`.aba`) v0.4
 
 **Autor:** Omar Palomares Velasco (`@omarPVP123131`)
-**Estado:** Borrador v0.4.16 para revisión de ingeniería (M0–M24 implementados y verdes)
+**Estado:** Borrador v0.4.17 para revisión de ingeniería (M0–M25 implementados y verdes)
 **Depende de:** RFC-0001, RFC-0002
 **Cierra:** D5 y todas las decisiones de sintaxis (Rondas 1, 2 y 3)
 **Fecha:** 2026-11-27
@@ -382,6 +382,7 @@ Obsérvese lo que la v0.3 eliminó respecto a la v0.2: la anotación de `trabajo
 | 0.4.14 | 2026-11-27 | M22 — SIN cambios de gramática: `percentil`/`moda` son funciones ROM de `std.stat`; el contrato se escribe con el lenguaje EXISTENTE (`type` + `where` de M4 → E0501 en la llamada) y el nearest-rank con `'div` ceiling cuyo intervalo pasó a MODE-AWARE — la imagen del modo, exacta (RFC-0002 v0.3.19) |
 | 0.4.15 | 2026-11-27 | M23 — SIN cambios de gramática: `barrido_gs` es función ROM de `std.linalg`; la demostración se escribe con el lenguaje EXISTENTE (`type` + `where` de M4 sobre la partición D + F → 'div plano; el acceso a elemento conserva la cota) — el contraste E0601/divisor-plano prueba que el TIPO porta la prueba (RFC-0002 v0.3.20) |
 | 0.4.16 | 2026-11-27 | M24 — SIN cambios de gramática: `std.random` es un módulo ROM nuevo (fila en el registro include_str!); el RNG se escribe con el lenguaje EXISTENTE (LCG con 'mod y cotas where — el 'mod ganó forma exacta: [0, hi_m − 1]); el where del retorno es el rango PROBADO, no el aspiracional (RFC-0002 v0.3.21) |
+| 0.4.17 | 2026-11-27 | M25 — SIN cambios de gramática: la identidad de expresiones es semántica del VERIFICADOR (el mismo identificador en ambos operandos refina el intervalo); el lenguaje no gana sintaxis ni el usuario escribe nada — los workarounds 'abs simplemente se RETIRAN del corpus (RFC-0002 v0.3.22) |
 | 0.4.3 | 2026-11-27 | M11 — builtins contextuales `rows(e)`/`cols(e)` (Dim→valor): retornan `Decimal` exacto con intervalo `[1,hi]` demostrado por la cota de la dimensión; la EBNF no cambia (son llamadas `ident(args)` reconocidas por el checker) |
 | 0.4.2 | 2026-11-27 | M10 — unidad comodín en tipos flotantes: `Approx64[*]` y `Approx64[*^2]` (solo en el bracket de `Approx`; el pseudo-unit `*` NO es declarable con `unit`); parámetros transparentes a unidades con ligadura por llamada (RFC-0002 v0.3.7) |
 | 0.4.1 | 2026-11-27 | M7 — encabezado de módulo punteado: `program = "module" ident { "." ident } ";"` para el namespace de la stdlib embebida (`std.money`, `std.si`); los módulos de usuario siguen siendo un identificador simple |

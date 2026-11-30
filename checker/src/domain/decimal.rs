@@ -126,6 +126,36 @@ pub fn num_mul(a: &Num, b: &Num) -> Result<Num, AlgebraErr> {
     })
 }
 
+/// M25 — identidad de expresiones: x·x es un CUADRADO y su imagen es ≥ 0.
+/// El producto de fronteras de num_mul incluye el combo cruzado lo·hi,
+/// que puede ser NEGATIVO (por eso M17/M20 necesitaban 'abs sobre los
+/// cuadrados); el cuadrado JAMÁS lo es: la imagen de t ↦ t² sobre
+/// [lo, hi] es [lo², hi²] (lo ≥ 0), [hi², lo²] (hi ≤ 0) o
+/// [0, max(|lo|,|hi|)²] (straddle). Jubila dot(v, v)'abs y (th·th)'abs:
+/// Σx² ≥ 0 queda DEMOSTRADO por identidad, no documentado por 'abs.
+pub fn num_square(a: &Num) -> Result<Num, AlgebraErr> {
+    let total = a.digits as u16 * 2;
+    if total > BUDGET_DIGITS as u16 {
+        return Err(AlgebraErr::DigitBudget { needed: total as u32 });
+    }
+    let (lo, hi) = (a.interval.lo, a.interval.hi);
+    let lo2 = lo.checked_mul(lo).ok_or(AlgebraErr::Overflow)?;
+    let hi2 = hi.checked_mul(hi).ok_or(AlgebraErr::Overflow)?;
+    let iv = if lo >= 0 {
+        Interval { lo: lo2, hi: hi2 }
+    } else if hi <= 0 {
+        Interval { lo: hi2, hi: lo2 }
+    } else {
+        Interval { lo: 0, hi: lo2.abs().max(hi2.abs()) }
+    };
+    Ok(Num {
+        digits: total as u8,
+        scale: a.scale + a.scale,
+        unit: a.unit.mul(&a.unit),
+        interval: iv,
+    })
+}
+
 /// Potencia entera `x^n` (RFC-0002 §3.4): `Decimal<n·D, n·F>`, presupuesto aplicado.
 pub fn num_pow(a: &Num, n: u32) -> Result<Num, AlgebraErr> {
     if n == 0 {

@@ -6,7 +6,10 @@
 
 use std::collections::BTreeMap;
 
-use crate::domain::decimal::{num_abs, num_add, num_div, num_mod, num_mul, num_nroot, num_pow, num_round, num_sqrt, num_sub, AlgebraErr, Num};
+use crate::domain::decimal::{
+    num_abs, num_add, num_div, num_mod, num_mul, num_nroot, num_pow, num_round, num_sqrt,
+    num_square, num_sub, AlgebraErr, Num,
+};
 use crate::domain::diag::{DiagCode, Diagnostic};
 use crate::domain::dims::DimExpr;
 use crate::domain::interval::{needed_digits, Interval};
@@ -391,6 +394,15 @@ impl<'a> FnCtx<'a> {
     }
 
     fn infer_bin(&mut self, op: &BinOp, lhs: &Expr, rhs: &Expr) -> Result<Sig, Diagnostic> {
+        // M25 — identidad de expresiones SHALLOW: el MISMO identificador en
+        // ambos operandos (x − x = 0 exacto; x·x = x² ≥ 0; dot(v, v) ≥ 0).
+        // Sound: mismo nombre = misma variable en el ámbito. NO se intenta
+        // igualdad estructural profunda (dos expresiones distintas con el
+        // mismo valor NO se reconocen — el prototipo es conservador).
+        let mismo = matches!(
+            (&lhs.kind, &rhs.kind),
+            (ExprKind::Ident(x), ExprKind::Ident(y)) if x == y
+        );
         let a = self.infer(lhs)?;
         let b = self.infer(rhs)?;
         // R4/E0701: la mezcla implícita de universos está prohibida.
@@ -427,6 +439,18 @@ impl<'a> FnCtx<'a> {
                 let (na, nb) = adopt_flex(&va, &vb);
                 let n = if *op == BinOp::Add { num_add(&na, &nb) } else { num_sub(&na, &nb) }
                     .map_err(|er| self.alg_err(er, "operación"))?;
+                // M25: x − x = 0 EXACTO por identidad — el intervalo se
+                // contrae al punto (el producto de fronteras no puede).
+                let n = if mismo && *op == BinOp::Sub {
+                    Num {
+                        digits: n.digits,
+                        scale: n.scale,
+                        unit: n.unit,
+                        interval: Interval::point(0),
+                    }
+                } else {
+                    n
+                };
                 Ok(Sig::Val(ValSig { dims, num: n, flex_unit: false }))
             }
             BinOp::Mul => match (&va.dims, &vb.dims) {
@@ -444,7 +468,13 @@ impl<'a> FnCtx<'a> {
                     // resultante se combina algebraicamente") — NO adopta la
                     // unidad del otro lado: 2.0 · x[m] = 2·x con unidad [m],
                     // NO [m²]. (En Add/Sub y comparaciones sí adopta — P3.)
-                    let n = num_mul(&va.num, &vb.num).map_err(|er| self.alg_err(er, "producto"))?;
+                    // M25: x·x = x² ≥ 0 por identidad (imagen de t²).
+                    let n = if mismo {
+                        num_square(&va.num)
+                    } else {
+                        num_mul(&va.num, &vb.num)
+                    }
+                    .map_err(|er| self.alg_err(er, "producto"))?;
                     Ok(Sig::Val(ValSig { dims: None, num: n, flex_unit: false }))
                 }
                 _ => Err(Diagnostic::new(
@@ -471,7 +501,13 @@ impl<'a> FnCtx<'a> {
                             .with_context(self.ctx("hadamard")))
                     }
                 };
-                let n = num_mul(&va.num, &vb.num).map_err(|er| self.alg_err(er, "hadamard"))?;
+                // M25: v ∘ v es el cuadrado ELEMENTO a elemento ≥ 0.
+                let n = if mismo {
+                    num_square(&va.num)
+                } else {
+                    num_mul(&va.num, &vb.num)
+                }
+                .map_err(|er| self.alg_err(er, "hadamard"))?;
                 Ok(Sig::Val(ValSig { dims, num: n, flex_unit: false }))
             }
         }
@@ -662,7 +698,14 @@ impl<'a> FnCtx<'a> {
             )
             .with_context(self.ctx("dot")));
         }
-        let prod = num_mul(&a.num, &b.num).map_err(|er| self.alg_err(er, "dot"))?;
+        // M25: dot(v, v) = Σv² ≥ 0 por identidad — la reducción de un
+        // cuadrado elementwise conserva lo ≥ 0 (el conteo escala positivo).
+        let prod = if mismo_ident(&args[0], &args[1]) {
+            num_square(&a.num)
+        } else {
+            num_mul(&a.num, &b.num)
+        }
+        .map_err(|er| self.alg_err(er, "dot"))?;
         // Reducción: el conteo proviene de las cotas demostradas (§4.3).
         let (_, rhi) = ra.eval_bounds(&self.dim_bounds).ok_or_else(|| {
             Diagnostic::new(DiagCode::E0402, "dot necesita una cota demostrable para el conteo").with_context(self.ctx("dot"))
@@ -2049,4 +2092,10 @@ pub fn for_bound_count(to: &ForBound, from: i64, bounds: &BTreeMap<String, (i64,
         ForBound::Param(p) => bounds.get(p)?.1,
     };
     hi.checked_sub(from)?.checked_add(1)
+}
+
+/// M25 — identidad de expresiones shallow para dot: el MISMO identificador
+/// en ambos argumentos (dot(v, v) ≥ 0). Espejo del check de infer_bin.
+fn mismo_ident(a: &Expr, b: &Expr) -> bool {
+    matches!((&a.kind, &b.kind), (ExprKind::Ident(x), ExprKind::Ident(y)) if x == y)
 }

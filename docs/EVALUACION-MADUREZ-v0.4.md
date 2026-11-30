@@ -111,3 +111,11 @@ roadmap M15+.
   uniformo01 con rangos where demostrados; semilla reproducible).
   La mitad RNG de "I/O datos + RNG" queda servida; falta la I/O de
   datos estructurada (v0.5).
+
+- **M25 ✓ — identidad de expresiones** (entregada): el intervalo
+  rastrea al mismo identificador (x − x = 0; x·x = x² ≥ 0; v ∘ v;
+  dot(v, v) ≥ 0) — los workarounds 'abs de M17/M20 JUBILADOS y la
+  demostración Σv² ≥ 0 es PURA (contratos where no-negativos
+  demostrados, no documentados). Sound: la identidad no se presume
+  para nombres distintos. Pendiente: I/O de datos estructurada,
+  intervalo como valor de 1ª clase (v0.5).
