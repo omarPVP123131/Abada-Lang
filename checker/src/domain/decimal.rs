@@ -221,17 +221,20 @@ pub fn num_div(
 /// Módulo Ada exacto `x'mod(m)` (RFC-0002 §3.9, M13): r = x − m·⌊x/m⌋,
 /// con el SIGNO DEL DIVISOR y `|r| < |m|` — EXACTO (dominio entero común,
 /// sin redondeo ni modo). Precondición demostrada por el llamador:
-/// 0 ∉ intervalo(m) (E0601). Intervalo resultado sound por forma:
-/// m > 0 → [0, hi_m]; m < 0 → [lo_m, 0] (la cota vive en la escala de m).
+/// 0 ∉ intervalo(m) (E0601). Intervalo resultado por FORMA EXACTA (M24,
+/// espejo del MODE-AWARE de M22: la cota estricta |r| < |m| resta UN ulp
+/// de la escala de m — antes era [0, hi_m], sound pero flojo por 1, y
+/// no demostraba los rangos where de x 'mod(k) + c):
+/// m > 0 → [0, hi_m − 1]; m < 0 → [lo_m + 1, 0] (mantisa, escala de m).
 pub fn num_mod(a: &Num, b: &Num) -> Result<Num, AlgebraErr> {
     if b.interval.contains_zero() {
         return Err(AlgebraErr::DivisorMayBeZero);
     }
     let f = a.scale.max(b.scale);
     let (lo, hi) = if b.interval.lo > 0 {
-        (0i128, b.interval.hi)
+        (0i128, b.interval.hi - 1)
     } else {
-        (b.interval.lo, 0i128)
+        (b.interval.lo + 1, 0i128)
     };
     let iv = Interval { lo, hi }.align(b.scale, f).ok_or(AlgebraErr::Overflow)?;
     let d = needed_digits(iv.lo, iv.hi, f)

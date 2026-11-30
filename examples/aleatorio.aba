@@ -1,0 +1,152 @@
+-- ============================================================
+-- aleatorio.aba — cliente M24: RNG determinista EXACTO
+-- Ábaco v0.4 · consume std.random (ROM embebida): LCG clásico
+-- ANSI C (x' = (1103515245·x + 12345) mod 2^31) con período
+-- completo 2^31 (Hull-Dobell) y 'mod de FORMA EXACTA (los rangos
+-- where de dado/moneda/azar_pct son demostrados, sin clamps).
+-- Misma semilla → misma secuencia: la reproducibilidad ES la
+-- honestidad de la simulación. Los where-tipos de la ROM no se
+-- usan en firmas de cliente (E9990, limitación documentada): el
+-- cliente declara los suyos — comparación ESTRUCTURAL (patrón
+-- Tasa de stdcliente). Las cadenas de estados se DESPLIEGAN
+-- (los límites de bucle exigen genéricos Dim — E0402, M23).
+-- Oráculo (python, x0 = 1):
+--   x1..x8 = 1103527590, 377401575, 662824084, 1147902781,
+--            2035015474, 368800899, 1508029952, 486256185
+--   dados(x1..x5) = 1, 4, 5, 2, 5
+--   monedas(x1..x8) = 0,1,0,1,0,1,0,1 (¡paridad alterna!)
+--   uniformes(x1..x8) media = 0.48719818; azar_pct(x3) = 84
+-- ============================================================
+
+module aleatorio;
+
+import std.random.*;
+
+-- El tipo local del estado: estructura idéntica al Estado de la ROM.
+type Estado = Decimal<10, 0> where 0 .. 2147483647;
+
+-- Cinco pasos del LCG DESPLEGADOS desde la semilla 1: x5.
+export function cadena5() -> Estado is
+begin
+    var s : Estado = 1;
+    s := siguiente(s);
+    s := siguiente(s);
+    s := siguiente(s);
+    s := siguiente(s);
+    s := siguiente(s);
+    return s;
+end cadena5;
+
+-- Cinco dados de estados encadenados (x1..x5): [1; 4; 5; 2; 5].
+-- La paridad de los dados alterna (bits bajos del LCG clásico,
+-- período 2 — documentado, no escondido).
+export function dados_5() -> Matrix<5, 1, Decimal<1, 0>> is
+begin
+    var s : Estado = 1;
+    s := siguiente(s);
+    var d1 : Decimal<1, 0> = dado(s);
+    s := siguiente(s);
+    var d2 : Decimal<1, 0> = dado(s);
+    s := siguiente(s);
+    var d3 : Decimal<1, 0> = dado(s);
+    s := siguiente(s);
+    var d4 : Decimal<1, 0> = dado(s);
+    s := siguiente(s);
+    var d5 : Decimal<1, 0> = dado(s);
+    return [d1; d2; d3; d4; d5];
+end dados_5;
+
+-- Ocho monedas encadenadas (x1..x8): [0; 1; 0; 1; 0; 1; 0; 1] —
+-- la alternancia perfecta de la paridad, VISIBLE en el oráculo.
+export function monedas_8() -> Matrix<8, 1, Decimal<1, 0>> is
+begin
+    var s : Estado = 1;
+    s := siguiente(s);
+    var m1 : Decimal<1, 0> = moneda(s);
+    s := siguiente(s);
+    var m2 : Decimal<1, 0> = moneda(s);
+    s := siguiente(s);
+    var m3 : Decimal<1, 0> = moneda(s);
+    s := siguiente(s);
+    var m4 : Decimal<1, 0> = moneda(s);
+    s := siguiente(s);
+    var m5 : Decimal<1, 0> = moneda(s);
+    s := siguiente(s);
+    var m6 : Decimal<1, 0> = moneda(s);
+    s := siguiente(s);
+    var m7 : Decimal<1, 0> = moneda(s);
+    s := siguiente(s);
+    var m8 : Decimal<1, 0> = moneda(s);
+    return [m1; m2; m3; m4; m5; m6; m7; m8];
+end monedas_8;
+
+-- Conteo de caras entre las ocho monedas: la suma de ocho [0, 1]
+-- vive en [0, 8] DEMOSTRADO (intervalos); el valor real es 4.
+export function conteo_caras() -> Decimal<2, 0> is
+begin
+    var s : Estado = 1;
+    s := siguiente(s);
+    var m1 : Decimal<1, 0> = moneda(s);
+    s := siguiente(s);
+    var m2 : Decimal<1, 0> = moneda(s);
+    s := siguiente(s);
+    var m3 : Decimal<1, 0> = moneda(s);
+    s := siguiente(s);
+    var m4 : Decimal<1, 0> = moneda(s);
+    s := siguiente(s);
+    var m5 : Decimal<1, 0> = moneda(s);
+    s := siguiente(s);
+    var m6 : Decimal<1, 0> = moneda(s);
+    s := siguiente(s);
+    var m7 : Decimal<1, 0> = moneda(s);
+    s := siguiente(s);
+    var m8 : Decimal<1, 0> = moneda(s);
+    var c : Decimal<2, 0> = 0;
+    c := m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8;
+    return c;
+end conteo_caras;
+
+-- Media de ocho uniformes [0, 1) encadenados: 0.48719818 (la
+-- suma vive en [0, 8) DEMOSTRADO; la 'div por literal 8, ≠ 0).
+export function media_uniformes() -> Decimal<10, 8> is
+begin
+    var s : Estado = 1;
+    s := siguiente(s);
+    var u1 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var u2 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var u3 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var u4 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var u5 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var u6 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var u7 : Decimal<8, 8> = uniformo01(s);
+    s := siguiente(s);
+    var u8 : Decimal<8, 8> = uniformo01(s);
+    var acc : Decimal<10, 8> = 0.00000000;
+    acc := u1 + u2 + u3 + u4 + u5 + u6 + u7 + u8;
+    var media : Decimal<10, 8> = 0.00000000;
+    media := acc 'div(8, 8, half_even);
+    return media;
+end media_uniformes;
+
+-- Porcentaje azaroso en x3 (tres pasos): 84.
+export function porcentaje() -> Decimal<2, 0> is
+begin
+    var s : Estado = 1;
+    s := siguiente(s);
+    s := siguiente(s);
+    s := siguiente(s);
+    return azar_pct(s);
+end porcentaje;
+
+-- Semilla desde un entero arbitrario (una fecha): 20261127 mod
+-- 2^31 = 20261127 — la normalización vive en [0, 2^31−1] DEMOSTRADA.
+export function siembra() -> Estado is
+begin
+    return semilla(20261127);
+end siembra;

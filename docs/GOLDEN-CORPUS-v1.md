@@ -753,3 +753,45 @@ Notas del corpus M23:
   stdcliente) — la comparación de tipos es ESTRUCTURAL.
 
 Suite: 357 tests verdes (m23 añade 8).
+
+## M24 — RNG determinista exacto + 'mod de forma exacta (post-MVP, 2026-11-27)
+
+`std.random` (nuevo módulo ROM): azar REPRODUCIBLE en aritmética
+exacta — LCG clásico ANSI C con período completo 2^31 (Hull-Dobell)
+y las pruebas en el TIPO. El checker gana la FORMA EXACTA de 'mod:
+x 'mod(k) ∈ [0, k−1] DEMOSTRADO (|r| < |m| es estricto).
+
+| # | verificación | entrada | esperado |
+|---|---------|------|-----------|
+| 133 | cadena LCG ×5 | x0 = 1, cinco `siguiente` desplegados | `2035015474` — bit a bit con python (1103515245·x + 12345) mod 2^31 |
+| 134 | dados encadenados | dado(x1..x5) | `[1; 4; 5; 2; 5]` — x mod 6 + 1 ∈ [1, 6] DEMOSTRADO; la paridad alterna (bits bajos, período 2) |
+| 135 | monedas encadenadas | moneda(x1..x8) | `[0; 1; 0; 1; 0; 1; 0; 1]` — la alternancia perfecta VISIBLE en el oráculo |
+| 136 | media de 8 uniformes | uniformo01(x1..x8) | `0.48719818` — suma exacta 3.89758540/8 = 0.487198175, half_even del empate 5 |
+| 137 | negativa + e2e gcc | `siguiente(-1)`; aleatorio.c | E0501 en la llamada (el where manda); `x5=2035015474 dados=[1;4;5;2;5] monedas=[0;1;0;1;0;1;0;1] caras=4` — bit a bit |
+
+Notas del corpus M24:
+
+- **'mod de FORMA EXACTA (fix de checker, espejo de M22)**: el
+  intervalo de x 'mod(k) era [0, hi_m] — sound pero flojo por 1 ulp;
+  ahora [0, hi_m − 1] porque |r| < |m| es ESTRICTO. Con eso los
+  rangos where de dado/moneda/azar_pct son demostraciones PURAS.
+- **El where del retorno es el RANGO PROBADO**: uniformo01 declara
+  `where 0.0 .. 0.99999999`, NO [0, 1) — 1.0 no es representable en
+  Decimal<8, 8> (8 dígitos totales, 8 decimales) y un contrato flojo
+  rompe la asignación en el cliente (E0501 con el intervalo del
+  CONTRATO, no del valor).
+- **Where-tipos de la ROM no en firmas de cliente (E9990)**: el
+  cliente declara sus tipos locales — comparación ESTRUCTURAL
+  (patrón Tasa de stdcliente). Documentado como limitación del
+  prototipo.
+- **Honestidad sobre la calidad**: período completo 2^31 por
+  Hull-Dobell (c = 12345 impar; a ≡ 1 mod 4); sin punto fijo
+  degenerado (x = 0 → c ≠ 0, Park-Miller sí absorbería); los bits
+  bajos alternan paridad en estados consecutivos (el oráculo lo
+  MUESTRA); sesgo de módulo ≤ 1 parte en ~358 millones para k = 6.
+  Documentado en la cabecera de la ROM, no escondido.
+- **Cadenas desplegadas**: los límites de bucle exigen genéricos Dim
+  (E0402, M23) — las cadenas de estados se desenrollan explícitamente
+  (5-8 llamadas por función, cada una con intervalo demostrable).
+
+Suite: 369 tests verdes (m24 añade 12).

@@ -40,8 +40,13 @@ roadmap M15+.
 5. **Estadística de orden: RESUELTA (M17+M22)** — `mediana`/`minimo`/`maximo`
    en la ROM (selección con swaps M15 sobre copia M16) más `percentil`
    (nearest-rank, contrato en el tipo) y `moda` (rachas) de M22.
-6. **Sin I/O de datos**: las matrices entran desde C; CStr solo sale. Sin
-   RNG. `simstat` finge azar con literales.
+6. **I/O de datos y RNG: RNG RESUELTO (M24)** — `std.random`: LCG
+   clásico ANSI C exacto, período completo 2^31 por Hull-Dobell,
+   'mod de forma exacta → dado/moneda/azar_pct/uniformo01 con rangos
+   where demostrados; reproducibilidad como honestidad. Falta la I/O
+   de datos estructurada (salida de texto más allá de CStr) (v0.5).
+   `simstat` sigue fingeando azar con literales (pendiente de
+   reescribir sobre std.random).
 7. **Sin ecosistema**: sin gestor de paquetes (O-6), sin LSP/formatter,
    sin `--emit-json` para tooling, sin benchmarks contra producción.
 
@@ -98,4 +103,11 @@ roadmap M15+.
   divisor (partición D + F con where-tipos: d ≥ 10 > 8 ≥ Σ|f|, C ≤ 8);
   la cota where sobrevive al acceso a elemento (contraste E0601 con
   divisor plano); el barrido CONTRAE el intervalo (el tipo del retorno
-  es el punto fijo). Pendiente: I/O de datos y RNG (v0.5+).
+  es el punto fijo).
+
+- **M24 ✓ — RNG determinista exacto** (entregada): `std.random`
+  (LCG clásico ANSI C, período completo 2^31 por Hull-Dobell;
+  'mod de FORMA EXACTA en el checker — dado/moneda/azar_pct/
+  uniformo01 con rangos where demostrados; semilla reproducible).
+  La mitad RNG de "I/O datos + RNG" queda servida; falta la I/O de
+  datos estructurada (v0.5).

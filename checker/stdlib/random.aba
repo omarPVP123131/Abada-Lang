@@ -1,0 +1,104 @@
+-- ============================================================
+-- stdlib/random.aba — std.random: RNG determinista EXACTO (M24)
+-- Ábaco v0.4 · embebida en el binario (include_str!, ROM).
+--
+-- La mitad RNG del pendiente "I/O de datos y RNG": azar
+-- REPRODUCIBLE en aritmética EXACTA — el estado es un Decimal y la
+-- transición un LCG clásico ANSI C. Misma semilla → misma
+-- secuencia: la reproducibilidad ES la honestidad de la simulación
+-- (simstat ya no finge azar con literales; el anfitrión C puede
+-- sembrar por fuera si quiere no-determinismo).
+--
+--   x' = (1103515245·x + 12345) mod 2^31   (a, c del clásico glibc)
+--
+--   * Período COMPLETO 2^31 por Hull-Dobell: c = 12345 es impar
+--     (coprimo con 2^31) y a − 1 = 1103515244 divisible por 4.
+--   * Sin punto fijo degenerado: x = 0 → a·0 + c = c ≠ 0 (el 0 es
+--     alcanzable y NO absorbe; Park-Miller sí absorbería).
+--   * El 'mod usa la FORMA EXACTA del hito (M24 en el checker,
+--     espejo del MODE-AWARE de M22): x 'mod(k) ∈ [0, k−1]
+--     DEMOSTRADO — los rangos where de dado/moneda/azar_pct son
+--     puros, sin clamps.
+--
+-- HONESTO sobre la calidad (documentado, no escondido):
+--   * Los bits bajos del LCG clásico alternan paridad en estados
+--     consecutivos (período 2): dado/moneda sobre estados
+--     CONSECUTIVOS nunca repiten paridad — para menos sesgo, usar
+--     uniformo01 (bits medios) o saltear estados.
+--   * Sesgo de módulo: reducir 2^31 mod k con k ∤ 2^31 sesga ≤ 1
+--     parte en ~358 millones para k = 6.
+--   * Las cadenas de estados se DESPLIEGAN explícitamente (los
+--     límites de bucle exigen genéricos Dim — E0402, M23): cada
+--     llamada con intervalo demostrable en una vuelta.
+-- ============================================================
+
+module std.random;
+
+-- El estado del LCG: [0, 2^31 − 1] (los 31 bits del clásico ANSI C).
+type Estado = Decimal<10, 0> where 0 .. 2147483647;
+
+-- Normaliza un entero arbitrario (contador, fecha, id) al dominio
+-- del LCG: x mod 2^31 ∈ [0, 2147483647] DEMOSTRADO (Ada mod con
+-- divisor positivo: el resultado es ≥ 0 incluso con x < 0, M13).
+export function semilla(x : Decimal<12, 0>) -> Estado is
+begin
+    var s : Decimal<10, 0> = 0;
+    s := x 'mod(2147483648);
+    return s;
+end semilla;
+
+-- Un paso del LCG: (1103515245·x + 12345) mod 2^31. El producto
+-- alcanza 2147483647·1103515245 < 2.37×10^18 — Decimal<19, 0> lo
+-- DEMUESTRA; el mod 2^31 devuelve [0, 2147483647] por forma exacta.
+export function siguiente(x : Estado) -> Estado is
+begin
+    var p : Decimal<19, 0> = 0;
+    p := x * 1103515245;
+    var y : Decimal<19, 0> = 0;
+    y := p + 12345;
+    var z : Decimal<10, 0> = 0;
+    z := y 'mod(2147483648);
+    return z;
+end siguiente;
+
+-- Dado honesto: x mod 6 ∈ [0, 5] (forma exacta) → +1 ∈ [1, 6].
+-- La paridad alterna en estados consecutivos (ver cabecera).
+export function dado(x : Estado) -> Decimal<1, 0> where 1 .. 6 is
+begin
+    var r : Decimal<1, 0> = 0;
+    r := x 'mod(6);
+    var d : Decimal<1, 0> = 0;
+    d := r + 1;
+    return d;
+end dado;
+
+-- Moneda: x mod 2 ∈ [0, 1] DEMOSTRADO (0 = cara, 1 = cruz, convenio).
+export function moneda(x : Estado) -> Decimal<1, 0> where 0 .. 1 is
+begin
+    var r : Decimal<1, 0> = 0;
+    r := x 'mod(2);
+    return r;
+end moneda;
+
+-- Porcentaje azaroso: x mod 100 ∈ [0, 99] DEMOSTRADO.
+export function azar_pct(x : Estado) -> Decimal<2, 0> where 0 .. 99 is
+begin
+    var r : Decimal<2, 0> = 0;
+    r := x 'mod(100);
+    return r;
+end azar_pct;
+
+-- Uniforme [0, 1): (x mod 10^8)/10^8 ∈ [0, 0.99999999] DEMOSTRADO —
+-- usa los bits MEDIOS del estado (menos patológicos que los bajos).
+-- El where es el RANGO PROBADO, no el aspiracional [0, 1): 1.0 no
+-- es representable en Decimal<8, 8> (8 dígitos, 8 decimales) y un
+-- contrato flojo rompería la asignación en el cliente (E0501 con el
+-- intervalo del CONTRATO, no del valor — lección del hito).
+export function uniformo01(x : Estado) -> Decimal<8, 8> where 0.0 .. 0.99999999 is
+begin
+    var r : Decimal<9, 0> = 0;
+    r := x 'mod(100000000);
+    var q : Decimal<8, 8> = 0.00000000;
+    q := r 'div(100000000, 8, floor);
+    return q;
+end uniformo01;

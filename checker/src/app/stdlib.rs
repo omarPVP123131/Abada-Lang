@@ -20,6 +20,9 @@ pub const STAT: &str = include_str!("../../stdlib/stat.aba");
 /// `stdlib/linalg.aba` — álgebra lineal exacta con `Result` (M16).
 pub const LINALG: &str = include_str!("../../stdlib/linalg.aba");
 
+/// `stdlib/random.aba` — RNG determinista exacto, LCG clásico (M24).
+pub const RANDOM: &str = include_str!("../../stdlib/random.aba");
+
 /// Registro de la stdlib embebida: nombre punteado → fuente `.aba`.
 pub fn lookup(seg: &str) -> Option<&'static str> {
     match seg {
@@ -27,11 +30,12 @@ pub fn lookup(seg: &str) -> Option<&'static str> {
         "std.si" => Some(SI),
         "std.stat" => Some(STAT),
         "std.linalg" => Some(LINALG),
+        "std.random" => Some(RANDOM),
         _ => None,
     }
 }
 
 /// Nombres registrados (para diagnósticos y tests).
 pub fn names() -> &'static [&'static str] {
-    &["std.money", "std.si", "std.stat", "std.linalg"]
+    &["std.money", "std.si", "std.stat", "std.linalg", "std.random"]
 }
