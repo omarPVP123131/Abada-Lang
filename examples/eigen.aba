@@ -53,3 +53,30 @@ begin
     let J = jacobi([4.00000000, 1.00000000; 1.00000000, 3.00000000])?;
     return checked(J[1, 1] + J[2, 2]);
 end traza_preservada;
+
+-- M21 — AUTOVECTORES: las COLUMNAS de V (alineados con la diagonal
+-- de jacobi(A): misma secuencia determinista de rotaciones).
+export function vectores_2x2() -> Result<Matrix<2, 2, Decimal<14, 8>>> is
+begin
+    var A : Matrix<2, 2, Decimal<14, 8>> = [4.00000000, 1.00000000; 1.00000000, 3.00000000];
+    return jacobi_eigen(A);
+end vectores_2x2;
+
+-- matriz diagonal: el guard salta las rotaciones → V = I (los
+-- autovectores canónicos de una base propia ya alineada).
+export function vectores_diagonal() -> Result<Matrix<2, 2, Decimal<14, 8>>> is
+begin
+    var D : Matrix<2, 2, Decimal<14, 8>> = [2.00000000, 0.00000000; 0.00000000, 3.00000000];
+    return jacobi_eigen(D);
+end vectores_diagonal;
+
+-- ortonormalidad: ‖col1‖² + ‖col2‖² = 2 EXACTO — cada rotación J es
+-- ortogonal y el producto de ortogonales es ortogonal; el redondeo
+-- half_even a escala 8 de cada paso arrastra ±ulp, no deriva.
+export function ortonormalidad() -> Result<Decimal<17, 8>> is
+begin
+    let V = jacobi_eigen([4.00000000, 1.00000000; 1.00000000, 3.00000000])?;
+    let n1 = (V[1, 1] * V[1, 1] + V[2, 1] * V[2, 1])'round(8, half_even);
+    let n2 = (V[1, 2] * V[1, 2] + V[2, 2] * V[2, 2])'round(8, half_even);
+    return checked((n1 + n2)'round(8, half_even));
+end ortonormalidad;

@@ -636,3 +636,36 @@ Notas del corpus M20:
   (sin convergencia temprana); AUTOVECTORES → v0.5.
 
 Suite: 330 tests verdes (m20 añade 7).
+
+## M21 — Autovectores por acumulación de rotaciones (post-MVP, 2026-11-27)
+
+`std.linalg.jacobi_eigen` completa la tríada solve/inversa/jacobi:
+V = I (truco de inversa) y cada rotación se post-multiplica
+(V ← V·J). Las COLUMNAS de V son los autovectores, alineados con
+la diagonal de jacobi(A) por la MISMA secuencia determinista.
+
+| # | verificación | entrada | esperado |
+|---|---------|------|-----------|
+| 116 | autovectores 2×2 | A = [[4, 1]; [1, 3]] (θ = −0.5) | `Ok([0.85065081, −0.52573111; 0.52573111, 0.85065081])` — el par clásico [0.850651, 0.525731] y su ortogonal |
+| 117 | diagonal → V = I | D = [[2, 0]; [0, 3]] | `Ok([1, 0; 0, 1])` EXACTA — el guard salta las rotaciones: autovectores canónicos |
+| 118 | Stieltjes θ = +1 (ROM directa) | [[1, 1]; [1, 2]] | `Ok([0.85065081, 0.52573111; −0.52573111, 0.85065081])` — espejo del caso θ<0 (el signo de θ reparte las columnas) |
+| 119 | ortonormalidad EXACTA | ‖col1‖² + ‖col2‖² (cliente `ortonormalidad`) | `Ok(2.00000000)` — producto de ortogonales; el redondeo half_even arrastra ±ulp, NO deriva de base |
+| 120 | e2e gcc M21 | eigen.c con formateador CON signo | `v=[0.85065081;−0.52573111;0.52573111;0.85065081]`, `d=[1;0;0;1]`, `orto=2.00000000` — bit a bit con el oráculo |
+
+Notas del corpus M21:
+
+- **El truco de inversa se consolida como PATRÓN**: la identidad
+  genérica C×C se construye con lenguaje existente — copia para
+  heredar el tipo + SetIndex. Sin E0401, sin builtins nuevos.
+- **Pareo por posición**: jacobi y jacobi_eigen recorren la MISMA
+  secuencia determinista → la col k de V ↔ la entrada k de la
+  diagonal de jacobi(A). Documentado en el contrato de la ROM.
+- **±ulp vs deriva**: cada paso redondea half_even a escala 8 — la
+  ortonormalidad sale EXACTA (= 2) porque el error no se acumula
+  direccionalmente. La honestidad decimal del universo Exact.
+- **e2e con signo**: el formateador C del driver ahora imprime el
+  signo de la mantisa (el vec tenía −0.52573111 — el driver de M20
+  no lo manejaba y no se había notado: todos los vectores GOLDEN
+  previos eran positivos).
+
+Suite: 337 tests verdes (m21 añade 7).

@@ -1,4 +1,4 @@
-# Evaluación de madurez — Ábaco v0.4 (post-M20, 2026-11-27)
+# Evaluación de madurez — Ábaco v0.4 (post-M21, 2026-11-27)
 
 **Pregunta:** ¿es ya un lenguaje matemático y científico especializado, o seguimos verde?
 
@@ -26,11 +26,11 @@ roadmap M15+.
 1. **Iteración: RESUELTA (M15)** — `while` honesto con presupuesto y
    escritura `M[i,j] := x` (swaps en sitio). Jacobi, Gauss-Seidel,
    Newton: ya se pueden escribir.
-2. **Álgebra lineal resolutiva: RESUELTA (M16+M19+M20)** — `solve(A, b)`
-   gaussiana EXACTA + `inversa(A)` Gauss-Jordan + `jacobi(A)` AUTOVALORES
-   de simétricas por Jacobi cíclico (rotaciones con 'sqrt exacta M17;
-   singular → `Err(E0601)`, NUNCA abort). Falta AUTOVECTORES (acumular
-   J, v0.5) y la dominancia diagonal DEMOSTRADA sin checked (v0.5).
+2. **Álgebra lineal resolutiva: RESUELTA (M16+M19+M20+M21)** — `solve(A, b)`
+   gaussiana + `inversa(A)` Gauss-Jordan + `jacobi(A)` AUTOVALORES +
+   `jacobi_eigen(A)` AUTOVECTORES (ortogonales, pareo por posición con
+   la diagonal). Falta la dominancia diagonal DEMOSTRADA sin checked
+   (v0.5); matrices NO simétricas quedan fuera del alcance honesto.
 3. **Math flotante: COMPLETA (M18)** — sqrt/exp/ln/sin/cos/tan/asin/acos/abs
    + atan2/pow/hypot (hypot con unidades homogéneas que COMPARTE).
    Falta: floor/ceil/round flotantes y constantes π/e como builtins (v0.5).
@@ -81,5 +81,9 @@ roadmap M15+.
 - **M20 ✓ — autovalores por Jacobi cíclico** (entregada, primer hito
   post-MVP bajo la regla commits+paquete+Drive): `std.linalg.jacobi`
   con rotaciones construidas por 'sqrt exacta (M17); diagonal intacta
-  por guard; traza preservada EXACTA. Pendiente: AUTOVECTORES (v0.5),
-  dominancia diagonal DEMOSTRADA (v0.5), percentiles/moda (v0.5).
+  por guard; traza preservada EXACTA.
+- **M21 ✓ — autovectores** (entregada): `jacobi_eigen` acumula las
+  rotaciones (V = I con el truco de inversa; V ← V·J); ortonormalidad
+  verificada EXACTA; pareo por posición con jacobi. Pendiente:
+  dominancia diagonal DEMOSTRADA (v0.5), percentiles/moda (v0.5),
+  I/O de datos y RNG (v0.5+).

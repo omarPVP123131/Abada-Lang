@@ -164,3 +164,89 @@ begin
     end loop;
     return checked(P);
 end jacobi;
+
+-- ============================================================
+-- M21: AUTOVECTORES — acumulación de las rotaciones de Jacobi.
+--
+-- V empieza como la IDENTIDAD (construida con el truco de
+-- inversa/M19: la copia de A hereda el tipo C×C genérico, los
+-- SetIndex de M15 la llevan a I) y se POST-MULTIPLICAN las
+-- rotaciones V ← V·J(p,q,θ): las columnas p y q se mezclan con
+-- (c, −s, s, c). Al final, A = V·Λ·Vᵀ — las COLUMNAS de V son
+-- los autovectores, alineados con la diagonal de jacobi(A)
+-- (misma secuencia determinista de rotaciones en ambas).
+--
+-- Ortonormalidad por construcción: cada J es ortogonal y el
+-- producto de ortogonales es ortogonal (el redondeo half_even a
+-- escala 8 de cada paso arrastra ±ulp, no deriva de base).
+--
+-- El mismo guard honesto de M20: si P[p, q] = 0 NO hay rotación
+-- (una diagonal retorna V = I: los autovectores canónicos) y el
+-- divisor vive en checked(...)? — patrón solve/inversa/jacobi.
+-- ============================================================
+export function jacobi_eigen<C : Dim in 1..6>(
+    A : Matrix<C, C, Decimal<14, 8>>
+) -> Result<Matrix<C, C, Decimal<14, 8>>> is
+begin
+    var P : Matrix<C, C, Decimal<14, 8>> = A;
+    var V : Matrix<C, C, Decimal<14, 8>> = A;
+    for i in 1..C loop
+        for j in 1..C loop
+            V[i, j] := 0;
+        end loop;
+    end loop;
+    for k in 1..C loop
+        V[k, k] := 1;
+    end loop;
+    for sweep in 1..8 loop
+        for p in 1..C loop
+            for q in 1..C loop
+                if p < q then
+                    if P[p, q] /= 0.00000000 then
+                        let dif = (P[q, q] - P[p, p])'round(8, half_even);
+                        let dos = (2.0 * P[p, q])'round(8, half_even);
+                        let th = checked(dif 'div(dos, 8, half_even))?;
+                        let sq = ((th * th)'abs + 1.00000000)'round(8, half_even)'sqrt(8, half_even);
+                        let den = (th'abs + sq)'round(8, half_even);
+                        var sg : Decimal<14, 8> = 1.00000000;
+                        if th < 0.00000000 then
+                            sg := -1.00000000;
+                        end if;
+                        let t = checked(sg 'div(den, 8, half_even))?;
+                        let c = checked(1.00000000 'div(((t * t)'abs + 1.00000000)'round(8, half_even)'sqrt(8, half_even), 8, half_even))?;
+                        let s = (t * c)'round(8, half_even);
+                        for j in 1..C loop
+                            if j /= p then
+                                if j /= q then
+                                    let api = P[p, j];
+                                    let aqj = P[q, j];
+                                    P[p, j] := checked((c * api - s * aqj)'round(8, half_even))?;
+                                    P[q, j] := checked((s * api + c * aqj)'round(8, half_even))?;
+                                    P[j, p] := P[p, j];
+                                    P[j, q] := P[q, j];
+                                end if;
+                            end if;
+                        end loop;
+                        let app = P[p, p];
+                        let aqq = P[q, q];
+                        let apq = P[p, q];
+                        let c2 = (c * c)'round(8, half_even);
+                        let s2 = (s * s)'round(8, half_even);
+                        let sc = (s * c)'round(8, half_even);
+                        P[p, p] := checked((c2 * app - 2.0 * sc * apq + s2 * aqq)'round(8, half_even))?;
+                        P[q, q] := checked((s2 * app + 2.0 * sc * apq + c2 * aqq)'round(8, half_even))?;
+                        P[p, q] := 0.00000000;
+                        P[q, p] := 0.00000000;
+                        for i in 1..C loop
+                            let vip = V[i, p];
+                            let viq = V[i, q];
+                            V[i, p] := checked((c * vip - s * viq)'round(8, half_even))?;
+                            V[i, q] := checked((s * vip + c * viq)'round(8, half_even))?;
+                        end loop;
+                    end if;
+                end if;
+            end loop;
+        end loop;
+    end loop;
+    return checked(V);
+end jacobi_eigen;
