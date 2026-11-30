@@ -37,6 +37,7 @@ fn main() {
             bench_mode(&args[1], &args[2], n, opt)
         }
         "--manifest" if args.len() >= 2 => manifest_mode(&args[1], prove),
+        "--fmt" if args.len() >= 2 => fmt_mode(&args[1]),
         _ => run_files(&args, prove),
     }
 }
@@ -97,6 +98,27 @@ fn exec_mode(path: &str, fn_name: &str, inputs: &str, prove: bool, opt: bool) {
                     std::process::exit(1);
                 }
             }
+        }
+    }
+}
+
+/// M26 — formateador canónico: parsea el archivo y re-emite su AST en
+/// forma canónica por stdout. Formatear NO verifica: el texto canónico
+/// se produce del AST parseado (el invariant parse∘fmt∘parse = parse
+/// lo prueba m26.rs sobre el corpus completo).
+fn fmt_mode(path: &str) {
+    let src = match std::fs::read_to_string(path) {
+        Ok(s) => s,
+        Err(e) => {
+            eprintln!("no se pudo leer {}: {}", path, e);
+            std::process::exit(1);
+        }
+    };
+    match abaco_checker::syntax::parse_module(&src) {
+        Ok(m) => print!("{}", abaco_checker::lang::fmt::fmt_module(&m)),
+        Err(d) => {
+            eprintln!("{}", d.render());
+            std::process::exit(1);
         }
     }
 }

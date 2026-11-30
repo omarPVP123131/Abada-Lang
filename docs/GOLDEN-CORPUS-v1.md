@@ -830,3 +830,43 @@ Notas del corpus M25:
   rechaza x·y — el tipo decide cuándo una demostración basta.
 
 Suite: 378 tests verdes (m25 añade 9).
+
+## M26 — Formateador canónico: el mismo lenguaje, una sola forma (post-MVP, 2026-11-27)
+
+`--fmt` parsea y re-emite el AST en forma canónica. El invariante que
+lo gobierna: el formateador no puede cambiar el significado —
+probado sobre el corpus COMPLETO (15 ejemplos + 5 módulos ROM).
+
+| # | verificación | entrada | esperado |
+|---|---------|------|-----------|
+| 143 | AST-preservación | parse∘fmt∘parse sobre los 20 archivos del corpus | igualdad estructural SIN spans — el formateador no puede cambiar el significado |
+| 144 | idempotencia | fmt∘fmt sobre los 20 archivos | salida byte a byte idéntica |
+| 145 | snapshot canónico | fuente desordenada (espacios/`--` comentario/if-else en una línea) | la forma exacta: una sentencia por línea, indentación 4, ` op ` |
+| 146 | paréntesis re-derivados | `(a + b) * c` vs `a + b * c` | el emisor envuelve SOLO lo que la gramática exige (niveles reales por subexpresión) |
+| 147 | verificación + runtime preservados | los formateados verifican (incl. cliente/statslib como hermanos) y computan bit a bit; `--fmt` por CLI | check OK y oráculos idénticos (aleatorio cadena5, iterativo barrido_3) |
+
+Notas del corpus M26:
+
+- **El AST no guarda paréntesis**: el emisor reporta el nivel REAL de
+  cada subexpresión y el padre envuelve cuando ese nivel es menor al
+  exigido por su posición — `(a + b) * c` conserva los paréntesis,
+  `a + b * c` no los gana. El primer intento pasaba el nivel como
+  parámetro fijo y los receptores de atributos se DESLIZABAN
+  ('round terminaba en el último Mul — E0203/E0204 en el humo: el
+  formateador cambiaba el significado). La corrección fue estructural:
+  niveles calculados, nunca declarados.
+- **Genéricos `: Dim` obligatorios**: la gramática no acepta el nombre
+  desnudo — el bound sin rango (`<N_PARTICULAS : Dim>`) se guarda como
+  None en el AST y la forma canónica `N : Dim` reparsea idéntico.
+- **Unidades con orden preservado**: el signo del exponente decide el
+  separador (`kg * m / s^2` no se reordena — round-trip exacto del
+  término).
+- **Comentarios fuera del AST**: la forma canónica es el AST — el
+  formateador los descarta (limitación honesta; la preservación vía
+  trivia del lexer queda v0.5). El invariante AST-preservación lo
+  DEMUESTRA: los comentarios no participan.
+- **Dims con signo explícito**: `C - 1`, nunca `C + -1` (el Display de
+  DimExpr no hace round-trip con constantes negativas — el formateador
+  emite su propia forma lineal).
+
+Suite: 384 tests verdes (m26 añade 6).
