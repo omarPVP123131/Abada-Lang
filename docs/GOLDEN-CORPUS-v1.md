@@ -870,3 +870,39 @@ Notas del corpus M26:
   emite su propia forma lineal).
 
 Suite: 384 tests verdes (m26 añade 6).
+
+## M27 — Base de LSP: el producto del checker, expuesto (post-MVP, 2026-11-27)
+
+`abaco_checker lsp` habla JSON-RPC 2.0 sobre stdio SIN dependencias
+(parser y emisor JSON propios). Los tests son E2E sobre el binario real:
+cada test es un editor mínimo que le habla por stdio y afirma sobre lo
+que recibe.
+
+| # | verificación | entrada | esperado |
+|---|---------|------|-----------|
+| 148 | handshake | `initialize` | capabilities: sync FULL (1), formatting, symbols, utf-16; serverInfo abaco_checker 0.4.8; método desconocido → -32601; shutdown → null; exit → el proceso sale |
+| 149 | diagnóstico de parse | didOpen con fuente rota | publishDiagnostics E0900, rango LSP 0-based (línea 2 del archivo → línea 1), severity 1, source abaco_checker |
+| 150 | diagnóstico semántico + republicación | didOpen E0501 → didChange que arregla | línea 5 (0-based) con la ayuda en el mensaje; el didChange RE-PUBLICA vacío (`"diagnostics":[]`, versión nueva) |
+| 151 | forma canónica como servicio | textDocument/formatting sobre buffer desordenado / roto | TextEdit de documento completo con `module demo;
+
+function f(...)` canónico; buffer roto → `null` |
+| 152 | símbolos + deps de disco | documentSymbol / didOpen de examples/cliente.aba | funciones con kind 12 y selectionRange; la clausura se descubre desde el directorio del URI (statslib de hermano) y el buffer verifica |
+
+Notas del corpus M27:
+
+- **El principal se verifica EN MEMORIA** (lo que ve el editor), no lo
+  que dice el disco: `link::clausura_de` es el puerto nuevo de app/link.rs
+  (clausura de imports para un módulo ya parseado; hermanos desde el
+  directorio del URI; `std.*` desde la ROM).
+- **Span → rango LSP**: el lexer cuenta caracteres 1-based; LSP es
+  0-based UTF-16 (el corpus es ASCII: carácter == unidad UTF-16). El fin
+  del rango es el FIN DE LÍNEA del span — el checker conoce posición
+  pero no longitud de token.
+- **El servidor no tiene errores propios**: si un diagnóstico está mal,
+  está mal el checker — y eso lo cubre el resto de la suite. La prueba
+  de que el producto viaja intacto: E0501 con su `ayuda:` llega completo
+  al editor.
+- **Buffer roto + formatting → null**: sin texto canónico que ofrezca;
+  los diagnósticos ya dijeron por qué.
+
+Suite: 394 tests verdes (m27 añade 10).

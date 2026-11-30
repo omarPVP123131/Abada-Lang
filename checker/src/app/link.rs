@@ -35,15 +35,21 @@ pub fn discover(main_path: &str) -> Result<Project, String> {
     let src = std::fs::read_to_string(main_path)
         .map_err(|e| format!("no se pudo leer {}: {}", main_path, e))?;
     let main = parse_module(&src).map_err(|d| d.render())?;
+    let deps = clausura_de(&main, main_path).map_err(|e| format!("E0100: {}", e))?;
+    Ok(Project { main, main_path: PathBuf::from(main_path), deps })
+}
+
+/// M27 — clausura de imports para un módulo EN MEMORIA (LSP): el principal
+/// ya está parseado (viene del buffer del editor); los hermanos se buscan
+/// desde el directorio de `main_path` en disco.
+pub fn clausura_de(main: &Module, main_path: &str) -> Result<Vec<Dep>, String> {
     let dir = Path::new(main_path)
         .parent()
         .map(|p| p.to_path_buf())
         .unwrap_or_else(|| PathBuf::from("."));
     let mut visited: BTreeSet<String> = BTreeSet::new();
     visited.insert(main.name.clone());
-    let deps = discover_deps(&main, &dir, &mut visited, 0)
-        .map_err(|e| format!("E0100: {}", e))?;
-    Ok(Project { main, main_path: PathBuf::from(main_path), deps })
+    discover_deps(main, &dir, &mut visited, 0)
 }
 
 fn discover_deps(

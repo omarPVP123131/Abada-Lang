@@ -47,10 +47,13 @@ roadmap M15+.
    de datos estructurada (salida de texto más allá de CStr) (v0.5).
    `simstat` sigue fingeando azar con literales (pendiente de
    reescribir sobre std.random).
-7. **Ecosistema: formatter ENTREGADO (M26)** — `--fmt` canónico con el
-   invariante parse∘fmt∘parse = parse probado sobre el corpus (y
-   idempotencia). Faltan: gestor de paquetes (O-6), LSP,
-   `--emit-json` para tooling, benchmarks contra producción.
+7. **Ecosistema: formatter (M26) + base de LSP (M27) ENTREGADOS** —
+   `--fmt` canónico con el invariante parse∘fmt∘parse = parse probado
+   sobre el corpus; `abaco_checker lsp` publica diagnósticos E0xxx con
+   rango, expone la forma canónica (formatting) y los símbolos sobre
+   JSON-RPC 2.0/stdio, cero dependencias (`--emit-json`/`--diag=json`
+   ya existían). Faltan: hover/completions del LSP, gestor de paquetes
+   (O-6), benchmarks contra producción.
 
 ## Veredicto por dimensión
 
@@ -127,4 +130,12 @@ roadmap M15+.
   COMPLETO (20 archivos); paréntesis re-derivados por precedencia con
   niveles reales; comentarios fuera del AST (limitación honesta v0.5).
   Pendiente: I/O de datos estructurada, intervalo 1ª clase, gestor de
-  paquetes (O-6), LSP (v0.5).
+  paquetes (O-6) (v0.5).
+
+- **M27 ✓ — base de LSP** (entregada): `abaco_checker lsp` — JSON-RPC
+  2.0 sobre stdio SIN dependencias; publishDiagnostics (E0xxx con rango
+  LSP 0-based, principal en memoria vía clausura_de, deps de disco,
+  std.* de ROM), textDocument/formatting = la forma canónica M26 como
+  TextEdit de documento completo, documentSymbol de funciones; sync
+  FULL y didChange re-publica. Faltan: hover, completions, watch
+  (v0.5).

@@ -9,6 +9,8 @@
 //!               y el manifiesto de conversiones exactas registradas.
 //! * [`link`]  — M6: descubrimiento de proyectos multi-módulo (clausura de
 //!               imports desde archivos hermanos).
+//! * [`lsp`]   — M27: servidor de lenguaje LSP sobre stdio (JSON-RPC 2.0):
+//!               diagnósticos publicados + forma canónica M26 + símbolos.
 //! * [`stdlib`] — M7: la stdlib embebida en el binario (`std.*` vive en el
 //!               ejecutable, como una ROM; no se busca en disco).
 //!
@@ -22,4 +24,5 @@ pub mod check;
 pub mod env;
 pub mod infer;
 pub mod link;
+pub mod lsp;
 pub mod stdlib;
