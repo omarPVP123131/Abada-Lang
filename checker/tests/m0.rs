@@ -2,7 +2,7 @@
 //! como espera RFC-0003 §7 (aceptar los canónicos, rechazar mutaciones).
 
 use abaco_checker::app::check;
-use abaco_checker::corpus::{self, Expect};
+use abaco_checker::tools::corpus::{self, Expect};
 
 #[test]
 fn suite_m0_completa() {

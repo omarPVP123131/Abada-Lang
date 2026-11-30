@@ -63,7 +63,7 @@ fn paquete(tag: &str, entry: Option<&str>) -> PathBuf {
 
 #[test]
 fn m31_fnv1a64_vector_y_estabilidad() {
-    use abaco_checker::app::pkg::fnv1a64;
+    use abaco_checker::tools::pkg::fnv1a64;
     // offset basis: la cadena vacía ES el estado inicial de FNV-1a 64
     assert_eq!(fnv1a64(""), "fnv64:cbf29ce484222325");
     // estable byte a byte y distinto por un carácter
@@ -76,7 +76,7 @@ fn m31_fnv1a64_vector_y_estabilidad() {
 
 #[test]
 fn m31_manifiesto_invalido_es_pkg_e0100() {
-    use abaco_checker::app::pkg::read_manifest;
+    use abaco_checker::tools::pkg::read_manifest;
     let dir = dir_de("man");
     assert!(read_manifest(&dir).unwrap_err().contains("PKG-E0100"));
     std::fs::write(dir.join("abaco.pkg"), "{ no es json }").expect("pkg");
@@ -169,7 +169,7 @@ fn m31_verify_entry_roto_es_pkg_e0300() {
     // el main LLAMA a una función que el vendido no exporta
     std::fs::write(dir.join("main.aba"), MAIN.replace("duplica(2.50)", "inexistente(2.50)"))
         .expect("main");
-    let (ok, _, err) = cli(&["pkg", "install", dir.to_str().expect("ruta")]);
+    let (ok, _, _) = cli(&["pkg", "install", dir.to_str().expect("ruta")]);
     assert!(ok, "install no verifica el proyecto");
     let (ok2, _, err2) = cli(&["pkg", "verify", dir.to_str().expect("ruta")]);
     assert!(!ok2 && err2.contains("PKG-E0300"), "{}", err2);

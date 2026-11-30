@@ -1,0 +1,9 @@
+[package]
+name = "abaco-lang"
+version.workspace = true
+edition.workspace = true
+description = "El AST de Ábaco como datos y su forma canónica (formateador con el invariante parse∘fmt∘parse = parse)"
+authors.workspace = true
+
+[dependencies]
+abaco-domain = { path = "../abaco-domain" }

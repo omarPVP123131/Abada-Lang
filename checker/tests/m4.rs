@@ -27,15 +27,6 @@ use abaco_checker::ir::lower::lower_module;
 
 const EX: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../examples");
 
-fn load(file: &str) -> (abaco_checker::lang::ast::Module, Env) {
-    let path = format!("{}/{}", EX, file);
-    let src =
-        std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("no se pudo leer {}: {}", path, e));
-    let module = abaco_checker::syntax::parse_module(&src).expect("parse");
-    let env = Env::build(&module).expect("entorno");
-    (module, env)
-}
-
 fn load_checked(file: &str) -> (abaco_checker::lang::ast::Module, Env, check::CheckOutcome) {
     // M32: el check es de PROYECTO (la clausura de imports como el CLI):
     // simstat consume std.random desde M32 — las firmas de la ROM se

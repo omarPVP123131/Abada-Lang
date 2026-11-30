@@ -3,5 +3,60 @@
 version = 4
 
 [[package]]
+name = "abaco-app"
+version = "0.5.0"
+dependencies = [
+ "abaco-domain",
+ "abaco-lang",
+ "abaco-syntax",
+]
+
+[[package]]
+name = "abaco-domain"
+version = "0.5.0"
+
+[[package]]
+name = "abaco-ir"
+version = "0.5.0"
+dependencies = [
+ "abaco-app",
+ "abaco-domain",
+ "abaco-lang",
+]
+
+[[package]]
+name = "abaco-lang"
+version = "0.5.0"
+dependencies = [
+ "abaco-domain",
+]
+
+[[package]]
+name = "abaco-syntax"
+version = "0.5.0"
+dependencies = [
+ "abaco-domain",
+ "abaco-lang",
+]
+
+[[package]]
+name = "abaco-tools"
+version = "0.5.0"
+dependencies = [
+ "abaco-app",
+ "abaco-domain",
+ "abaco-lang",
+ "abaco-syntax",
+]
+
+[[package]]
 name = "abaco_checker"
-version = "0.4.13"
+version = "0.5.0"
+dependencies = [
+ "abaco-app",
+ "abaco-domain",
+ "abaco-ir",
+ "abaco-lang",
+ "abaco-syntax",
+ "abaco-tools",
+]

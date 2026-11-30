@@ -1,0 +1,158 @@
+# Arquitectura de Ábaco
+
+Documento de referencia de la arquitectura (M33). Para la semántica del
+lenguaje, RFC-0002; para la gramática, RFC-0003; para los oráculos,
+GOLDEN-CORPUS; para el balance de madurez, EVALUACION-MADUREZ.
+
+---
+
+## 1. Principios
+
+1. **Cero dependencias externas.** Toda la cadena (lexer, checker, IR,
+   intérprete, backend C99, LSP, gestor de paquetes) compila con la
+   biblioteca estándar. El JSON es propio (RFC 8259 mínimo), el hash del
+   vendor es FNV-1a 64, la RNG es un LCG documentado. La confianza no se
+   delega: se lee.
+2. **La exactitud primero.** El universo por defecto es el decimal exacto
+   (`Decimal<P, F>`, mantisa `i128`, presupuesto de 38 dígitos). El
+   IEEE-754 existe como universo SEPARADO y declarado (`Approx32/64`);
+   la mezcla implícita es un error (E0701) y las fronteras
+   `approx()` / `exact_checked<P, F>` son explícitas y únicas.
+3. **El redondeo nunca es silencioso.** Estrechar escala exige `'round`
+   explícito (E0203); las conversiones exactas quedan registradas en el
+   manifiesto de compilación; `checked(...)` convierte la posibilidad de
+   error en un valor `Result`.
+4. **El diagnóstico es el producto.** Código estable, span real del lexer,
+   contexto jerárquico, notas con los valores que el solver conocía, ayuda
+   de corrección. Un "no" sin contraejemplo es un bug del checker.
+5. **Lo que no está demostrado no se presume.** Los intervalos son sound
+   y shallow (la identidad M25 no se presume entre nombres distintos);
+   los datos externos cargan el presupuesto COMPLETO (no fingen
+   contratos, E0205); la RNG es determinista con semilla fija.
+
+## 2. Los crates y sus dependencias
+
+```text
+                abaco-domain  (hoja: álgebras puras)
+                   ↑        ↑
+              abaco-lang   (AST + fmt canónico)
+                   ↑
+              abaco-syntax (lexer + parser)
+                   ↑
+              abaco-app    (env → infer → assign → check → link → stdlib)
+                ↑    ↑           ↑
+           abaco-ir  │      abaco-tools (lsp · pkg · corpus)
+           (SSA, interp,  │
+            backend C99)  │
+                ↑         ↑
+              abaco_checker (facade + CLI) ── depende de TODOS
+```
+
+| Crate | Contiene | Depende de | Prohibido usar |
+|---|---|---|---|
+| `abaco-domain` | `decimal`, `interval`, `units`, `dims`, `diag` (E0xxx + `Span`), `json`, `rmode` | — | todo |
+| `abaco-lang` | `ast` (Module/Stmt/Expr), `fmt` (forma canónica) | domain | syntax, app, ir |
+| `abaco-syntax` | `lexer` (Tok/Kw/Op + spans), `parser` (EBNF §5), `parse_module` | domain, lang | app, ir |
+| `abaco-app` | `env`, `infer`, `assign`, `check`, `link` (hermanos + vendor), `stdlib` (ROM) | domain, lang, syntax | ir |
+| `abaco-ir` | `kernel` (núcleo exacto Rust/C), `lower`, `opt`, `interp`, `backend_c`, `link` (fusión), `mem`, `json` | domain, lang, app | syntax, tools |
+| `abaco-tools` | `lsp` (M27–29), `pkg` (O-6), `corpus` (M0) | domain, lang, syntax, app | ir |
+| `abaco_checker` | facade (`pub use` bajo nombres históricos) + CLI | todos | — |
+
+**Contrato de capas:** las flechas jamás se cruzan al revés. El refactor
+M33 lo hizo EJECUTABLE (un crate no puede usar lo que no declara) y
+exhibió tres fugas históricas que se corrigieron en el momento:
+
+* `RMode` (modos de redondeo §3.5) vivía en `ir/kernel` y lo usaba el
+  dominio → movido a `abaco_domain::rmode` (el IR re-exporta).
+* `fmt_val` (presentación del exacto) vivía en `app/infer` y la usaba el
+  lexer → movida a `abaco_domain::decimal` (infer re-exporta).
+* `parse_module` vivía en `syntax/mod.rs` → ahora es el punto de entrada
+  documentado de `abaco_syntax`.
+
+## 3. El pipeline (de la fuente al binario)
+
+```text
+  fuente .aba
+     │  lexer        tokens con Span(1-based), comentarios --, literales con _
+     ▼
+  parser (EBNF)  →  Module (AST con spans)          abaco-syntax
+     │
+     ├─→ fmt_module → forma canónica                 abaco-lang  (--fmt, LSP formatting)
+     │     INVARIANTE: parse∘fmt∘parse = parse + idempotencia
+     │
+     ▼
+  link::discover    clausura de imports:
+     │                hermano directo → vendor/<nombre>.aba (walk-up ≤ 4, M31)
+     │                std.* → ROM embebida (include_str!)
+     ▼
+  Env::build + inject_external   firmas exportadas de las deps   abaco-app
+     │
+     ▼
+  check_project     por función: infer (intervalos + unidades + dims)
+     │              → assign (§3.7: unidades → universo → escala → rango)
+     │              → manifiesto ('round/'div/checked) + obligaciones assume
+     │  salida: CheckOutcome { ok, diags: Vec<Diagnostic>, notes, assumes }
+     │
+     ▼
+  lower_module      AST verificado → IR SSA (formas φ, nombres {mod}.{fn})   abaco-ir
+     │
+     ├─→ opt         plegado constante + copy-prop (idempotente)
+     ├─→ interp      oráculos exactos (--exec) — RtErr solo si el checker falló
+     ├─→ backend_c   C99 Zero-Heap: arenas estáticas (E0801), ABI documentada,
+     │               núcleo espejo de kernel.rs (prueba diferencial con gcc)
+     └─→ json        --emit-json
+```
+
+## 4. Decisiones de diseño clave
+
+* **El presupuesto de dígitos vive en el TIPO.** `Decimal<8, 3>` significa
+  "cabe en 8 dígitos totales"; la inferencia lleva el presupuesto por
+  expresión y `+1` de acarreo (`x + x` con x de 8 dígitos es de 9). La
+  anotación que difiere de la inferencia es E0205: lo que el compilador
+  sabe no se reescribe.
+* **La stdlib es una ROM.** `std.*` viaja embebido (`include_str!`): el
+  binario único no busca en disco, y `definition` del LSP devuelve null
+  honestamente — la única definición alcanzable de la ROM es la firma del
+  hover.
+* **El formatter re-deriva paréntesis.** El AST no los guarda: el emisor
+  calcula el nivel REAL de cada subexpresión (or 1 … atom 9) y el padre
+  envuelve cuando el nivel exigido por su posición lo pide. El primer
+  intento (nivel como parámetro fijo) cambiaba el significado — los E0203
+  del humo lo cazaron.
+* **El LSP no dice nada nuevo.** Publica los diagnósticos del checker con
+  el span convertido a rango LSP (0-based); el hover muestra la firma
+  INFERIDA con el MISMO `FnCtx` del checker; la re-publicación por
+  `didChangeWatchedFiles` re-descubre la clausura del DISCO en cada pase.
+* **El vendor es content-addressed.** `abaco.lock` firma el contenido
+  (FNV-1a 64) ordenado por nombre (BTreeMap): reproducible byte a byte;
+  `pkg verify` re-computa y compara — PKG-E0200 con ambas huellas si el
+  vendido fue manipulado.
+* **El CSV entra exacto o no entra.** Parser de celdas
+  `[+|-] dígitos [. dígitos]` SIN exponente, espejo en intérprete y C
+  emitido; el resultado carga el intervalo completo (E0205 si la
+  anotación finge) y el archivo que no cuadra es E0802 con contraejemplo.
+* **La prueba diferencial es el fusible.** gcc compila el C emitido en la
+  suite (M11) y se compara bit a bit con el intérprete — cazó la
+  violación de `const` de M30 y el `fn(, b0)` de llamadas 0-params de M32.
+
+## 5. Testing
+
+* **439 tests** en el workspace: unittests inline por crate (48) + las
+  baterías de aceptación `tests/m0.rs … m32.rs` (391) contra el binario
+  real y la lib.
+* **Humo:** los 16 clientes de `examples/` deben verificar (`[OK]`) en
+  cada cierre de hito.
+* **Oráculos externos:** GOLDEN-CORPUS documenta el valor esperado y de
+  dónde sale (python/f64 del anfitrión para el universo Approx; aritmética
+  de mantisas para el Exact).
+* **Negativa con código:** cada hito demuestra errores E0xxx con span y
+  contraejemplo — la suite incluye casos que DEBEN fallar.
+
+## 6. Fronteras de extensión (v0.5+)
+
+* Trivia del lexer (comentarios en el AST/formatter y spans de decl).
+* Scopes de referencia reales en el LSP (highlight semántico, go-to-def de
+  la ROM).
+* Salida de texto estructurada más allá de `CStr`.
+* Intervalo como valor de primera clase en el lenguaje.
+* Registro remoto de paquetes (hoy: vendor local content-addressed).

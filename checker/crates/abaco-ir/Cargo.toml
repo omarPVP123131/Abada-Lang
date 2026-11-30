@@ -1,0 +1,11 @@
+[package]
+name = "abaco-ir"
+version.workspace = true
+edition.workspace = true
+description = "La bajada de Ábaco: IR SSA, intérprete de referencia, backend C99 Zero-Heap y núcleo exacto compartido Rust/C"
+authors.workspace = true
+
+[dependencies]
+abaco-domain = { path = "../abaco-domain" }
+abaco-lang = { path = "../abaco-lang" }
+abaco-app = { path = "../abaco-app" }

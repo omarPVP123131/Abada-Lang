@@ -1074,3 +1074,28 @@ Notas del corpus M32:
   uniformes16.
 
 Suite: 439 tests verdes (m32 añade 7).
+
+## M33 — Refactor arquitectónico: workspace de 7 crates (post-MVP, 2026-11-30)
+
+Hito sin oráculos nuevos: la ACEPTACIÓN es que la suite completa NO
+cambia. El monocrate se divide en abaco-domain / abaco-lang /
+abaco-syntax / abaco-app / abaco-ir / abaco-tools + facade
+abaco_checker (re-exporta los nombres históricos: los 33 archivos de
+tests y el CLI no cambian de API).
+
+- **Evidencia**: `cargo test --release --workspace` → 439/439 (391 de
+  m0…m32 + 48 unittests inline por crate); 0 warnings; humo 16/16;
+  oráculos intactos (estima_pi = 3.25, cargador = 34.875, cadena5 =
+  2035015474); LSP initialize con serverInfo 0.5.0; pkg install/verify
+  con lock determinista.
+- **Tres fugas de capa expuestas** (lo que un crate no puede usar si no
+  lo declara): RMode → abaco_domain::rmode (el IR re-exporta); fmt_val →
+  abaco_domain::decimal (infer re-exporta); parse_module → punto de
+  entrada documentado de abaco_syntax.
+- **Documentación profesional nueva**: README raíz; docs/ARQUITECTURA.md
+  (principios, grafo de crates, pipeline, decisiones clave, testing);
+  docs/ABACO-VS-LEAN.md (comparación honesta con el asistente de
+  demostración: en Lean la PRUEBA es el programa; en Ábaco el PROGRAMA
+  es la garantía).
+
+Suite: 439 tests verdes (m33 añade 0 — la aceptación del refactor es que la suite NO cambia).

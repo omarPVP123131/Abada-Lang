@@ -1,0 +1,11 @@
+[package]
+name = "abaco-app"
+version.workspace = true
+edition.workspace = true
+description = "El pipeline de verificación de Ábaco: entorno, inferencia con intervalos demostrados, regla de asignación, linking y stdlib ROM"
+authors.workspace = true
+
+[dependencies]
+abaco-domain = { path = "../abaco-domain" }
+abaco-lang = { path = "../abaco-lang" }
+abaco-syntax = { path = "../abaco-syntax" }

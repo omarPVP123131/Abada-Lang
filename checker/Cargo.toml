@@ -1,12 +1,41 @@
-[package]
-name = "abaco_checker"
-version = "0.4.13"
+[workspace]
+resolver = "2"
+members = [
+    "crates/abaco-domain",
+    "crates/abaco-lang",
+    "crates/abaco-syntax",
+    "crates/abaco-app",
+    "crates/abaco-ir",
+    "crates/abaco-tools",
+]
+
+[workspace.package]
+version = "0.5.0"
 edition = "2021"
-description = "M2: cadena completa de Ábaco (.aba) — checker + IR SSA + intérprete de referencia + backend C99, cero dependencias externas"
 authors = ["Omar Palomares Velasco <@omarPVP123131>"]
 
+[package]
+name = "abaco_checker"
+version.workspace = true
+edition.workspace = true
+description = "Ábaco: cadena completa del lenguaje verificado (.aba) — checker exacto + IR SSA + intérprete + backend C99 + LSP + paquetes"
+authors.workspace = true
+
+[lib]
+name = "abaco_checker"
+path = "src/lib.rs"
+
+[[bin]]
+name = "abaco_checker"
+path = "src/main.rs"
+
 [dependencies]
-# CERO DEPENDENCIAS — por diseño (RFC M0). Solo la biblioteca estándar.
+abaco-domain = { path = "crates/abaco-domain" }
+abaco-lang = { path = "crates/abaco-lang" }
+abaco-syntax = { path = "crates/abaco-syntax" }
+abaco-app = { path = "crates/abaco-app" }
+abaco-ir = { path = "crates/abaco-ir" }
+abaco-tools = { path = "crates/abaco-tools" }
 
 [profile.release]
 opt-level = 2

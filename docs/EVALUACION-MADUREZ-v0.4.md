@@ -188,3 +188,11 @@ roadmap M15+.
   llamadas 0-params en C. Pendiente: simulaciones con más estados
   (bucles sobre generic bounds ya existen — el despliegue es una
   decisión del corpus, no del lenguaje).
+
+- **M33 ✓ — refactor arquitectónico** (entregada): workspace de 7
+  crates con capas unidireccionales (domain → lang → syntax → app →
+  ir/tools → facade), la API pública y la suite intactas (439/439);
+  tres fugas de capa históricas expuestas y corregidas; README +
+  ARQUITECTURA + ABACO-VS-LEAN. La comparación con Lean queda fijada:
+  complementarios — Lean demuestra teoremas ∀ interactivamente; Ábaco
+  verifica programas cuantitativos automáticamente y ejecuta exacto.
