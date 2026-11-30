@@ -1,0 +1,49 @@
+-- ============================================================
+-- iterativo.aba — cliente M23: dominancia diagonal DEMOSTRADA
+-- Ábaco v0.4 · consume std.linalg (ROM embebida): barrido_gs es UN
+-- barrido de Gauss-Seidel sobre la partición D + F del sistema.
+-- La dominancia estricta vive en las cotas where de la ROM
+-- (d ∈ [10, 100] > 7 ≥ Σ|f| con C ≤ 8) — la división es 'div PLANA,
+-- sin checked, sin Result: el tipo demuestra que el divisor excluye
+-- al 0. El MISMO 'div con divisor plano es E0601 (el contraste del
+-- hito). Los tipos locales son ESTRUCTURALMENTE idénticos a los de
+-- la ROM (patrón Tasa de stdcliente).
+-- El cliente DESPLIEGA los barridos: cada pasada con intervalo
+-- demostrable en una sola vuelta; el teorema de Gauss-Seidel para
+-- dominantes estrictas garantiza la convergencia (factor ≤ 0.7 por
+-- pasada en el peor caso C = 8; aquí ≤ 0.025).
+-- Sistema de demostración: D = [30; 40; 50]
+--   F = [[0, 0.5, −0.25]; [0.5, 0, 0.5]; [−0.5, 0.25, 0]], b = [10; 20; 30]
+--   A = D + F estrictamente dominante (30 > 0.75, 40 > 1, 50 > 0.75)
+-- ============================================================
+
+module iterativo;
+
+import std.linalg.*;
+
+type DiagDomo = Decimal<12, 4> where 10.0000 .. 100.0000;
+type FueraDomo = Decimal<12, 4> where -1.0000 .. 1.0000;
+
+-- UN barrido desde x0 = 0: x1 = 10/30, x2 = (20 − 0.5·x1)/40,
+-- x3 = (30 + 0.5·x1 − 0.25·x2)/50 — en sitio (Gauss-Seidel).
+export function barrido_1() -> Matrix<3, 1, Decimal<14, 6>> is
+begin
+    var diag : Matrix<3, 1, DiagDomo> = [30.0000; 40.0000; 50.0000];
+    var fuera : Matrix<3, 3, FueraDomo> = [0.0000, 0.5000, -0.2500; 0.5000, 0.0000, 0.5000; -0.5000, 0.2500, 0.0000];
+    var b : Matrix<3, 1, Decimal<12, 4>> = [10.0000; 20.0000; 30.0000];
+    var x0 : Matrix<3, 1, Decimal<14, 6>> = [0.000000; 0.000000; 0.000000];
+    return barrido_gs(diag, fuera, b, x0);
+end barrido_1;
+
+-- Tres barridos DESPLEGADOS (sin bucle sobre evolución de datos:
+-- cada pasada tiene su intervalo demostrable en una vuelta).
+export function barrido_3() -> Matrix<3, 1, Decimal<14, 6>> is
+begin
+    var diag : Matrix<3, 1, DiagDomo> = [30.0000; 40.0000; 50.0000];
+    var fuera : Matrix<3, 3, FueraDomo> = [0.0000, 0.5000, -0.2500; 0.5000, 0.0000, 0.5000; -0.5000, 0.2500, 0.0000];
+    var b : Matrix<3, 1, Decimal<12, 4>> = [10.0000; 20.0000; 30.0000];
+    var x0 : Matrix<3, 1, Decimal<14, 6>> = [0.000000; 0.000000; 0.000000];
+    var x1 : Matrix<3, 1, Decimal<14, 6>> = barrido_gs(diag, fuera, b, x0);
+    var x2 : Matrix<3, 1, Decimal<14, 6>> = barrido_gs(diag, fuera, b, x1);
+    return barrido_gs(diag, fuera, b, x2);
+end barrido_3;

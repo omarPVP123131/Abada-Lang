@@ -716,3 +716,40 @@ Notas del corpus M22:
   directo (no aba_res) — el driver imprime con signo y escala 6 fija.
 
 Suite: 349 tests verdes (m22 añade 12).
+
+## M23 — Dominancia diagonal demostrada: la división sin checked (post-MVP, 2026-11-27)
+
+`std.linalg.barrido_gs` es el ESPEJO de solve: cuando el TIPO demuestra
+que el divisor excluye al 0, la división es 'div PLANA. La dominancia
+estricta viaja por las cotas where de la partición D + F
+(d ≥ 10 > 8 ≥ Σ|f|, C ≤ 8) — la hipótesis del teorema de Gauss-Seidel,
+demostrada por intervalos.
+
+| # | verificación | entrada | esperado |
+|---|---------|------|-----------|
+| 128 | barrido k=1 | D = [30; 40; 50], F con |f| ≤ 0.5, b = [10; 20; 30], x0 = 0 | `[0.333333; 0.495833; 0.600854]` — exacto a mano, cada 'div sin checked |
+| 129 | tres barridos desplegados | mismo sistema | `[0.330201; 0.488362; 0.600860]` — convergencia visible (contracción ≤ 0.025 aquí) |
+| 130 | borde de dominancia C = 8 | d = 10, TODOS los f = 1 (Σ = 8 < 10 por un dígito) | `x_i = 0.1·0.9^(i−1)` — [0.100000; 0.090000; 0.081000; 0.072900; 0.065610; 0.059049; 0.053144; 0.047830]: la contracción en el iterado |
+| 131 | contraste E0601 | el MISMO 'div con divisor PLANO (sin where) | E0601 "contiene al 0" — la única diferencia entre verificar y fallar es el TIPO |
+| 132 | e2e gcc M23 | iterativo.c, matrices exactas escala 6 | `x1=[0.333333;0.495833;0.600854]`, `x3=[0.330201;0.488362;0.600860]` — bit a bit con el oráculo |
+
+Notas del corpus M23:
+
+- **La cota where SOBREVIVE al acceso al elemento**: diag[i, 1] llega
+  con inferido [10.0000 .. 100.0000] — la demostración viaja del tipo
+  de la matriz al divisor sin clamps ni ramas (verificado con una
+  ventana E0501 en el hito).
+- **El barrido CONTRAE el intervalo**: (b_max + 8·|x|)/10 < |x|
+  declarado (10 > 8) — el tipo del retorno ES el punto fijo; la pasada
+  no puede divergir. La dominancia es demostración Y estabilidad a la
+  vez: la misma cota que prueba el divisor acota la evolución.
+- **Los límites de bucle exigen genéricos Dim (E0402)**: un escalar
+  where-typed NO puede acotar un `for` — un driver k-sweeps es
+  imposible y el DESPLIEGUE explícito es el patrón honesto para la
+  evolución de datos entre pasadas (cada pasada, intervalo demostrable
+  en una vuelta). Espejo de M20: `for sweep in 1..8` con literal.
+- **Tipos locales estructuralmente idénticos**: el cliente define sus
+  DiagDomo/FueraDomo y satisfacen los de la ROM (patrón Tasa de
+  stdcliente) — la comparación de tipos es ESTRUCTURAL.
+
+Suite: 357 tests verdes (m23 añade 8).

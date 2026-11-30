@@ -29,8 +29,8 @@ roadmap M15+.
 2. **Álgebra lineal resolutiva: RESUELTA (M16+M19+M20+M21)** — `solve(A, b)`
    gaussiana + `inversa(A)` Gauss-Jordan + `jacobi(A)` AUTOVALORES +
    `jacobi_eigen(A)` AUTOVECTORES (ortogonales, pareo por posición con
-   la diagonal). Falta la dominancia diagonal DEMOSTRADA sin checked
-   (v0.5); matrices NO simétricas quedan fuera del alcance honesto.
+   la diagonal) más `barrido_gs` de M23 (dominancia DEMOSTRADA sin
+   checked). Matrices NO simétricas quedan fuera del alcance honesto.
 3. **Math flotante: COMPLETA (M18)** — sqrt/exp/ln/sin/cos/tan/asin/acos/abs
    + atan2/pow/hypot (hypot con unidades homogéneas que COMPARTE).
    Falta: floor/ceil/round flotantes y constantes π/e como builtins (v0.5).
@@ -64,8 +64,8 @@ roadmap M15+.
   asignación a elementos `M[i,j] := x`.
 - **M16 ✓ — std.linalg exacta** (entregada): `solve(A, b)` gaussiana
   con `checked('div)` (singular → Err(E0601), Result<Matrix> de
-  primera clase). Pendiente del marquee: dominancia diagonal
-  DEMOSTRADA → sin checked (v0.5).
+  primera clase). La dominancia diagonal DEMOSTRADA → sin checked
+  llegó en M23 (`barrido_gs`).
 - **M17 ✓ — sqrt exacto + orden** (entregada): `x'sqrt(F, modo)`
   correctamente redondeado DEMOSTRADO por comparación entera (r²+r);
   `mediana`/`minimo`/`maximo` en la ROM. Pendiente: raíz N-ésima,
@@ -85,10 +85,17 @@ roadmap M15+.
 - **M21 ✓ — autovectores** (entregada): `jacobi_eigen` acumula las
   rotaciones (V = I con el truco de inversa; V ← V·J); ortonormalidad
   verificada EXACTA; pareo por posición con jacobi. Pendiente:
-  dominancia diagonal DEMOSTRADA (v0.5), I/O de datos y RNG (v0.5+).
+  I/O de datos y RNG (v0.5+).
 
 - **M22 ✓ — percentiles y moda** (entregada): `percentil` nearest-rank
   con contrato en el TIPO (E0501 en la llamada) y `moda` por rachas
   (primer modal en empates); 'div MODE-AWARE en el checker (espejo de
-  'sqrt) y coerción runtime Int↔Dec. Pendiente: dominancia diagonal
-  DEMOSTRADA (v0.5), I/O de datos y RNG (v0.5+).
+  'sqrt) y coerción runtime Int↔Dec. Pendiente: I/O de datos y RNG
+  (v0.5+).
+
+- **M23 ✓ — dominancia diagonal demostrada** (entregada):
+  `barrido_gs` — la división SIN checked cuando el TIPO demuestra el
+  divisor (partición D + F con where-tipos: d ≥ 10 > 8 ≥ Σ|f|, C ≤ 8);
+  la cota where sobrevive al acceso a elemento (contraste E0601 con
+  divisor plano); el barrido CONTRAE el intervalo (el tipo del retorno
+  es el punto fijo). Pendiente: I/O de datos y RNG (v0.5+).

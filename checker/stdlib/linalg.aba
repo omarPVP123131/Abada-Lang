@@ -250,3 +250,55 @@ begin
     end loop;
     return checked(V);
 end jacobi_eigen;
+
+
+-- ============================================================
+-- M23: DOMINANCIA DIAGONAL DEMOSTRADA — la división SIN checked.
+--
+-- solve/inversa viven en checked(...)?: un pivote que cae a 0 es
+-- Err(E0601) y el llamador decide cómo recuperarse. El ESPEJO llega
+-- aquí: cuando el TIPO demuestra que el divisor excluye al 0, la
+-- división es 'div PLANA — sin Result, sin rescate. La demostración
+-- viaja por las cotas where (M4) sobre la PARTICIÓN D + F:
+--   * DiagDomo: la diagonal d ∈ [10, 100] — d ≥ 10 > 0 SIEMPRE;
+--   * FueraDomo: el fuera-de-diagonal f ∈ [−1, 1] — |f| ≤ 1;
+--   * C ≤ 8 ⇒ Σ_j |f_ij| ≤ 8 < 10 ≤ d_i — la dominancia estricta
+--     queda DEMOSTRADA POR INTERVALOS: la hipótesis del teorema de
+--     Gauss-Seidel para dominantes estrictas (convergencia).
+-- El divisor diag[i, 1] CONSERVA la cota a través del acceso al
+-- elemento (inferido [10.0000 .. 100.0000] — verificado en el hito)
+-- y el contraste es quirúrgico: el MISMO 'div con divisor plano es
+-- E0601 — el llamador no demostró nada. BONUS: el barrido CONTRAE
+-- el intervalo de x — (b_max + 8·|x|)/10 < |x| declarado (10 > 8) —
+-- el tipo del retorno ES el punto fijo: la pasada no puede divergir.
+--
+-- barrido_gs es UN barrido de Gauss-Seidel EN SITIO sobre la COPIA
+-- de x (M16): x_i := (b_i − Σ_j f_ij·x_j)/d_i con los x_j ya
+-- actualizados en esta pasada (M15; el teorema cubre la variante en
+-- sitio). El llamador DESPLIEGA los barridos que quiera: cada
+-- pasada con intervalo demostrable en UNA vuelta (el límite de
+-- bucle por genérico Dim hace un driver k-sweeps imposible — E0402;
+-- el despliegue explícito es el patrón honesto para la evolución
+-- de datos entre pasadas).
+-- ============================================================
+type DiagDomo = Decimal<12, 4> where 10.0000 .. 100.0000;
+type FueraDomo = Decimal<12, 4> where -1.0000 .. 1.0000;
+
+export function barrido_gs<C : Dim in 1..8>(
+    diag : Matrix<C, 1, DiagDomo>,
+    fuera : Matrix<C, C, FueraDomo>,
+    b : Matrix<C, 1, Decimal<12, 4>>,
+    x : Matrix<C, 1, Decimal<14, 6>>
+) -> Matrix<C, 1, Decimal<14, 6>> is
+begin
+    var w : Matrix<C, 1, Decimal<14, 6>> = x;
+    var acc : Decimal<19, 10> = 0.0000000000;
+    for i in 1..C loop
+        acc := b[i, 1];
+        for j in 1..C loop
+            acc := acc - fuera[i, j] * w[j, 1];
+        end loop;
+        w[i, 1] := acc 'div(diag[i, 1], 6, half_even);
+    end loop;
+    return w;
+end barrido_gs;
