@@ -976,3 +976,36 @@ Notas del corpus M29:
   (o arregla) el buffer abierto sin tocarlo.
 
 Suite: 411 tests verdes (m29 añade 9).
+
+## M30 — I/O de datos estructurada: la primera puerta de datos (post-MVP, 2026-11-30)
+
+`leer_csv<D, F>("ruta", R, C)` — el CSV externo entra EXACTO (mantisa/
+escala, sin exponente, sin flotante). Builtin en los tres niveles
+(infer → IR → intérprete/backend C con el mismo parser). E2E con el
+cliente `examples/cargador.aba` + `examples/datos.csv`.
+
+| # | verificación | entrada | esperado |
+|---|---------|------|-----------|
+| 163 | regla de tipo | carga a tipos sin where → verifica; `leer_csv<3, 8>` → E0101; ruta/dims no literales → E9990 | el presupuesto COMPLETO como intervalo: los datos externos no son confiables |
+| 164 | los datos no fingen contratos | anotación `Matrix<4, 2, Acotado>` con `where 0.0 .. 500.000` | E0205 (R10: la anotación difiere de la inferencia de presupuesto completo) |
+| 165 | parser exacto de celdas | `1.500`/`-0.750`/`+2.250`/espacios/bordes | mantisa alineada a escala; `99999.999` cabe en D=8 (10^D − 1); `100000.000` no; `1e5`/basura → E0802 |
+| 166 | e2e oráculo exacto + E0802 | cargador.aba (8 celdas) → sum; CSV corto / celda excedida / no decimal | **34.875** exacto por `--exec`; E0802 con contraejemplo ("el archivo tiene 3 filas, se declararon 4") |
+| 167 | backend C espejo | `--emit-c` + compilación gcc (prueba diferencial M11) | `aba_leer_csv` en el preamble escribiendo por el buffer (`aba_i128 *`); el primer intento escribía por `const aba_mat.d` y M11 lo CAZÓ |
+
+Notas del corpus M30:
+
+- **El presupuesto es de dígitos TOTALES**: Decimal<8, 3> admite
+  99999.999 (mantisa 10^8 − 1 = 99999999 a escala 3) — la primera
+  versión usaba 10^(D−F) − 1 y la propia batería la cazó (9999.999
+  "no cabía").
+- **Los datos externos jamás viajan en flotante**: el parser es
+  `[+|-] dígitos [. dígitos]` — sin exponente; el mismo parser en el
+  intérprete y en el C emitido (espejo documentado del MVP).
+- **Ruta y dims constantes de compilación**: el IR las lleva como
+  payload de la instrucción; el intervalo COMPLETO impide fingir
+  contratos (E0205 honesto).
+- **El CSV del cliente vive en examples/**: la ruta es relativa al CWD
+  de ejecución — el humo corre desde la raíz del repo; la batería
+  incorpora rutas absolutas al fuente para sus temp dirs.
+
+Suite: 423 tests verdes (m30 añade 12).

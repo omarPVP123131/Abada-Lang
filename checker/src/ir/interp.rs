@@ -669,6 +669,12 @@ impl Interp {
                     })?));
                 }
             }
+            // M30 — I/O de datos estructurada: el archivo se lee EN RUNTIME
+            // (los datos externos no son constantes del programa).
+            Ins::LeerCsv { dst, path, rows, cols, digits, scale } => {
+                let v = leer_csv(path, *rows, *cols, *digits, *scale)?;
+                regs[*dst as usize] = Some(v);
+            }
             Ins::SumAxis { dst, src, axis } => {
                 let (r, c, data) = get(*src)?.as_mat("sum_axis")?;
                 let (nr, nc) = if *axis == 0 { (1i64, c) } else { (r, 1i64) };
@@ -1187,4 +1193,111 @@ fn arith_mul(a: &Val, b: &Val, at: &str) -> Result<Val, RtErr> {
         }
         _ => Err(RtErr::new("E9990", format!("producto entre tipos incompatibles en {}", at))),
     }
+}
+
+// ─── M30 — I/O de datos estructurada ─────────────────────────────────────────
+
+/// Parser EXACTO de una celda CSV: `[+|-] dígitos [. dígitos]` — SIN
+/// exponente (el dato externo jamás viaja en flotante). Devuelve la mantisa
+/// ALINEADA a la escala destino; E0802 si la celda no es un decimal o
+/// excede el presupuesto Decimal<D, F>. Espejo de aba_leer_csv del backend C.
+pub fn parse_celda(celda: &str, digits: u8, scale: u8) -> Result<i128, RtErr> {
+    let mal = |why: String| RtErr::new("E0802", why);
+    let t = celda.trim();
+    if t.is_empty() {
+        return Err(mal("celda vacía".into()));
+    }
+    let bytes: Vec<char> = t.chars().collect();
+    let mut i = 0usize;
+    let mut neg = false;
+    if bytes[i] == '+' || bytes[i] == '-' {
+        neg = bytes[i] == '-';
+        i += 1;
+    }
+    let mut m: i128 = 0;
+    let mut sc: u32 = 0;
+    let mut seen_dot = false;
+    let mut any = false;
+    while i < bytes.len() {
+        let c = bytes[i];
+        if c == '.' && !seen_dot {
+            seen_dot = true;
+            i += 1;
+            continue;
+        }
+        if !c.is_ascii_digit() {
+            return Err(mal(format!("celda no es un decimal exacto: {:?}", celda)));
+        }
+        m = m * 10 + (c as u8 - b'0') as i128;
+        if seen_dot {
+            sc += 1;
+        }
+        any = true;
+        i += 1;
+    }
+    if !any {
+        return Err(mal("celda sin dígitos".into()));
+    }
+    if sc > scale as u32 {
+        return Err(mal(format!(
+            "la escala de la celda excede la declarada: {:?}",
+            celda
+        )));
+    }
+    while sc < scale as u32 {
+        m *= 10;
+        sc += 1;
+    }
+    if neg {
+        m = -m;
+    }
+    // el presupuesto es de dígitos TOTALES: |mantisa a escala F| ≤ 10^D − 1
+    // (Decimal<8, 3> → máx 99999.999 = mantisa 99999999)
+    let max_m = 10i128.pow(digits as u32) - 1;
+    if m > max_m || m < -max_m {
+        return Err(mal(format!(
+            "la celda excede el presupuesto Decimal<{}, {}>: {:?}",
+            digits, scale, celda
+        )));
+    }
+    Ok(m)
+}
+
+/// Lee un CSV (filas por `\n`, celdas por coma) y produce la matriz exacta.
+/// El archivo externo NO es confiable: dims que no cuadran o celdas fuera
+/// de presupuesto → E0802 (datos externos incompatibles).
+pub fn leer_csv(path: &str, rows: i64, cols: i64, digits: u8, scale: u8) -> Result<Val, RtErr> {
+    let mal = |why: String| RtErr::new("E0802", why);
+    let text = std::fs::read_to_string(path)
+        .map_err(|e| mal(format!("archivo ausente o ilegible: {} ({})", path, e)))?;
+    let lines: Vec<&str> = text.split('\n').collect();
+    // descartar SOLO las líneas vacías del final (el terminador \n)
+    let mut n = lines.len();
+    while n > 0 && lines[n - 1].trim().is_empty() {
+        n -= 1;
+    }
+    if n as i64 != rows {
+        return Err(mal(format!(
+            "el archivo tiene {} filas, se declararon {}",
+            n, rows
+        )));
+    }
+    let mut data = Vec::with_capacity((rows * cols) as usize);
+    for (r, line) in lines[..n].iter().enumerate() {
+        let line = line.strip_suffix('\r').unwrap_or(line);
+        let cells: Vec<&str> = line.split(',').collect();
+        if cells.len() as i64 != cols {
+            return Err(mal(format!(
+                "la fila {} tiene {} celdas, se declararon {}",
+                r + 1,
+                cells.len(),
+                cols
+            )));
+        }
+        for cell in cells {
+            let m = parse_celda(cell, digits, scale)?;
+            data.push(Val::dec(m, scale));
+        }
+    }
+    Ok(Val::mat(rows, cols, data))
 }

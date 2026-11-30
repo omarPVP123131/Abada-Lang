@@ -728,6 +728,75 @@ impl<'a> FnCtx<'a> {
     /// produce el vector fila 1×C; eje 1 suma COLUMNAS y produce el
     /// vector columna R×1. El conteo de cada salida es la cota del dim
     /// que se colapsa (demostrable — E0402 si no).
+    /// M30 — I/O de datos estructurada: `leer_csv<D, F>("ruta", R, C)` →
+    /// `Matrix<R, C, Decimal<D, F>>`. La ruta y las dims son CONSTANTES de
+    /// compilación (solo literales: el IR las lleva como payload). El
+    /// INTERVALO del resultado es el rango COMPLETO del elemento — los
+    /// datos del archivo no son confiables; cualquier contrato estrecho
+    /// exige checked/saturate/assume (los E0501 del corpus lo demuestran).
+    fn infer_leer_csv(&mut self, generics: &[i64], args: &[Expr]) -> Result<Sig, Diagnostic> {
+        if generics.len() != 2 {
+            return Err(Diagnostic::new(
+                DiagCode::E9990,
+                "leer_csv exige los genéricos <D, F> del elemento",
+            )
+            .with_context(self.ctx("leer_csv")));
+        }
+        let (d, f) = (generics[0], generics[1]);
+        if !(1..=38).contains(&d) || f < 1 || f > d {
+            return Err(Diagnostic::new(
+                DiagCode::E0101,
+                format!("Decimal<{}, {}> imposible (F > D o D > 38)", d, f),
+            )
+            .with_context(self.ctx("leer_csv")));
+        }
+        if args.len() != 3 {
+            return Err(Diagnostic::new(
+                DiagCode::E9990,
+                "leer_csv exige (ruta, filas, columnas)",
+            )
+            .with_context(self.ctx("leer_csv")));
+        }
+        let path_ok = matches!(&args[0].kind, ExprKind::StrLit(_));
+        if !path_ok {
+            return Err(Diagnostic::new(
+                DiagCode::E9990,
+                "la ruta debe ser un literal de cadena (constante de compilación)",
+            )
+            .with_context(self.ctx("leer_csv")));
+        }
+        let dims_ok = args[1..].iter().all(|e| {
+            matches!(
+                &e.kind,
+                ExprKind::Literal(l, None) if l.s == 0 && l.m >= 1 && l.m <= 4096
+            )
+        });
+        if !dims_ok {
+            return Err(Diagnostic::new(
+                DiagCode::E9990,
+                "las dimensiones deben ser literales enteros (1..4096)",
+            )
+            .with_context(self.ctx("leer_csv")));
+        }
+        let (r, c) = match (&args[1].kind, &args[2].kind) {
+            (ExprKind::Literal(a, None), ExprKind::Literal(b, None)) => (a.m as i64, b.m as i64),
+            _ => unreachable!("dims_ok ya las validó"),
+        };
+        // intervalo COMPLETO del elemento: el presupuesto es de dígitos
+        // TOTALES — ±(10^D − 1) mantisa a escala F (Decimal<8,3> → ±99999.999)
+        let max_m = 10i128.pow(d as u32) - 1;
+        Ok(Sig::Val(ValSig {
+            dims: Some((DimExpr::konst(r), DimExpr::konst(c))),
+            num: Num {
+                digits: d as u8,
+                scale: f as u8,
+                unit: UnitVector::dimensionless(),
+                interval: Interval { lo: -max_m, hi: max_m },
+            },
+            flex_unit: false,
+        }))
+    }
+
     fn infer_sum_axis(&mut self, args: &[Expr]) -> Result<Sig, Diagnostic> {
         if args.len() != 2 {
             return Err(Diagnostic::new(DiagCode::E9990, "sum_axis(m, eje) exige 2 argumentos (eje ∈ {0, 1})")
@@ -908,6 +977,8 @@ impl<'a> FnCtx<'a> {
             "sum" => return self.infer_sum(args),
             "dot" => return self.infer_dot(args),
             "sum_axis" => return self.infer_sum_axis(args),
+            // M30 — I/O de datos estructurada (ver infer_leer_csv).
+            "leer_csv" => return self.infer_leer_csv(generics, args),
             // M14 — matemática del universo Approx: sqrt exige exponentes
             // PARES en la unidad ([m^2]→[m]); exp/ln/sin/cos exigen el
             // argumento dimensionless (las unidades no atraviesan la

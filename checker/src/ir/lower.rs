@@ -953,6 +953,45 @@ impl<'a> Lower<'a> {
 
     fn lower_call(&mut self, func: &str, generics: &[i64], args: &[Expr]) -> Result<Tmp, String> {
         match func {
+            // M30 — I/O de datos estructurada: `leer_csv<D, F>("ruta", R, C)`.
+            // La ruta y las dims son CONSTANTES de compilación (el checker
+            // solo acepta literales); el intérprete y el C emitido leen el
+            // archivo en runtime con el MISMO parser exacto (espejo).
+            "leer_csv" => {
+                if generics.len() != 2 {
+                    return Err("leer_csv exige los genéricos <D, F> del elemento".into());
+                }
+                if args.len() != 3 {
+                    return Err("leer_csv exige (ruta, filas, columnas)".into());
+                }
+                let path = match &args[0].kind {
+                    ExprKind::StrLit(s) => s.clone(),
+                    _ => return Err("la ruta debe ser un literal de cadena".into()),
+                };
+                let dim = |e: &Expr| -> Result<i64, String> {
+                    match &e.kind {
+                        ExprKind::Literal(l, None) if l.s == 0 && l.m >= 1 && l.m <= 4096 => {
+                            Ok(l.m as i64)
+                        }
+                        _ => Err("las dimensiones deben ser literales enteros (1..4096)".into()),
+                    }
+                };
+                let r = dim(&args[1])?;
+                let c = dim(&args[2])?;
+                let d = self.fresh();
+                Ok(self.push_ins(
+                    Ins::LeerCsv {
+                        dst: d,
+                        path,
+                        rows: r,
+                        cols: c,
+                        digits: generics[0] as u8,
+                        scale: generics[1] as u8,
+                    },
+                    Kind::Mat,
+                    generics[1] as u8,
+                ))
+            }
             "sum" => {
                 if args.len() != 1 {
                     return Err("sum exige 1 argumento".into());

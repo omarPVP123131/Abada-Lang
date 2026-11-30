@@ -104,6 +104,11 @@ pub enum Ins {
     MatLit { dst: Tmp, rows: u32, cols: u32, elems: Vec<Tmp> },
     Transpose { dst: Tmp, src: Tmp },
     Sum { dst: Tmp, src: Tmp },
+    /// M30 — I/O de datos estructurada: leer un CSV EXACTO de disco
+    /// (ruta/dims/digits/scale como payload — constantes de compilación).
+    /// El parser del intérprete y del C emitido son espejo (prueba
+    /// diferencial); E0802 si el archivo no cuadra.
+    LeerCsv { dst: Tmp, path: String, rows: i64, cols: i64, digits: u8, scale: u8 },
     /// `sum_axis(m, eje)` (M14): reducción por eje — eje 0 suma filas →
     /// vector fila 1×C; eje 1 suma columnas → vector columna R×1.
     SumAxis { dst: Tmp, src: Tmp, axis: u8 },
@@ -180,6 +185,7 @@ impl Ins {
             | Ins::ColsOf { dst, .. }
             | Ins::FuenteVal { dst, .. }
             | Ins::StrLit { dst, .. }
+            | Ins::LeerCsv { dst, .. }
             | Ins::CopyMat { dst, .. } => Some(dst),
             Ins::Call { dst, .. } => dst,
             Ins::Assert { .. } => None,
@@ -193,7 +199,7 @@ impl Ins {
         match self {
             SetIndex { src, row, col, val } => vec![*src, *row, *col, *val],
             CopyMat { src, .. } => vec![*src],
-            Const { .. } | IntConst { .. } | BoolConst { .. } | DimParam { .. } | FLit { .. } | StrLit { .. } => vec![],
+            Const { .. } | IntConst { .. } | BoolConst { .. } | DimParam { .. } | FLit { .. } | StrLit { .. } | LeerCsv { .. } => vec![],
             Add { lhs, rhs, .. }
             | Sub { lhs, rhs, .. }
             | Mul { lhs, rhs, .. }
@@ -543,6 +549,12 @@ pub(crate) fn fmt_ins(f: &IrFn, i: &Ins) -> String {
         Sum { dst, src } => format!("v{} = sum({})", dst, v(f, *src)),
         SumAxis { dst, src, axis } => {
             format!("v{} = sum_axis({}, {})", dst, v(f, *src), axis)
+        }
+        LeerCsv { dst, path, rows, cols, digits, scale } => {
+            format!(
+                "v{} = leer_csv<{}, {}>(\"{}\", {}, {})",
+                dst, digits, scale, path, rows, cols
+            )
         }
         MathFn { dst, src, which } => {
             format!("v{} = {}({})", dst, math_name(*which), v(f, *src))

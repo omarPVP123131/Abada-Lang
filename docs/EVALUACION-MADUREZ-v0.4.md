@@ -40,11 +40,13 @@ roadmap M15+.
 5. **Estadística de orden: RESUELTA (M17+M22)** — `mediana`/`minimo`/`maximo`
    en la ROM (selección con swaps M15 sobre copia M16) más `percentil`
    (nearest-rank, contrato en el tipo) y `moda` (rachas) de M22.
-6. **I/O de datos y RNG: RNG RESUELTO (M24)** — `std.random`: LCG
+6. **I/O de datos y RNG: RESUELTOS** — RNG: `std.random` (M24): LCG
    clásico ANSI C exacto, período completo 2^31 por Hull-Dobell,
    'mod de forma exacta → dado/moneda/azar_pct/uniformo01 con rangos
-   where demostrados; reproducibilidad como honestidad. Falta la I/O
-   de datos estructurada (salida de texto más allá de CStr) (v0.5).
+   where demostrados; reproducibilidad como honestidad. I/O de ENTRADA:
+   `leer_csv<D, F>("ruta", R, C)` (M30) — CSV exacto a mantisa/escala,
+   sin exponente ni flotante, E0802 en runtime, los datos no fingen
+   contratos (E0205). Falta la SALIDA de texto más allá de CStr (v0.5).
    `simstat` sigue fingeando azar con literales (pendiente de
    reescribir sobre std.random).
 7. **Ecosistema: formatter (M26) + base de LSP (M27) ENTREGADOS** —
@@ -157,3 +159,10 @@ roadmap M15+.
   re-descubre del disco). La línea del editor del marquee v0.5 queda
   COMPLETA (restan scopes de referencia reales para highlight semántico
   y go-to-def de la ROM, v0.5).
+
+- **M30 ✓ — I/O de datos estructurada** (entregada): `leer_csv<D, F>`
+  builtin en los tres niveles; CSV exacto a mantisa/escala (sin
+  exponente, sin flotante); ruta/dims constantes; intervalo = presupuesto
+  completo (E0205 si la anotación finge); E0802 datos externos en
+  runtime; backend C espejo (M11 compila el C emitido). Pendiente:
+  SALIDA de texto (v0.5).

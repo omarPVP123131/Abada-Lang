@@ -63,6 +63,9 @@ pub enum DiagCode {
     E0701,
     /// Presupuesto de memoria estática excedido.
     E0801,
+    /// M30: I/O de datos estructurada — el archivo externo no cuadra
+    /// (ausente, dims distintas, celda no ajustable o fuera de presupuesto).
+    E0802,
     /// Error de sintaxis (familia E09xx, introducida con el parser de M1).
     E0900,
     /// Interno: operación definida en la spec pero no implementada en el prototipo.
@@ -89,6 +92,7 @@ impl DiagCode {
             Self::E0602 => "E0602",
             Self::E0701 => "E0701",
             Self::E0801 => "E0801",
+            Self::E0802 => "E0802",
             Self::E0900 => "E0900",
             Self::E9990 => "E9990",
         }
@@ -113,6 +117,7 @@ impl DiagCode {
             Self::E0602 => 602,
             Self::E0701 => 701,
             Self::E0801 => 801,
+            Self::E0802 => 802,
             Self::E0900 => 900,
             Self::E9990 => 9990,
         }
@@ -152,7 +157,7 @@ impl DiagCode {
         use DiagCode::*;
         let mut v: Vec<(i64, &'static str)> = [
             E0100, E0101, E0102, E0201, E0203, E0204, E0205, E0301, E0401, E0402, E0403, E0501,
-            E0601, E0602, E0701, E0801, E0900, E9990,
+            E0601, E0602, E0701, E0801, E0802, E0900, E9990,
         ]
         .iter()
         .map(|c| (c.num(), c.title()))
@@ -183,6 +188,7 @@ impl DiagCode {
             Self::E0602 => "raíz de posiblemente negativo",
             Self::E0701 => "mezcla implícita de universos",
             Self::E0801 => "presupuesto de memoria estática excedido",
+            Self::E0802 => "datos externos incompatibles",
             Self::E0900 => "error de sintaxis",
             Self::E9990 => "no implementado en el prototipo",
         }

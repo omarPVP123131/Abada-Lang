@@ -91,6 +91,9 @@ fn fold_ins(ins: Ins, env: &mut BTreeMap<u32, Known>) -> Option<Ins> {
         Ins::Const { .. } | Ins::IntConst { .. } | Ins::BoolConst { .. } | Ins::FLit { .. } => {
             Some(ins)
         }
+        // M30: la lectura de datos no se pliega (no es una constante del
+        // programa — el archivo puede cambiar entre ejecuciones).
+        Ins::LeerCsv { .. } => Some(ins),
         Ins::Neg { dst, src } => match known(&src) {
             Some(Known::Dec(m, s)) => m.checked_neg().map(|nm| Ins::Const { dst, m: nm, s }),
             Some(Known::F64(v)) => Some(Ins::FLit { dst, bits: (-v).to_bits(), width: 64 }),

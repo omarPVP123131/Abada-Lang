@@ -126,6 +126,7 @@ pub fn preamble(module: &str) -> String {
     let _ = writeln!(s, "#include <stdint.h>");
     let _ = writeln!(s, "#include <inttypes.h>");
     let _ = writeln!(s, "#include <math.h>");
+    let _ = writeln!(s, "#include <string.h>");
     let _ = writeln!(s);
     let _ = writeln!(s, "/* El presupuesto de 38 dígitos (RFC-0002 §3) exige mantisas de 128 bits: */");
     let _ = writeln!(s, "/* se usa la extensión __int128 de gcc/clang, documentada como decisión del MVP. */");
@@ -152,6 +153,55 @@ pub fn preamble(module: &str) -> String {
     let _ = writeln!(s, "    return r;");
     let _ = writeln!(s, "}}");
     let _ = writeln!(s, "static aba_i128 aba_pow(aba_i128 v, unsigned n) {{ aba_i128 r = 1; while (n-- > 0) r *= v; return r; }}");
+    /* M30 — I/O de datos estructurada: CSV EXACTO (espejo de interp::leer_csv).
+       Código de retorno: 0 ok · 1 archivo ausente · 2 dims que no cuadran ·
+       3 celda no decimal · 4 escala de celda excedida · 5 fuera de presupuesto. */
+    let _ = writeln!(s, r#"static int aba_leer_csv(const char *path, int64_t rows, int64_t cols, int digits, int scale, aba_i128 *d) {{
+    FILE *fp = fopen(path, "r");
+    if (!fp) return 1;
+    aba_i128 max_m = aba_p10(digits) - 1; /* presupuesto: dígitos TOTALES */
+    char line[8192];
+    for (int64_t r = 0; r < rows; r++) {{
+        if (!fgets(line, sizeof line, fp)) {{ fclose(fp); return 2; }}
+        int64_t len = (int64_t)strlen(line);
+        while (len > 0 && (line[len - 1] == '\n' || line[len - 1] == '\r')) line[--len] = 0;
+        char *p = line;
+        for (int64_t col = 0; col < cols; col++) {{
+            char *comma = strchr(p, ',');
+            if (comma) *comma = 0;
+            char *q = p;
+            int neg = 0, seen_dot = 0, any = 0, sc = 0;
+            aba_i128 m = 0;
+            if (*q == '+' || *q == '-') {{ neg = (*q == '-'); q++; }}
+            while (*q) {{
+                if (*q == '.' && !seen_dot) {{ seen_dot = 1; q++; continue; }}
+                if (*q < '0' || *q > '9') {{ fclose(fp); return 3; }}
+                m = m * 10 + (*q - '0');
+                if (seen_dot) sc++;
+                any = 1;
+                q++;
+            }}
+            if (!any) {{ fclose(fp); return 3; }}
+            if (sc > scale) {{ fclose(fp); return 4; }}
+            while (sc < scale) {{ m *= 10; sc++; }}
+            if (neg) m = -m;
+            if (m > max_m || m < -max_m) {{ fclose(fp); return 5; }}
+            d[r * cols + col] = m;
+            if (col + 1 < cols) {{
+                if (!comma) {{ fclose(fp); return 2; }}
+                p = comma + 1;
+            }} else if (comma) {{ fclose(fp); return 2; }}
+        }}
+    }}
+    int ch;
+    int only_ws = 1;
+    while ((ch = fgetc(fp)) != EOF) {{
+        if (ch != '\n' && ch != '\r' && ch != ' ' && ch != '\t') only_ws = 0;
+    }}
+    fclose(fp);
+    if (!only_ws) return 2;
+    return 0;
+}}"#);
     let _ = writeln!(s, "static void aba_abort(const char *msg) {{ fprintf(stderr, \"ÁBACO RUNTIME: %s\\n\", msg); exit(1); }}");
     let _ = writeln!(s);
     let _ = writeln!(s, "/* Espejo EXACTO de kernel::div_round — no cambiar sin cambiar ambos. */");
@@ -749,6 +799,11 @@ fn mat_dims_inner(m: &IrModule, f: &IrFn, t: u32, seen: &mut Vec<u32>) -> R<(Str
                             Ok((format!("v{}.rows", src), "1".to_string()))
                         }
                     }
+                    // M30: dims CONSTANTES del payload (el checker solo
+                    // acepta literales — el buffer es de tamaño exacto).
+                    Ins::LeerCsv { rows, cols, .. } => {
+                        Ok((format!("{}", rows), format!("{}", cols)))
+                    }
                     Ins::Call { func, args, generics, .. } => {
                         let callee = m
                             .find(func)
@@ -1198,6 +1253,10 @@ fn emit_ins(m: &IrModule, f: &IrFn, ins: &Ins) -> R<String> {
                 Ok(format!("{} = aba_matsum({});", t(*dst), mat_c(f, *src)))
             }
         }
+        Ins::LeerCsv { dst, path, rows, cols, digits, scale } => Ok(format!(
+            "if (aba_leer_csv(\"{}\", {}, {}, {}, {}, b{})) aba_abort(\"E0802: datos externos incompatibles\");",
+            c_escape(path), rows, cols, digits, scale, dst
+        )),
         Ins::SumAxis { dst, src, axis } => {
             if f.kind_of(*src) == Kind::MatF64 {
                 Ok(format!("aba_matsumaxis_f(b{}, {}, {});", dst, mat_c(f, *src), axis))

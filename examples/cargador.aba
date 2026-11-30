@@ -1,0 +1,13 @@
+-- M30 — I/O de datos estructurada: el CSV externo entra EXACTO.
+-- Las celdas se leen a mantisa/escala (nunca en flotante); el intervalo
+-- del resultado es el presupuesto COMPLETO del elemento: los datos
+-- externos no son confiables (contratos estrechos exigen checked).
+module cargador;
+
+type Lectura = Decimal<8, 3>;
+
+export function total() -> Decimal<12, 3> is
+begin
+    let m : Matrix<4, 2, Lectura> = leer_csv<8, 3>("examples/datos.csv", 4, 2);
+    return sum(m);
+end total;
