@@ -3,7 +3,7 @@
 El respaldo del proyecto es **auditable**: cada artefacto tiene ID de Drive
 y procedimiento de recuperación probado. Política: cada cierre de hito sube
 (a) tarball ⭐ con `.git` incluido y (b) los docs que cambian como archivos
-individuales ⭐. La historia completa es **22/22 tarballs** en Drive.
+individuales ⭐. La historia completa es **23/23 tarballs** en Drive.
 
 ## 1. Tarballs (histórico completo, todos ⭐)
 
@@ -31,14 +31,20 @@ individuales ⭐. La historia completa es **22/22 tarballs** en Drive.
 | abaco-v0.5.5-m38.tar.gz | `105DjQbwtqPg8aN8qwGvxdCKnsUyFny4S` | M38 (std.fit + ajuste exacto) |
 | abaco-v0.5.6-m39.tar.gz | `1JwpxzVUxljnGC6Anqacvl2SqASD7ORDg` | M39 (std.ode + RK4 exacto) |
 | abaco-v0.5.7-m40.tar.gz | `1J70S7jNIYVsBoHIWg5KHpBlLWRjA6q-5` | M40 (frontera Exact↔Approx) |
+| abaco-v0.5.8-m41.tar.gz | `1sN489Tcbx9fenE0pGzfzhkJJka7AqtVX` | M41 (mensajes-sugerencia §5) |
 
-**Estado actual (M40):** commit `0c9d845`, tag `v0.5.7-m40`, suite 521/521
+**Estado actual (M41):** commit `52f1bb7`, tag `v0.5.8-m41`, suite 546/546
 `--workspace`, 0 warnings, humo 23/23.
 
 ## 2. Docs individuales ⭐ (además del tarball)
 
 | Documento | ID de Drive |
 |---|---|
+| README-v0.5.8-m41.md | `1LWjtLsx8UD6w5uJjR7e-hYBzKjmD9IBa` |
+| ARQUITECTURA-v0.5.8-m41.md | `1WpiasdOvSeZxRqcm7e67h17jCjsHO9ph` |
+| GOLDEN-CORPUS-v1-m41.md | `1SzZIz1gGUWSyTnHXZa3W9y8YaLulqwMw` |
+| EVALUACION-MADUREZ-v0.4-m41.md | `1NTnwdR8fdcEnXWN8u5yIPbVsOcUvBZe4` |
+| MANIFIESTO-BACKUP-v0.5.8-m41.md | `1bKXc7tZmM5v05y2g4XakqksTJNnTvWH1` |
 | README-v0.5.7-m40.md | `1ASHKRZiRR7XlWffohDcg2xgA4MZPWuje` |
 | ARQUITECTURA-v0.5.7-m40.md | `1f4UhnoCtUFlbzF5elslkYe49oQex-SSt` |
 | GOLDEN-CORPUS-v1-m40.md | `1d1mnSkB50oUFFk9iHt95CIsWDTYOaKMi` |
@@ -69,10 +75,10 @@ individuales ⭐. La historia completa es **22/22 tarballs** en Drive.
 
 | Doc | ID | Estado |
 |---|---|---|
-| RFC-0002 (reglas de tipado) | `1wWsyoblfX2E5YBAuUyqlkGH0JNLRU3WEM1lZvmXvmcg` | v0.3.37 · M40 |
-| RFC-0003 (sintaxis y gramática) | `1clE27PpyHW8tQsBQYNdvkFCJ0kVD6O4wVZ33S7jbQ-s` | v0.4.32 · M40 |
+| RFC-0002 (reglas de tipado) | `1wWsyoblfX2E5YBAuUyqlkGH0JNLRU3WEM1lZvmXvmcg` | v0.3.38 · M41 |
+| RFC-0003 (sintaxis y gramática) | `1clE27PpyHW8tQsBQYNdvkFCJ0kVD6O4wVZ33S7jbQ-s` | v0.4.33 · M41 |
 
-## 4. Procedimiento de recuperación (PROBADO en M33, M35, M36, M37, M38, M39 y M40)
+## 4. Procedimiento de recuperación (PROBADO en M33, M35, M36, M37, M38, M39, M40 y M41)
 
 El sandbox puede perder `.git`, `~/.cargo` y `target/` — la recuperación es
 determinista:
@@ -83,12 +89,12 @@ curl -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable --profil
 source ~/.cargo/env
 
 # 2. historial completo desde el ÚLTIMO tarball (incluye .git)
-tar xzf abaco-v0.5.7-m40.tar.gz -C /home/user .git
-git log --oneline -1   # 0c9d845 M40
+tar xzf abaco-v0.5.8-m41.tar.gz -C /home/user .git
+git log --oneline -1   # 52f1bb7 M41
 
 # 3. rebuild y verificación
 cd checker && cargo build --release --workspace
-cargo test --release --workspace   # 521/521
+cargo test --release --workspace   # 546/546
 ```
 
 Probado: el árbol restaurado coincide **byte a byte** con el commit
@@ -97,7 +103,15 @@ persisten en el workspace local — la historia tiene redundancia doble
 (local + Drive) y los docs viven en TRES capas: workspace, tarball y
 archivo individual ⭐.
 
-**Actualizado hasta M40 (v0.5.7):** docs individuales m40 en Drive ⭐ —
+**Actualizado hasta M41 (v0.5.8):** docs individuales m41 en Drive ⭐ —
+README-v0.5.8-m41.md `1LWjtLsx8UD6w5uJjR7e-hYBzKjmD9IBa` ·
+ARQUITECTURA-v0.5.8-m41.md `1WpiasdOvSeZxRqcm7e67h17jCjsHO9ph` ·
+GOLDEN-CORPUS-v1-m41.md `1SzZIz1gGUWSyTnHXZa3W9y8YaLulqwMw` ·
+EVALUACION-MADUREZ-v0.4-m41.md `1NTnwdR8fdcEnXWN8u5yIPbVsOcUvBZe4` ·
+MANIFIESTO-BACKUP-v0.5.8-m41.md `1bKXc7tZmM5v05y2g4XakqksTJNnTvWH1`
+(este archivo).
+
+**Hasta M40 (v0.5.7):** docs individuales m40 en Drive ⭐ —
 README-v0.5.7-m40.md `1ASHKRZiRR7XlWffohDcg2xgA4MZPWuje` ·
 ARQUITECTURA-v0.5.7-m40.md `1f4UhnoCtUFlbzF5elslkYe49oQex-SSt` ·
 GOLDEN-CORPUS-v1-m40.md `1d1mnSkB50oUFFk9iHt95CIsWDTYOaKMi` ·
