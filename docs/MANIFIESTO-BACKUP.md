@@ -37,6 +37,11 @@ individuales ⭐. La historia completa es **20/20 tarballs** en Drive.
 
 | Documento | ID de Drive |
 |---|---|
+| README-v0.5.5-m38.md | `1p5hvLhnJYyjagwPU-WIsf4ecjScp92g1` |
+| ARQUITECTURA-v0.5.5-m38.md | `1elNWt8H9I5Y3wc5B_N4LOCq8J_icNGEi` |
+| GOLDEN-CORPUS-v1-m38.md | `18BgJT2gSUfZY-4NGYFv8Uq6HbIqcSC0I` |
+| EVALUACION-MADUREZ-v0.4-m38.md | `1UzQhJu3qQHgry1X_C2a1cFh76dRo0kEH` |
+| MANIFIESTO-BACKUP-v0.5.5-m38.md | `1fssQ3XtK-_PNfkyHfM6gKQf1D2kVSjaZ` |
 | README-v0.5.3-m36.md | `1t6iuJpDSILK7F-dqIkX3DCEKUhFuyl0U` |
 | ARQUITECTURA-v0.5.3-m36.md | `1mbaGzO91acQF0NfUaY4yYcfggKSAEzyA` |
 | GOLDEN-CORPUS-v1-m36.md | `1djKAeVTYdmZoUW7HF-JXofx2hwxN1LrQ` |
