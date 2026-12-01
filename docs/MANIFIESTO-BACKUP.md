@@ -3,7 +3,7 @@
 El respaldo del proyecto es **auditable**: cada artefacto tiene ID de Drive
 y procedimiento de recuperación probado. Política: cada cierre de hito sube
 (a) tarball ⭐ con `.git` incluido y (b) los docs que cambian como archivos
-individuales ⭐. La historia completa es **20/20 tarballs** en Drive.
+individuales ⭐. La historia completa es **21/21 tarballs** en Drive.
 
 ## 1. Tarballs (histórico completo, todos ⭐)
 
@@ -29,14 +29,20 @@ individuales ⭐. La historia completa es **20/20 tarballs** en Drive.
 | abaco-v0.5.3-m36.tar.gz | `1-1HuuwxsmCvRHVCFPuy4SVbQqBMgnZ2z` | M36 (std.physics + GUM) |
 | abaco-v0.5.4-m37.tar.gz | `19R6gA6bTKPgr4Yr3oDaJ5ukKGcqdOfuJ` | M37 (std.errprop + GUM por modelo) |
 | abaco-v0.5.5-m38.tar.gz | `105DjQbwtqPg8aN8qwGvxdCKnsUyFny4S` | M38 (std.fit + ajuste exacto) |
+| abaco-v0.5.6-m39.tar.gz | `1JwpxzVUxljnGC6Anqacvl2SqASD7ORDg` | M39 (std.ode + RK4 exacto) |
 
-**Estado actual (M38):** commit `0fa954d`, tag `v0.5.5-m38`, suite 496/496
-`--workspace`, 0 warnings, humo 21/21.
+**Estado actual (M39):** commit `2aa5ee7`, tag `v0.5.6-m39`, suite 508/508
+`--workspace`, 0 warnings, humo 22/22.
 
 ## 2. Docs individuales ⭐ (además del tarball)
 
 | Documento | ID de Drive |
 |---|---|
+| README-v0.5.6-m39.md | `1k1IOCjJJ1ShULAAQaGH3tfe4R7MtdKqq` |
+| ARQUITECTURA-v0.5.6-m39.md | `1lhZprHDVIgu6_tdccg14zVFK6sE6iOP9` |
+| GOLDEN-CORPUS-v1-m39.md | `1e1NRlUb3weNQNnGhDupdNHfMlrp7fekp` |
+| EVALUACION-MADUREZ-v0.4-m39.md | `1FnE1GV8up3O9WAndEEtr6y4VSQEU_-oQ` |
+| MANIFIESTO-BACKUP-v0.5.6-m39.md | `1qB3yPQbqWenM8fdzzDb9FUD4hsXof4ro` |
 | README-v0.5.5-m38.md | `1p5hvLhnJYyjagwPU-WIsf4ecjScp92g1` |
 | ARQUITECTURA-v0.5.5-m38.md | `1elNWt8H9I5Y3wc5B_N4LOCq8J_icNGEi` |
 | GOLDEN-CORPUS-v1-m38.md | `18BgJT2gSUfZY-4NGYFv8Uq6HbIqcSC0I` |
@@ -57,10 +63,10 @@ individuales ⭐. La historia completa es **20/20 tarballs** en Drive.
 
 | Doc | ID | Estado |
 |---|---|---|
-| RFC-0002 (reglas de tipado) | `1wWsyoblfX2E5YBAuUyqlkGH0JNLRU3WEM1lZvmXvmcg` | v0.3.35 · M38 |
-| RFC-0003 (sintaxis y gramática) | `1clE27PpyHW8tQsBQYNdvkFCJ0kVD6O4wVZ33S7jbQ-s` | v0.4.30 · M38 |
+| RFC-0002 (reglas de tipado) | `1wWsyoblfX2E5YBAuUyqlkGH0JNLRU3WEM1lZvmXvmcg` | v0.3.36 · M39 |
+| RFC-0003 (sintaxis y gramática) | `1clE27PpyHW8tQsBQYNdvkFCJ0kVD6O4wVZ33S7jbQ-s` | v0.4.31 · M39 |
 
-## 4. Procedimiento de recuperación (PROBADO en M33, M35, M36, M37 y M38)
+## 4. Procedimiento de recuperación (PROBADO en M33, M35, M36, M37, M38 y M39)
 
 El sandbox puede perder `.git`, `~/.cargo` y `target/` — la recuperación es
 determinista:
@@ -71,12 +77,12 @@ curl -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable --profil
 source ~/.cargo/env
 
 # 2. historial completo desde el ÚLTIMO tarball (incluye .git)
-tar xzf abaco-v0.5.5-m38.tar.gz -C /home/user .git
-git log --oneline -1   # 0fa954d M38
+tar xzf abaco-v0.5.6-m39.tar.gz -C /home/user .git
+git log --oneline -1   # 2aa5ee7 M39
 
 # 3. rebuild y verificación
 cd checker && cargo build --release --workspace
-cargo test --release --workspace   # 496/496
+cargo test --release --workspace   # 508/508
 ```
 
 Probado: el árbol restaurado coincide **byte a byte** con el commit
@@ -85,7 +91,15 @@ persisten en el workspace local — la historia tiene redundancia doble
 (local + Drive) y los docs viven en TRES capas: workspace, tarball y
 archivo individual ⭐.
 
-**Actualizado hasta M38 (v0.5.5):** docs individuales m38 en Drive ⭐ —
+**Actualizado hasta M39 (v0.5.6):** docs individuales m39 en Drive ⭐ —
+README-v0.5.6-m39.md `1k1IOCjJJ1ShULAAQaGH3tfe4R7MtdKqq` ·
+ARQUITECTURA-v0.5.6-m39.md `1lhZprHDVIgu6_tdccg14zVFK6sE6iOP9` ·
+GOLDEN-CORPUS-v1-m39.md `1e1NRlUb3weNQNnGhDupdNHfMlrp7fekp` ·
+EVALUACION-MADUREZ-v0.4-m39.md `1FnE1GV8up3O9WAndEEtr6y4VSQEU_-oQ` ·
+MANIFIESTO-BACKUP-v0.5.6-m39.md `1qB3yPQbqWenM8fdzzDb9FUD4hsXof4ro`
+(este archivo).
+
+**Hasta M38 (v0.5.5):** docs individuales m38 en Drive ⭐ —
 README-v0.5.5-m38.md `1p5hvLhnJYyjagwPU-WIsf4ecjScp92g1` ·
 ARQUITECTURA-v0.5.5-m38.md `1elNWt8H9I5Y3wc5B_N4LOCq8J_icNGEi` ·
 GOLDEN-CORPUS-v1-m38.md `18BgJT2gSUfZY-4NGYFv8Uq6HbIqcSC0I` ·
