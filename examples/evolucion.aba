@@ -1,0 +1,125 @@
+-- ============================================================
+-- evolucion.aba — M39: la DINÁMICA del físico con RK4 de paso EXACTO
+-- Cuatro modelos canónicos de std.ode (la novena ROM), evaluados con
+-- oráculos EXACTOS en universo Exact:
+--   decaimiento  y' = −k·y:  RK4 integra el polinomio de Taylor grado 4
+--                            sin error → y₁ = y₀·P(z) con P(0.024) =
+--                            0.976285709824 EXACTO (12 decimales)
+--   enfriamiento y' = −k(y−T): el corrimiento preserva la identidad
+--   proyectil    y' = v, v' = −g: CINEMÁTICA EXACTA (RK4 integra
+--                            polinomios de grado ≤ 4 sin error)
+--   resorte      y' = v, v' = −ω²y: RK4 NO es exacto (cos es
+--                            transcendente) — el error de truncación
+--                            del método se DOCUMENTA contra la
+--                            referencia (Δ ≈ 8.9e-8 para ωh = 0.2)
+-- Las magnitudes entran desnudas al stdlib (dimensionless por
+-- filosofía); las unidades se ADOSAN en el reporte con el literal
+-- portador — la composición dimensional es local y verificada.
+-- Ábaco v0.5 · universo Exact · toda pérdida es explícita
+-- ============================================================
+
+module evolucion;
+
+import std.ode.*;
+
+-- 1. Unidades del cliente (composición dimensional local)
+unit mbq;
+unit hora;
+unit celsius;
+unit metro;
+unit segundo;
+unit mps = metro / segundo;
+
+-- 2. Los tipos del reporte (los estados adosados; el where es el
+--    espejo del dominio de std.ode)
+type Actividad = Decimal<20, 12>[mbq]     where 0.000000000000 .. 9999999.999999999999;
+type Temp      = Decimal<20, 12>[celsius] where -9999999.999999999999 .. 9999999.999999999999;
+type Altura    = Decimal<20, 12>[metro]   where -9999999.999999999999 .. 9999999.999999999999;
+type Velocidad = Decimal<20, 12>[mps]     where -9999999.999999999999 .. 9999999.999999999999;
+
+-- 3. La propiedad del dominio (M34): la actividad decae pero nunca
+--    se vuelve negativa (el modelo físico lo garantiza y el where lo
+--    declara)
+type ActPos = Decimal<20, 12>[mbq] where 0.000000000000 .. 9999999.999999999999;
+property actividad_no_negativa (a : ActPos) : a >= 0.000000000000;
+
+-- 4. DECAIMIENTO: A₀ = 100.000000000000 MBq, λ = 0.02/h, paso 1.20 h
+--    (z = λ·h = 0.024 → P(z) = 0.976285709824 EXACTO).
+--    Oráculos: 1 paso = 97.628570982400 · 4 pasos = 90.846401631470.
+export function actividad_1h () -> Result<Actividad>
+is
+begin
+    let a = paso_decaimiento(100.000000000000, 0.02, 1.20)?;
+    return checked((a * 1.0000[mbq])'round(12, half_even));
+end actividad_1h;
+
+export function actividad_4h () -> Result<Actividad>
+is
+begin
+    let a = evoluciona<4>(100.000000000000, 0.02, 1.20)?;
+    return checked((a * 1.0000[mbq])'round(12, half_even));
+end actividad_4h;
+
+-- 5. ENFRIAMIENTO DE NEWTON: café a 90 °C en ambiente 20 °C,
+--    k = 0.02/min, paso 1.20 min. Oráculo: 88.339999687680 °C
+--    (= 20 + 70·P(0.024) por el corrimiento).
+export function cafe_1paso () -> Result<Temp>
+is
+begin
+    let t = paso_enfriamiento(90.000000000000, 20.00, 0.02, 1.20)?;
+    return checked((t * 1.0000[celsius])'round(12, half_even));
+end cafe_1paso;
+
+-- 6. PROYECTIL: y₀ = 100 m, v₀ = 0, g = 9.80 m/s², paso 0.50 s.
+--    CINEMÁTICA EXACTA: y(0.5) = 98.775, v(0.5) = −4.9; tras dos
+--    pasos y(1.0) = 95.100, v(1.0) = −9.8 — RK4 integra la constante
+--    y sus polinomios SIN error.
+export function altura_1paso () -> Result<Altura>
+is
+begin
+    let y1 = paso_proyectil_y(100.000000000000, 0.000000000000, 9.80, 0.50)?;
+    return checked((y1 * 1.0000[metro])'round(12, half_even));
+end altura_1paso;
+
+export function velocidad_1paso () -> Result<Velocidad>
+is
+begin
+    let v1 = paso_proyectil_v(0.000000000000, 9.80, 0.50)?;
+    return checked((v1 * 1.0000[mps])'round(12, half_even));
+end velocidad_1paso;
+
+export function altura_2pasos () -> Result<Altura>
+is
+begin
+    let y1 = paso_proyectil_y(100.000000000000, 0.000000000000, 9.80, 0.50)?;
+    let v1 = paso_proyectil_v(0.000000000000, 9.80, 0.50)?;
+    let y2 = paso_proyectil_y(y1, v1, 9.80, 0.50)?;
+    return checked((y2 * 1.0000[metro])'round(12, half_even));
+end altura_2pasos;
+
+export function velocidad_2pasos () -> Result<Velocidad>
+is
+begin
+    let v1 = paso_proyectil_v(0.000000000000, 9.80, 0.50)?;
+    let v2 = paso_proyectil_v(v1, 9.80, 0.50)?;
+    return checked((v2 * 1.0000[mps])'round(12, half_even));
+end velocidad_2pasos;
+
+-- 7. EL RESORTE: ω = 2.00 rad/s, y₀ = 1 m, v₀ = 0, paso 0.10 s.
+--    Oráculos del método: y₁ = 0.980066666667, v₁ = −0.397333333333.
+--    La referencia cos(0.2) = 0.980066577841… documenta el error de
+--    truncación del RK4 (≈ 8.9e-8): el método es honesto sobre lo
+--    que NO es exacto.
+export function resorte_y () -> Result<Altura>
+is
+begin
+    let y1 = paso_armonico_y(1.000000000000, 0.000000000000, 2.00, 0.10)?;
+    return checked((y1 * 1.0000[metro])'round(12, half_even));
+end resorte_y;
+
+export function resorte_v () -> Result<Velocidad>
+is
+begin
+    let v1 = paso_armonico_v(1.000000000000, 0.000000000000, 2.00, 0.10)?;
+    return checked((v1 * 1.0000[mps])'round(12, half_even));
+end resorte_v;

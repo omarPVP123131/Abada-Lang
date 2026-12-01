@@ -1,7 +1,7 @@
 # RFC-0003: Especificación de Sintaxis y Gramática — Ábaco (`.aba`) v0.4
 
 **Autor:** Omar Palomares Velasco (`@omarPVP123131`)
-**Estado:** Borrador v0.4.30 para revisión de ingeniería (M0–M38 implementados y verdes)
+**Estado:** Borrador v0.4.31 para revisión de ingeniería (M0–M39 implementados y verdes)
 **Depende de:** RFC-0001, RFC-0002
 **Cierra:** D5 y todas las decisiones de sintaxis (Rondas 1, 2 y 3)
 **Fecha:** 2026-11-27
@@ -398,6 +398,7 @@ Obsérvese lo que la v0.3 eliminó respecto a la v0.2: la anotación de `trabajo
 | 0.4.28 | 2026-11-30 | M36 — SIN cambios de gramática: std.physics es la sexta ROM (include_str! + registro en app::stdlib); literales de escala profunda (e hasta 28 decimales) ya cubiertos por la EBNF de literales; el corpus fisica.aba usa la comparación `=` de igualdad exacta para la verificación cruzada ROM↔local |
 | 0.4.29 | 2026-11-30 | M37 — SIN cambios de gramática: std.errprop es la séptima ROM; el workbench densidad.aba compone unidades locales (unit gpcm3 = g / cm3) con sufijos en literales (200.0000[g]'div(50.0000[cm3], …)) — la EBNF existente basta para el laboratorio completo |
 | 0.4.30 | 2026-12-01 | M38 — SIN cambios de gramática: std.fit es la octava ROM; el workbench calibracion.aba adosa unidades a la recta ajustada con literales portadores (m * 1.0000[ohmpc] * t + b * 1.0000[omega]) y el checker verifica la composición ([ohmpc]·[celsius] = [omega]); `?` encadena Result del ajuste (patrón de eigen/mecanica) — la EBNF existente basta para el metrologista completo |
+| 0.4.31 | 2026-12-01 | M39 — SIN cambios de gramática: std.ode es la novena ROM y TODO su cuerpo usa la EBNF existente: el lazo `for i in 1..C` con genérico acotado (ForBound::Param, patrón de statslib M8), `var`/`:=` (M0-M1), `?` en asignación (nuevo uso del Propagate existente), menos unario y atributos 'div/'round — la dinámica del físico cabe completa en el lenguaje v0.3 |
 | 0.4.3 | 2026-11-27 | M11 — builtins contextuales `rows(e)`/`cols(e)` (Dim→valor): retornan `Decimal` exacto con intervalo `[1,hi]` demostrado por la cota de la dimensión; la EBNF no cambia (son llamadas `ident(args)` reconocidas por el checker) |
 | 0.4.2 | 2026-11-27 | M10 — unidad comodín en tipos flotantes: `Approx64[*]` y `Approx64[*^2]` (solo en el bracket de `Approx`; el pseudo-unit `*` NO es declarable con `unit`); parámetros transparentes a unidades con ligadura por llamada (RFC-0002 v0.3.7) |
 | 0.4.1 | 2026-11-27 | M7 — encabezado de módulo punteado: `program = "module" ident { "." ident } ";"` para el namespace de la stdlib embebida (`std.money`, `std.si`); los módulos de usuario siguen siendo un identificador simple |

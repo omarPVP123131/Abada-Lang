@@ -240,3 +240,15 @@ roadmap M15+.
   Pendiente v0.5+ (física): errprop SIMBÓLICO puro (∂f/∂x del IR), std.ode
   (RK4 con paso exacto), std.fit no lineal (Newton exacto), unidades cruzando
   módulos.
+
+- **M39 ✓ — std.ode (la dinámica, RK4 de paso exacto)** (entregada): la
+  novena ROM con Runge-Kutta clásico sobre Decimal y CUATRO redondeos
+  declarados por paso ('div(2, 12), 'round(12) de Σk, 'div(6, 12), checked de
+  dominio); decaimiento con P(z) EXACTO (RK4 = polinomio grado 4 sin error),
+  proyectil con CINEMÁTICA EXACTA, armónico con el error del método
+  DOCUMENTADO (Δ ≈ 8.9e-8 vs cos); los negativos DEMUESTRAN el teorema del
+  crecimiento (E0501) y el presupuesto D_a + D_b (E0102 con D=26 → Estado
+  D=20); el lazo `for` con genérico acotado hace evoluciona<C> demostrable.
+  Pendiente v0.5+ (física): errprop SIMBÓLICO puro (∂f/∂x del IR — funciones
+  como valores), sistemas rígidos (pasos adaptativos), std.fit no lineal
+  (Newton exacto), unidades cruzando módulos del stdlib.

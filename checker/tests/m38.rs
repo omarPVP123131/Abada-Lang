@@ -152,17 +152,15 @@ fn m38_rom_generalidad_corpus_escalado() {
     assert_eq!(exec(path.to_str().expect("ruta"), "p2", ""), "Ok(0.2000)");
 }
 
-// ─── F. Las 8 ROM ────────────────────────────────────────────────────────────
+// ─── F. La familia ROM (la cardinalidad la fija la batería vigente) ──────────
 
 #[test]
-fn m38_las_ocho_rom() {
+fn m38_fit_en_la_familia_rom() {
+    // Patrón histórico m4/m5: la familia CRECE (m39 añade std.ode) — aquí
+    // solo pertenencia y autoconsistencia; la cardinalidad exacta la fija
+    // la batería del hito vigente (m39_las_nueve_rom).
     let names = abaco_checker::app::stdlib::names();
-    assert_eq!(
-        names.len(),
-        8,
-        "money·si·stat·linalg·random·physics·errprop·fit: {:?}",
-        names
-    );
+    assert!(names.contains(&"std.fit"), "names: {:?}", names);
     for n in names {
         let src = abaco_checker::app::stdlib::lookup(n).expect(n);
         assert!(src.contains(&format!("module {};", n)), "{} autoconsistente", n);

@@ -1,0 +1,171 @@
+-- ============================================================
+-- stdlib/ode.aba — std.ode: integración RK4 con paso EXACTO
+-- (M39, la cuarta pieza de la lección mathlib para el físico)
+-- Ábaco v0.5 · embebida en el binario (include_str!, ROM).
+--
+-- Runge-Kutta clásico de 4 etapas sobre Decimal, etapa a etapa
+-- EXACTO para el corpus. La política RK4 de Ábaco declara CUATRO
+-- redondeos por paso, todos en la escala de trabajo 12: el medio paso
+-- de cada etapa ('div(2, 12) — R3), la compresión de la combinación
+-- Σk a la escala de trabajo ('round(12) — sin ella, el producto h·Σ
+-- con Σ a escala 18 rompe el presupuesto de dígitos: el D de un
+-- producto es D_a + D_b, conservador i128 sin razonar intervalos) y
+-- el cociente ('div(6, 12)) — para el corpus todos EXACTOS — y el
+-- dominio del estado (checked final: si el estado sale del dominio
+-- declarado es Err(E0501), nunca un número inventado).
+--
+-- Modelos canónicos (la derivada vive EN la ROM como forma cerrada
+-- con parámetros — el lenguaje v0.5 no tiene funciones como valores):
+--   decaimiento   y' = −k·y        → y₁ = y₀·P(z), P = 1 − z + z²/2 −
+--                                    z³/6 + z⁴/24 EXACTO (RK4 integra
+--                                    el polinomio de Taylor grado 4 sin
+--                                    error para el modelo lineal)
+--   enfriamiento  y' = −k·(y − T)  → T + (y₀−T)·P(z) por el corrimiento
+--   proyectil     y' = v, v' = −g  → CINEMÁTICA EXACTA: y+hv−gh²/2,
+--                                    v−gh (RK4 integra polinomios de
+--                                    grado ≤ 4 sin error)
+--   armónico      y' = v, v' = −ω²y → y₁ ≈ cos(ωh): RK4 NO es exacto
+--                                    aquí — el error de truncación es
+--                                    del método y se DOCUMENTA
+--                                    (ωh = 0.2: y₁ − cos(0.2) ≈ 8.9e-8)
+--
+-- El teorema del crecimiento (demostrado por el checker): los
+-- intervalos conservadores de la cascada crecen ~3× el rango por
+-- construcción — un paso SIN checked final es E0501 en compilación.
+-- checked convierte ese riesgo de dominio en el canal Err y es lo que
+-- HACE POSIBLE el lazo: evoluciona<C> itera con for (while es E9990:
+-- su conteo no es demostrable) y cada paso declara su política.
+--
+-- Oráculo del corpus (examples/evolucion.aba): decaimiento con
+-- z = k·h = 0.024 → P(0.024) = 0.976285709824 EXACTO (12 decimales);
+-- proyectil 100 m con g = 9.80 y h = 0.50: y(0.5) = 98.775 EXACTO.
+--
+-- Filosofía del stdlib: TODO es dimensionless — el llamador compone
+-- las unidades con el literal portador y los TIPOS documentan la
+-- escala. Todo redondeo explícito.
+-- ============================================================
+
+module std.ode;
+
+-- El estado: escala 12 de trabajo, dominio ±10⁷ (el checked de cada
+-- paso vigila que la evolución permanezca declarada). El D=20 NO es
+-- casual: el presupuesto de dígitos de un producto es D_a + D_b
+-- (conservador i128, sin razonar intervalos) — con D=20 la cascada
+-- RK4 completa cabe en 38 (D máx = 35 en h·Σ); con D=26 es E0102.
+type Estado = Decimal<20, 12> where -9999999.999999999999 .. 9999999.999999999999;
+-- Tasa y paso acotados: z = k·h ≤ 4 con margen para la cascada.
+type Tasa   = Decimal<4, 2>   where 0.00 .. 2.00;
+type Paso   = Decimal<4, 2>   where 0.00 .. 2.00;
+type Grav   = Decimal<4, 2>   where 0.00 .. 20.00;
+type Ambiente = Decimal<8, 2> where -99.00 .. 999.00;
+
+-- ── Decaimiento: y' = −k·y (actividad, carga de un capacitor, ...) ──
+-- La cascada en escalas: k1@14 → k2@14 → k3@14 → k4@18 → Σ@18 →
+-- h·Σ@20 → 'div(6,12) → yn@12 (uniforme en la escala de trabajo).
+-- Oráculo: y₀=100, z=0.024 → 97.628570982400.
+export function paso_decaimiento (y : Estado, k : Tasa, h : Paso) -> Result<Estado>
+is
+begin
+    let k1 = -(k * y);
+    let k2 = -(k * (y + (k1 * h)'div(2, 12, half_even)));
+    let k3 = -(k * (y + (k2 * h)'div(2, 12, half_even)));
+    let k4 = -(k * (y + k3 * h));
+    let sr = (k1 + 2 * k2 + 2 * k3 + k4)'round(12, half_even);
+    let yn = y + (h * sr)'div(6, 12, half_even);
+    return checked(yn);
+end paso_decaimiento;
+
+-- ── Enfriamiento de Newton: y' = −k·(y − T_amb) ─────────────────────
+-- El corrimiento preserva la identidad: y₁ = T + (y₀−T)·P(z).
+-- Oráculo: y₀=90, T=20, z=0.024 → 88.339999687680.
+export function paso_enfriamiento (y : Estado, t_amb : Ambiente, k : Tasa, h : Paso) -> Result<Estado>
+is
+begin
+    let k1 = -(k * (y - t_amb));
+    let k2 = -(k * ((y + (k1 * h)'div(2, 12, half_even)) - t_amb));
+    let k3 = -(k * ((y + (k2 * h)'div(2, 12, half_even)) - t_amb));
+    let k4 = -(k * ((y + k3 * h) - t_amb));
+    let sr = (k1 + 2 * k2 + 2 * k3 + k4)'round(12, half_even);
+    let yn = y + (h * sr)'div(6, 12, half_even);
+    return checked(yn);
+end paso_enfriamiento;
+
+-- ── Proyectil: y' = v, v' = −g (caída libre y balística) ────────────
+-- g es constante en las 4 etapas → la cinemática sale EXACTA:
+-- y₁ = y + h·v − g·h²/2 · v₁ = v − g·h. Sin funciones como valores,
+-- cada componente repite SU cascada (la de y usa las velocidades de
+-- etapa; la de v solo necesita −g).
+-- Oráculo: y₀=100, v₀=0, g=9.80, h=0.50 → y₁=98.775, v₁=−4.9 EXACTOS.
+export function paso_proyectil_y (y : Estado, v : Estado, g : Grav, h : Paso) -> Result<Estado>
+is
+begin
+    let gv  = -(g);
+    let k1y = v;
+    let k2y = v + (gv * h)'div(2, 12, half_even);
+    let k3y = v + (gv * h)'div(2, 12, half_even);
+    let k4y = v + gv * h;
+    let yn  = y + (h * (k1y + 2 * k2y + 2 * k3y + k4y))'div(6, 12, half_even);
+    return checked(yn);
+end paso_proyectil_y;
+
+export function paso_proyectil_v (v : Estado, g : Grav, h : Paso) -> Result<Estado>
+is
+begin
+    let gv  = -(g);
+    let vn  = v + (h * (gv + 2 * gv + 2 * gv + gv))'div(6, 12, half_even);
+    return checked(vn);
+end paso_proyectil_v;
+
+-- ── Oscilador armónico: y' = v, v' = −ω²·y (el resorte) ─────────────
+-- RK4 NO es exacto aquí (cos/sin son transcendentes): el error de
+-- truncación es DEL MÉTODO y queda documentado contra la referencia.
+-- Oráculo: ω=2.00, h=0.10, y₀=1, v₀=0 → y₁=0.980066666667,
+-- v₁=−0.397333333333 (referencia cos(0.2): Δ ≈ 8.9e-8).
+export function paso_armonico_y (y : Estado, v : Estado, w : Tasa, h : Paso) -> Result<Estado>
+is
+begin
+    let w2  = w * w;
+    let k1y = v;
+    let k1v = -(w2 * y);
+    let k2y = v + (k1v * h)'div(2, 12, half_even);
+    let k2v = -(w2 * (y + (k1y * h)'div(2, 12, half_even)));
+    let k3y = v + (k2v * h)'div(2, 12, half_even);
+    let k3v = -(w2 * (y + (k2y * h)'div(2, 12, half_even)));
+    let k4y = v + k3v * h;
+    let k4v = -(w2 * (y + k3y * h));
+    let sry = (k1y + 2 * k2y + 2 * k3y + k4y)'round(12, half_even);
+    let yn  = y + (h * sry)'div(6, 12, half_even);
+    return checked(yn);
+end paso_armonico_y;
+
+export function paso_armonico_v (y : Estado, v : Estado, w : Tasa, h : Paso) -> Result<Estado>
+is
+begin
+    let w2  = w * w;
+    let k1y = v;
+    let k1v = -(w2 * y);
+    let k2y = v + (k1v * h)'div(2, 12, half_even);
+    let k2v = -(w2 * (y + (k1y * h)'div(2, 12, half_even)));
+    let k3y = v + (k2v * h)'div(2, 12, half_even);
+    let k3v = -(w2 * (y + (k2y * h)'div(2, 12, half_even)));
+    let k4y = v + k3v * h;
+    let k4v = -(w2 * (y + k3y * h));
+    let srv = (k1v + 2 * k2v + 2 * k3v + k4v)'round(12, half_even);
+    let vn  = v + (h * srv)'div(6, 12, half_even);
+    return checked(vn);
+end paso_armonico_v;
+
+-- ── La evolución: C pasos de decaimiento con el lazo demostrable ────
+-- `for i in 1..C` con C genérico acotado (while es E9990: su conteo no
+-- es demostrable). Cada iteración declara su política: el ? propaga el
+-- Err de dominio y el checked final vigila el estado.
+-- Oráculo: C=3 → 93.053089600018 · C=4 → 90.846401631470.
+export function evoluciona<C : Dim in 1..32> (y0 : Estado, k : Tasa, h : Paso) -> Result<Estado>
+is
+begin
+    var y : Estado = y0;
+    for i in 1..C loop
+        y := paso_decaimiento(y, k, h)?;
+    end loop;
+    return checked(y);
+end evoluciona;

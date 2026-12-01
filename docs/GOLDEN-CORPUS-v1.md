@@ -1241,3 +1241,28 @@ Los llamados no heredan cuerpos: el intervalo del llamado es el rango del tipo
 declarado → el workbench mirror-ea los wheres del dominio.
 
 Suite: 496 tests verdes --workspace (m38 añade 13); 0 warnings; humo 21/21.
+
+## M39 — std.ode: RK4 con paso exacto (post-MVP, 2026-12-01)
+
+Novena ROM `std.ode` + workbench `examples/evolucion.aba` (cuatro modelos
+canónicos, magnitudes desnudas al stdlib y unidades adosadas en el reporte).
+Los Result se imprimen `Ok(·)`; la política por paso: 'div(2, 12), 'round(12)
+de Σk, 'div(6, 12) y checked de dominio:
+
+| Vector | Valor | Fuente |
+|---|---|---|
+| `actividad_1h()` | `Ok(97.628570982400)` | y₁ = 100·P(0.024), P = 1 − z + z²/2 − z³/6 + z⁴/24 EXACTO (RK4 integra el polinomio grado 4 sin error) |
+| `paso_decaimiento(97.628570982400, …)` | `Ok(95.313378720655)` | y₂ = round(y₁·P, 12) — identidad verificada contra python |
+| `evoluciona<3>(…)` | `Ok(93.053089600018)` | el lazo `for i in 1..C` con genérico acotado |
+| `actividad_4h()` | `Ok(90.846401631470)` | 4 pasos compuestos |
+| `cafe_1paso()` | `Ok(88.339999687680)` | enfriamiento: T + (y₀−T)·P(z) = 20 + 70·P |
+| `altura_1paso()` | `Ok(98.775000000000)` | proyectil: CINEMÁTICA EXACTA (y = y₀ + hv − gh²/2) |
+| `velocidad_1paso()` | `Ok(-4.900000000000)` | v = v₀ − gh |
+| `altura_2pasos()` | `Ok(95.100000000000)` | y(1.0) = 100 − 9.8·0.5 tras dos pasos compuestos |
+| `velocidad_2pasos()` | `Ok(-9.800000000000)` | v(1.0) = −gh |
+| `resorte_y()` | `Ok(0.980066666667)` | RK4 NO es exacto para cos: Δ vs cos(0.2) ≈ 8.9e-8 DOCUMENTADO |
+| `resorte_v()` | `Ok(-0.397333333333)` | referencia −2·sin(0.2) = −0.397338661590… |
+| cascada sin checked final | `E0501` | el teorema del crecimiento: los intervalos conservadores crecen ~3× el rango; checked lo convierte en canal Err |
+| cascada con Estado D=26 | `E0102` | el presupuesto de un producto es D_a + D_b (40 > 38); la ROM vive en D=20 y cabe (D máx = 35) |
+
+Suite: 508 tests verdes --workspace (m39 añade 12); 0 warnings; humo 22/22.
