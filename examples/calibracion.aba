@@ -1,0 +1,141 @@
+-- ============================================================
+-- calibracion.aba — M38: el ajuste por mínimos cuadrados EXACTO
+-- El workbench del metrologista: una sonda resistiva (familia
+-- PT100) se calibra en baño a 25/55/65/95 °C y el ajuste lineal
+-- R = m·T + b se hace TODO en universo Exact — nada flotante.
+--
+-- Los datos del corpus están DISEÑADOS para oráculos exactos:
+--   x = (25, 55, 65, 95)  → x̄ = 60, Σ(x−x̄)² = 2500 (√ = 50)
+--   y = (112, 123, 120, 141) con residuales (2, 1, −6, 3)
+--   → m = 0.4000, b = 100.0000, SSE = 50, s = √(50/2) = 5.0000
+--   → u_m = s/√2500 = 0.1000, u_b = s·√(0.25 + 3600/2500)
+--                        = 5·√1.69 = 6.5000 (√1.69 = 1.3 EXACTO)
+-- El ajuste RECUPERA la física: R₀ = 100 Ω a 0 °C y 0.4 Ω/°C.
+-- La ecuación calibrada se evalúa en unidades: R(25 °C) = 110 Ω.
+--
+-- Ábaco v0.5 · universo Exact · toda pérdida es explícita
+-- ============================================================
+
+module calibracion;
+
+import std.fit.*;
+
+-- 1. Unidades del cliente (composición dimensional local)
+unit celsius;
+unit omega;
+unit ohmpc = omega / celsius;
+
+-- 2. Tipos del instrumento (el where alimenta los intervalos)
+type Temp = Decimal<5, 1>[celsius] where -99.9 .. 999.9;
+type Robs = Decimal<7, 1>[omega]  where -999.9 .. 9999.9;
+
+-- 3. Los espejos del dominio de std.fit: los llamados NO heredan el
+--    cuerpo (el intervalo del llamado es el rango del tipo declarado)
+--    → las sumas se declaran con los MISMOS wheres de la ROM.
+type SxW  = Decimal<8, 1>  where -99999.9 .. 99999.9;
+type SyW  = Decimal<9, 1>  where -99999.9 .. 99999.9;
+type SxxW = Decimal<10, 2> where 0.00 .. 9999999.99;
+type SxyW = Decimal<11, 2> where -9999999.99 .. 9999999.99;
+type SyyW = Decimal<12, 2> where 0.00 .. 9999999.99;
+
+-- 4. La propiedad del ajuste (M34): el intercepto es la resistencia
+--    a 0 °C → positiva en el dominio del sensor.
+type Inter = Decimal<24, 4>;
+property R0_positiva (b : Inter) : b > 0.0000;
+
+-- 5. Las sumas suficientes del corpus (literales: singleton exacto)
+--    Sx = 240.0 · Sy = 496.0 · Sxx = 16900.00 · Sxy = 30760.00
+--    Syy = 61954.00
+export function Sx () -> SxW is
+begin
+    return 25.0 + 55.0 + 65.0 + 95.0;
+end Sx;
+
+export function Sy () -> SyW is
+begin
+    return 112.0 + 123.0 + 120.0 + 141.0;
+end Sy;
+
+export function Sxx () -> SxxW is
+begin
+    return 25.0 * 25.0 + 55.0 * 55.0 + 65.0 * 65.0 + 95.0 * 95.0;
+end Sxx;
+
+export function Sxy () -> SxyW is
+begin
+    return 25.0 * 112.0 + 55.0 * 123.0 + 65.0 * 120.0 + 95.0 * 141.0;
+end Sxy;
+
+export function Syy () -> SyyW is
+begin
+    return 112.0 * 112.0 + 123.0 * 123.0 + 120.0 * 120.0 + 141.0 * 141.0;
+end Syy;
+
+-- 6. EL AJUSTE: la receta ROM sobre las sumas (n = 4 puntos)
+--    Oráculos: m = 4000/10000 = 0.4000 · b = 1000000/10000 = 100.0000
+export function m_ajuste () -> Result<Decimal<21, 4>> is
+begin
+    return pendiente(4, Sxy(), Sx(), Sy(), Sxx());
+end m_ajuste;
+
+export function b_ajuste () -> Result<Decimal<24, 4>> is
+begin
+    return intercepto(4, Sxy(), Sx(), Sy(), Sxx());
+end b_ajuste;
+
+-- 7. La dispersión del residuo por la IDENTIDAD de las sumas
+--    (SSE = Syy_c − Sxy_c²/Sxx_c = 450 − 400 = 50 → s = √25 = 5.0000)
+export function s_ajuste () -> Result<Decimal<18, 4>> is
+begin
+    return s_resid6(4, Sx(), Sy(), Sxx(), Sxy(), Syy());
+end s_ajuste;
+
+-- 8. La dispersión en x: Σ(xᵢ−x̄)² con x̄ = 240.0/4 = 60.0 EXACTO
+--    ('div con divisor literal: demostrado ≠ 0 por forma, R3)
+--    → (−35)² + (−5)² + 5² + 35² = 2500.00 (√ = 50.0000)
+export function scat_c () -> Decimal<12, 2> is
+begin
+    let xb = 240.0 'div(4, 1, half_even);
+    return (25.0 - xb) * (25.0 - xb) + (55.0 - xb) * (55.0 - xb)
+         + (65.0 - xb) * (65.0 - xb) + (95.0 - xb) * (95.0 - xb);
+end scat_c;
+
+-- 9. Las incertidumbres del ajuste (errprop de la recta); la cadena
+--    ? propaga el Err del divisor degenerado, nunca lo inventa.
+--    Oráculos: u_m = 5/50 = 0.1000 · u_b = 5·1.3 = 6.5000
+export function u_m_ajuste () -> Result<Decimal<20, 4>> is
+begin
+    let s = s_ajuste()?;
+    return u_pendiente(s, scat_c());
+end u_m_ajuste;
+
+export function u_b_ajuste () -> Result<Decimal<26, 4>> is
+begin
+    let s = s_ajuste()?;
+    return u_intercepto(s, 4, Sx(), scat_c());
+end u_b_ajuste;
+
+-- 10. La ecuación de calibrada EN UNIDADES: R(T) = m·T + b. La ROM es
+--     dimensionless: el llamador ADOSA las unidades con el literal
+--     portador (m→[ohmpc], b→[omega]) — la composición dimensional es
+--     local y el checker la verifica ([ohmpc]·[celsius] = [omega]).
+--     Oráculo: R(25 °C) = 0.4·25 + 100 = 110.00000 Ω EXACTO.
+export function R_en (t : Temp) -> Result<Decimal<28, 5>[omega]> is
+begin
+    let m = m_ajuste()?;
+    let b = b_ajuste()?;
+    return checked((m * 1.0000[ohmpc] * t + b * 1.0000[omega])'round(5, half_even));
+end R_en;
+
+export function R_25 () -> Result<Decimal<28, 5>[omega]> is
+begin
+    return R_en(25.0[celsius]);
+end R_25;
+
+-- 11. El ajuste DEGENERADO: x = (10, 10, 10, 10) → n·Sxx − Sx² = 0
+--     → el denominador muere → Err(E0601), nunca un número inventado
+--     (el checked INMEDIATO convierte el veneno en el canal Err).
+export function caso_degenerado () -> Result<Decimal<21, 4>> is
+begin
+    return pendiente(4, 4960.00, 40.0, 496.0, 400.00);
+end caso_degenerado;

@@ -151,12 +151,15 @@ fn m37_e0601_divisor_parametrico_sin_checked() {
     assert!(out.contains("checked"), "la ayuda apunta a checked: {}", out);
 }
 
-// ─── E. Las 7 ROM ────────────────────────────────────────────────────────────
+// ─── E. La familia ROM (la cardinalidad la fija la batería vigente) ─────────
 
 #[test]
-fn m37_las_siete_rom() {
+fn m37_errprop_en_la_familia_rom() {
+    // Patrón histórico m4/m5: la familia CRECE (m38 añade std.fit) — aquí
+    // solo pertenencia y autoconsistencia; la cardinalidad exacta la fija
+    // la batería del hito vigente (m38_las_ocho_rom).
     let names = abaco_checker::app::stdlib::names();
-    assert_eq!(names.len(), 7, "money·si·stat·linalg·random·physics·errprop: {:?}", names);
+    assert!(names.contains(&"std.errprop"), "names: {:?}", names);
     for n in names {
         let src = abaco_checker::app::stdlib::lookup(n).expect(n);
         assert!(src.contains(&format!("module {};", n)), "{} autoconsistente", n);

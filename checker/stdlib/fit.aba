@@ -1,0 +1,149 @@
+-- ============================================================
+-- stdlib/fit.aba — std.fit: ajuste por mínimos cuadrados EXACTO
+-- (M38, la tercera pieza de la lección mathlib para el físico)
+-- Ábaco v0.5 · embebida en el binario (include_str!, ROM).
+--
+-- La recta de calibración y = m·x + b por mínimos cuadrados, sobre
+-- las SUMAS SUFICIENTES (n, Sx, Sy, Sxx, Sxy, Syy) que el llamador
+-- computa de sus datos con aritmética literal:
+--
+--   m = (n·Sxy − Sx·Sy)/(n·Sxx − Sx²)        → pendiente
+--   b = (Sy·Sxx − Sx·Sxy)/(n·Sxx − Sx²)      → intercepto
+--   SSE = Syy_c − Sxy_c²/Sxx_c   (identidad de las sumas: el camino
+--         SIN residuales encadenados — Syy_c = Syy − Sy²/n,
+--         Sxx_c = Sxx − Sx²/n, Sxy_c = Sxy − Sx·Sy/n)
+--   s = √(SSE/(n−2))                         → s_resid6
+--   u_m = s/√Σ(x−x̄)²   (Var(m) = σ²/Σd²)     → u_pendiente
+--   u_b = s·√(1/n + x̄²/Σd²)                  → u_intercepto
+--
+-- Honestidad del modelo (R3): el denominador n·Sxx − Sx² es
+-- n·Σ(xᵢ−x̄)² ≥ 0 y vale 0 SOLO cuando todas las x coinciden — el
+-- ajuste degenerado es Err(E0601), nunca un número inventado. El
+-- veneno E0601 exige checked INMEDIATO tras la división (M16): donde
+-- la raíz sigue a la división, el patrón es checked(div)? y luego
+-- abs/sqrt sobre el valor desenvuelto.
+--
+-- Oráculo del corpus (examples/calibracion.aba): sonda calibrada a
+-- 25/55/65/95 °C con R = (0.4 ± 0.1)·T + (100 ± 6.5) y s = 5 — todo
+-- EXACTO: √2500 = 50, √1.69 = 1.3, 1000000/10000 = 100.
+--
+-- Filosofía del stdlib (como std.si/std.physics/std.errprop): TODO es
+-- dimensionless — el llamador compone las unidades y los TIPOS
+-- documentan la escala de cada receta. Todo redondeo explícito.
+--
+-- Dominio del instrumento (los where ALIMENTAN los intervalos y
+-- demuestran lo demostrable por tipo: n ≠ 0, las sumas de cuadrados
+-- ≥ 0; las sumas firmadas acotadas a 5 cifras enteras por punto × 99
+-- puntos — el laboratorio real queda HOLGADO dentro del dominio).
+-- ============================================================
+
+module std.fit;
+
+-- El nº de puntos: df = n − 2 ≥ 0 exige n ≥ 2, y el 1/n de
+-- u_intercepto exige n ≠ 0 — el where lo DEMUESTRA por tipo.
+type N = Decimal<2, 0> where 2 .. 99;
+
+-- Las sumas suficientes del dominio (el llamador las mirror-ea con
+-- alias idénticos para que el llamado herede el intervalo).
+type SxT  = Decimal<8, 1>  where -99999.9 .. 99999.9;
+type SyT  = Decimal<9, 1>  where -99999.9 .. 99999.9;
+type SxxT = Decimal<10, 2> where 0.00 .. 9999999.99;
+type SxyT = Decimal<11, 2> where -9999999.99 .. 9999999.99;
+type SyyT = Decimal<12, 2> where 0.00 .. 9999999.99;
+
+-- ── La recta: pendiente e intercepto (misma firma de sumas) ─────────
+-- El denominador es paramétrico → checked (R3). El cociente dentro de
+-- checked lleva el intervalo conservador del dividendo a escala F.
+
+-- m = (n·Sxy − Sx·Sy)/(n·Sxx − Sx²). Oráculo: los sumas del corpus → 0.4000.
+export function pendiente (
+    n   : N,
+    Sxy : SxyT,
+    Sx  : SxT,
+    Sy  : SyT,
+    Sxx : SxxT
+) -> Result<Decimal<21, 4>>
+is
+begin
+    let num = n * Sxy - Sx * Sy;
+    let den = n * Sxx - Sx * Sx;
+    return checked(num 'div(den, 4, half_even));
+end pendiente;
+
+-- b = (Sy·Sxx − Sx·Sxy)/(n·Sxx − Sx²). Oráculo: los sumas del corpus → 100.0000.
+export function intercepto (
+    n   : N,
+    Sxy : SxyT,
+    Sx  : SxT,
+    Sy  : SyT,
+    Sxx : SxxT
+) -> Result<Decimal<24, 4>>
+is
+begin
+    let num = Sy * Sxx - Sx * Sxy;
+    let den = n * Sxx - Sx * Sx;
+    return checked(num 'div(den, 4, half_even));
+end intercepto;
+
+-- ── La dispersión del residuo, por la identidad de las sumas ────────
+-- SSE = (Syy − Sy²/n) − (Sxy − Sx·Sy/n)²/(Sxx − Sx²/n): el camino sin
+-- residuales encadenados (no hay m·x+b en la cadena). Las divisiones
+-- por n son demostradas ≠ 0 por el where de N; la división por Sxx_c
+-- es checked-? INMEDIATO (veneno E0601 antes de abs/sqrt) a escala 4,
+-- la escala de TODA la familia. SSE ≥ 0 y
+-- SSE/(n−2) ≥ 0 por matemática → 'abs lo hace explícito al tipo.
+-- Oráculo: las sumas del corpus → √(50/2) = 5.0000.
+export function s_resid6 (
+    n   : N,
+    Sx  : SxT,
+    Sy  : SyT,
+    Sxx : SxxT,
+    Sxy : SxyT,
+    Syy : SyyT
+) -> Result<Decimal<18, 4>>
+is
+begin
+    let sxx_c = Sxx - (Sx * Sx)'div(n, 2, half_even);
+    let sxy_c = Sxy - (Sx * Sy)'div(n, 2, half_even);
+    let syy_c = Syy - (Sy * Sy)'div(n, 2, half_even);
+    let sq    = sxy_c * sxy_c;
+    let rel   = checked(sq 'div(sxx_c, 4, half_even))?;
+    let sse   = syy_c - rel;
+    let nm2   = n - 2;
+    let q     = checked(sse 'div(nm2, 4, half_even))?;
+    return q'abs()'sqrt(4, half_even);
+end s_resid6;
+
+-- ── Las incertidumbres de la receta (errprop del ajuste) ────────────
+-- scat = Σ(xᵢ−x̄)² ≥ 0 por matemática (suma de cuadrados) → 'abs
+-- explícito; scat = 0 (todas las x iguales) → Err(E0601) honesto.
+
+-- u_m = s/√scat (Var(m) = σ²/Σd²). Oráculo: 5.0000/√2500.00 = 0.1000.
+export function u_pendiente (
+    s    : Decimal<18, 4>,
+    scat : Decimal<12, 2>
+) -> Result<Decimal<20, 4>>
+is
+begin
+    return checked(s 'div(scat'abs()'sqrt(4, half_even), 4, half_even));
+end u_pendiente;
+
+-- u_b = s·√(1/n + x̄²/scat) con x̄ = Sx/n (divisor [2..99] ≠ 0
+-- DEMOSTRADO por el where). La división por scat es checked-?
+-- inmediato; la suma es ≥ 0 por matemática ('abs explícito); x̄ nace a
+-- escala 2 para que xb2 quede a escala 4 (align solo ensancha); la raíz
+-- exige 2F = 8 ≥ escala 4; el redondeo final es EXACTO en el corpus.
+-- Oráculo: 5.0000·√(0.25 + 3600/2500) = 5·√1.69 = 6.5000.
+export function u_intercepto (
+    s    : Decimal<18, 4>,
+    n    : N,
+    Sx   : SxT,
+    scat : Decimal<12, 2>
+) -> Result<Decimal<26, 4>>
+is
+begin
+    let xbar = Sx 'div(n, 2, half_even);
+    let xb2  = xbar * xbar;
+    let rel  = checked(xb2 'div(scat'abs(), 4, half_even))?;
+    return ((1.0000 'div(n, 4, half_even) + rel)'abs()'sqrt(4, half_even) * s)'round(4, half_even);
+end u_intercepto;

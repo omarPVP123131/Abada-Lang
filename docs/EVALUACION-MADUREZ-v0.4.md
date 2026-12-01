@@ -229,3 +229,14 @@ roadmap M15+.
   SIMBÓLICA pura (∂f/∂x computado del IR) queda pendiente: requiere
   funciones como valores o reflexión del AST en runtime — el modelo
   actual (recetas + cᵢ evaluadas) cubre el flujo GUM completo.
+
+- **M38 ✓ — std.fit (el metrologista, por recetas sobre las sumas)** (entregada):
+  la recta de calibración y = m·x + b como ROM exacta sobre las sumas
+  suficientes — pendiente/intercepto con firma común, s por la identidad de las
+  sumas (SSE = Syy_c − Sxy_c²/Sxx_c, sin residuales encadenados) y u_m/u_b por
+  errprop; el workbench calibracion recupera la física (R₀ = 100 Ω, 0.4 Ω/°C,
+  s = 5) con √1.69 = 1.3 exacto y evalúa la ecuación calibrada EN UNIDADES
+  verificadas (R(25 °C) = 110.00000 Ω). El ajuste degenerado es Err(E0601).
+  Pendiente v0.5+ (física): errprop SIMBÓLICO puro (∂f/∂x del IR), std.ode
+  (RK4 con paso exacto), std.fit no lineal (Newton exacto), unidades cruzando
+  módulos.

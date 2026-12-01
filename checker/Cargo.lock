@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "abaco-app"
-version = "0.5.3"
+version = "0.5.5"
 dependencies = [
  "abaco-domain",
  "abaco-lang",
@@ -13,11 +13,11 @@ dependencies = [
 
 [[package]]
 name = "abaco-domain"
-version = "0.5.3"
+version = "0.5.5"
 
 [[package]]
 name = "abaco-ir"
-version = "0.5.3"
+version = "0.5.5"
 dependencies = [
  "abaco-app",
  "abaco-domain",
@@ -26,14 +26,14 @@ dependencies = [
 
 [[package]]
 name = "abaco-lang"
-version = "0.5.3"
+version = "0.5.5"
 dependencies = [
  "abaco-domain",
 ]
 
 [[package]]
 name = "abaco-syntax"
-version = "0.5.3"
+version = "0.5.5"
 dependencies = [
  "abaco-domain",
  "abaco-lang",
@@ -41,7 +41,7 @@ dependencies = [
 
 [[package]]
 name = "abaco-tools"
-version = "0.5.3"
+version = "0.5.5"
 dependencies = [
  "abaco-app",
  "abaco-domain",
@@ -51,7 +51,7 @@ dependencies = [
 
 [[package]]
 name = "abaco_checker"
-version = "0.5.3"
+version = "0.5.5"
 dependencies = [
  "abaco-app",
  "abaco-domain",

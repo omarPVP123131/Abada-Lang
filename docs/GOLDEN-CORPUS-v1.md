@@ -1213,3 +1213,31 @@ rho_medida necesitaba sufijos de unidad en los literales — corregidos
 con la física correcta (gpcm3 = g / cm3).
 
 Suite: 483 tests verdes --workspace (m37 añade 10); 0 warnings; humo 20/20.
+
+## M38 — std.fit: el ajuste por mínimos cuadrados exacto (post-MVP, 2026-12-01)
+
+Octava ROM `std.fit` + workbench `examples/calibracion.aba` (sonda 25/55/65/95 °C,
+datos diseñados para oráculos exactos). La familia vive en escala 4; los Result
+se imprimen `Ok(·)` y el degenerado `Err(E0601)`:
+
+| Vector | Valor | Fuente |
+|---|---|---|
+| `m_ajuste()` | `Ok(0.4000)` | m = (4·30760 − 240·496)/(4·16900 − 240²) = 4000/10000 EXACTO |
+| `b_ajuste()` | `Ok(100.0000)` | b = (496·16900 − 240·30760)/40000 = 1000000/10000 — RECUPERA R₀ = 100 Ω |
+| `s_ajuste()` | `Ok(5.0000)` | SSE = Syy_c − Sxy_c²/Sxx_c = 450 − 1000²/2500 = 50 → √(50/2) por la identidad de las sumas |
+| `scat_c()` | `2500.00` | Σ(xᵢ−x̄)² con x̄ = 60.0 EXACTO: (−35)²+(−5)²+5²+35² (√ = 50.0000) |
+| `u_m_ajuste()` | `Ok(0.1000)` | u_m = s/√scat = 5.0000/50.0000 (Var(m) = σ²/Σd²) |
+| `u_b_ajuste()` | `Ok(6.5000)` | u_b = s·√(1/4 + 60²/2500) = 5·√1.69 — √1.69 = 1.3 EXACTO |
+| `R_25()` | `Ok(110.00000)` | R(T) = m·T + b en unidades verificadas ([ohmpc]·[celsius] = [omega]): 0.4·25 + 100 |
+| `caso_degenerado()` | `Err(E0601)` | x = (10,10,10,10) → den = 1600 − 1600 = 0 → el ajuste degenerado es Err, nunca un número inventado |
+| `pendiente(4, 61520.00, 480.0, 496.0, 67600.00)` | `Ok(0.2000)` | corpus escalado ×2 → m' = m/2 (b, s y las u's invariantes) — generalidad de la ROM |
+| divisor del ajuste sin checked | `E0601` | "el divisor tiene intervalo […] contiene al 0" + ayuda checked — R3 en el metrologista |
+
+Las dos lecciones semánticas que la ROM documenta: el veneno E0601 exige
+checked INMEDIATO tras la división (con abs/sqrt en medio se descarta — el
+patrón honesto es checked(div)?); el destino de checked es el tipo de RETORNO
+de la función (s_t = interior del Result) → escala 4 uniforme en la familia.
+Los llamados no heredan cuerpos: el intervalo del llamado es el rango del tipo
+declarado → el workbench mirror-ea los wheres del dominio.
+
+Suite: 496 tests verdes --workspace (m38 añade 13); 0 warnings; humo 21/21.

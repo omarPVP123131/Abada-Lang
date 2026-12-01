@@ -29,6 +29,9 @@ pub const PHYSICS: &str = include_str!("../../../stdlib/physics.aba");
 /// `stdlib/errprop.aba` — propagación GUM por el modelo de medición (M37).
 pub const ERRPROP: &str = include_str!("../../../stdlib/errprop.aba");
 
+/// `stdlib/fit.aba` — ajuste por mínimos cuadrados exacto (M38).
+pub const FIT: &str = include_str!("../../../stdlib/fit.aba");
+
 /// Registro de la stdlib embebida: nombre punteado → fuente `.aba`.
 pub fn lookup(seg: &str) -> Option<&'static str> {
     match seg {
@@ -39,11 +42,12 @@ pub fn lookup(seg: &str) -> Option<&'static str> {
         "std.random" => Some(RANDOM),
         "std.physics" => Some(PHYSICS),
         "std.errprop" => Some(ERRPROP),
+        "std.fit" => Some(FIT),
         _ => None,
     }
 }
 
 /// Nombres registrados (para diagnósticos y tests).
 pub fn names() -> &'static [&'static str] {
-    &["std.money", "std.si", "std.stat", "std.linalg", "std.random", "std.physics", "std.errprop"]
+    &["std.money", "std.si", "std.stat", "std.linalg", "std.random", "std.physics", "std.errprop", "std.fit"]
 }
