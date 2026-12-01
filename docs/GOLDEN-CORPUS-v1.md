@@ -1266,3 +1266,28 @@ de Σk, 'div(6, 12) y checked de dominio:
 | cascada con Estado D=26 | `E0102` | el presupuesto de un producto es D_a + D_b (40 > 38); la ROM vive en D=20 y cabe (D máx = 35) |
 
 Suite: 508 tests verdes --workspace (m39 añade 12); 0 warnings; humo 22/22.
+
+## M40 — la frontera única Exact↔Approx (post-MVP, 2026-12-01)
+
+Workbench `examples/puente.aba` (23º cliente): dos puertas y una regla —
+approx(e) cruza con la unidad intacta; exact_checked<P, F> vuelve con UN
+redondeo half_even y Result; mezcla implícita = E0701. Los Result se
+imprimen `Ok(·)`; los oráculos son deterministas por IEEE-754:
+
+| Vector | Valor | Fuente |
+|---|---|---|
+| `pi12()` | `Ok(3.14159265359)` | atan2(±0, −1) = π exactamente redondeado (<12,11>) |
+| `sin_pi_sextos()` | `Ok(0.500000000)` | sin(π/6) = 0.49999999999999994 → la transcendencia redondeada a la verdad exacta |
+| `pendulo_lab()` | `Ok(2.007089923)` | T = 2π√(L/g), L = 1 m, g = 9.8 m/s² — unidades VERIFICADAS a través del puente ([m]/[m/s²] = [s²] → √) |
+| `pitagoras()` | `Ok(5.000000000)` | hypot(3,4) = 5.0 EXACTO en f64 |
+| `log_identidad()` | `Ok(2.000000000)` | ln(4)/ln(2) = 2.0 EXACTO en f64 |
+| `raiz_de_dos()` | `Ok(1.414213562)` | sqrt(2) con redondeo declarado |
+| `numero_e()` | `Ok(2.718281828)` | e = exp(1) con redondeo declarado |
+| `lado_del_cuadrado()` | `Ok(3.000000)` | sqrt(9.000000[m²]) = 3.000000[m] — las unidades cruzan |
+| `exact_checked<10, 9>(ln(-1.0f64))` | `Err(E0702)` | NaN → Err honesto, nunca un número inventado |
+| `1.0 + 0.5f64` | `E0701` | mezcla implícita de universos — la ayuda apunta a las dos puertas |
+| `sqrt(4.0)` (Exact) | `E9990` | el Exact no tiene transcendentes — ayuda: aprox por approx() (R4) |
+| `exact_checked<4, 1>(2.5)` (Exact) | `E9990` | "ya es exacto" — la puerta solo abre de Approx hacia Exact |
+| las 8 funciones del puente | C ≡ Rust | prueba diferencial: gcc −lm sobre el C emitido, mantisa IDÉNTICA bit a bit al intérprete |
+
+Suite: 521 tests verdes --workspace (m40 añade 13); 0 warnings; humo 23/23.

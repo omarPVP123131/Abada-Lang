@@ -1,0 +1,111 @@
+-- ============================================================
+-- puente.aba — M40: la frontera ÚNICA Exact↔Approx (§4 del
+-- destilado de Lean: el físico NECESITA transcendentes, y la
+-- honestidad exige que el cruce sea explícito y único)
+-- Ábaco v0.5 · universo Exact · toda pérdida es explícita
+--
+-- La frontera tiene dos puertas y una regla:
+--   approx(e)          Exact → Approx64 (la unidad CRUZA intacta)
+--   exact_checked<P,F> Approx → Result<Decimal<P,F>> — finito y que
+--                      quepa, con UN redondeo half_even; NaN/∞ o
+--                      desborde es Err(E0702), nunca un número inventado
+--   mezcla implícita   E0701 (los universos no se mezclan solos)
+--
+-- Los oráculos son deterministas por IEEE-754: sqrt/atan2/sin/exp/ln/
+-- hypot son funciones de la librería matemática cuya imagen en f64 es
+-- la MISMA en Rust y en C (la prueba diferencial de m40 corre el C
+-- emitido y compara bit a bit contra el intérprete):
+--   π = atan2(±0, −1) → 3.14159265359 (<12,11>)
+--   sin(π/6) = 0.49999999999999994 → 0.500000000 (la transcendencia
+--              redondeada a la verdad exacta)
+--   T = 2π√(L/g) con L = 1 m, g = 9.8 m/s² → 2.007089923 [s] — el
+--              péndulo con unidades VERIFICADAS a través del puente
+--   hypot(3,4) = 5 · ln(4)/ln(2) = 2 (identidades EXACTAS en f64)
+--   sqrt(2) → 1.414213562 · e = exp(1) → 2.718281828
+--   sqrt(9.000000[m²]) = 3.000000[m] — las unidades cruzan
+-- ============================================================
+
+module puente;
+
+unit m;
+unit s;
+unit ms2 = m / s^2;
+unit m2 = m * m;
+
+-- π: atan2(±0, −1) = π EXACTAMENTE redondeado (el truco clásico IEEE)
+-- Oráculo: 3.14159265359 a escala 11.
+export function pi12 () -> Result<Decimal<12, 11>>
+is
+begin
+    return exact_checked<12, 11>(atan2(0.0f64, -1.0f64));
+end pi12;
+
+-- sin(π/6): la transcendencia redondeada a la verdad exacta.
+-- Oráculo: sin(π/6) = 0.49999999999999994 en f64 → 0.500000000.
+export function sin_pi_sextos () -> Result<Decimal<10, 9>>
+is
+begin
+    let pi = atan2(0.0f64, -1.0f64);
+    let sp = sin(pi / 6.0f64);
+    return exact_checked<10, 9>(sp);
+end sin_pi_sextos;
+
+-- EL PÉNDULO: T = 2π√(L/g) con unidades VERIFICADAS a través del
+-- puente: [m]/[m/s²] = [s²] (el checker la lleva en el flotante) y
+-- √ de exponentes pares → [s]. L y g entran como medidas EXACTAS y
+-- approx las cruza con la unidad intacta. Oráculo: 2.007089923.
+export function pendulo (L : Decimal<8, 6>[m], g : Decimal<8, 6>[ms2]) -> Result<Decimal<10, 9>[s]>
+is
+begin
+    let pi = atan2(0.0f64, -1.0f64);
+    let fa = approx(L);
+    let ga = approx(g);
+    let T  = 2.0f64 * pi * sqrt(fa / ga);
+    return exact_checked<10, 9>(T);
+end pendulo;
+
+-- El punto del laboratorio: L = 1.000000 m, g = 9.800000 m/s².
+export function pendulo_lab () -> Result<Decimal<10, 9>[s]>
+is
+begin
+    return pendulo(1.000000[m], 9.800000[ms2]);
+end pendulo_lab;
+
+-- Pitágoras del puente: hypot(3,4) = 5.0 EXACTO en f64 (sin redondeo).
+export function pitagoras () -> Result<Decimal<10, 9>>
+is
+begin
+    return exact_checked<10, 9>(hypot(3.0f64, 4.0f64));
+end pitagoras;
+
+-- La identidad de logaritmos: ln(4)/ln(2) = 2.0 EXACTO en f64.
+export function log_identidad () -> Result<Decimal<10, 9>>
+is
+begin
+    let r = ln(4.0f64) / ln(2.0f64);
+    return exact_checked<10, 9>(r);
+end log_identidad;
+
+-- Los irracionales del físico con redondeo declarado:
+-- sqrt(2) → 1.414213562 · e = exp(1) → 2.718281828.
+export function raiz_de_dos () -> Result<Decimal<10, 9>>
+is
+begin
+    return exact_checked<10, 9>(sqrt(2.0f64));
+end raiz_de_dos;
+
+export function numero_e () -> Result<Decimal<10, 9>>
+is
+begin
+    return exact_checked<10, 9>(exp(1.0f64));
+end numero_e;
+
+-- Las unidades cruzan: sqrt(9.000000[m²]) = 3.000000[m] — la raíz
+-- de exponentes pares corta la unidad por la mitad EN EL FLOTANTE.
+export function lado_del_cuadrado () -> Result<Decimal<8, 6>[m]>
+is
+begin
+    let a = approx(9.000000[m2]);
+    let r = sqrt(a);
+    return exact_checked<8, 6>(r);
+end lado_del_cuadrado;

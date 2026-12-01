@@ -42,7 +42,7 @@ end quincena;
 ```bash
 cd checker
 cargo build --release            # cero dependencias externas — solo std
-cargo test --release --workspace # 508 tests: unit por crate + m0…m39 e2e
+cargo test --release --workspace # 521 tests: unit por crate + m0…m40 e2e
 ```
 
 El binario único `target/release/abaco_checker` hace todo:
@@ -118,7 +118,7 @@ notas con los valores que el solver conocía y ayuda de corrección.
 
 ## Estado
 
-**v0.5.6** — hitos M0…M39 cerrados: núcleo exacto (M0–M2), pruebas y linking
+**v0.5.7** — hitos M0…M40 cerrados: núcleo exacto (M0–M2), pruebas y linking
 (M3–M6), stdlib ROM (M7–M9), universos Exact/Approx (M4/M14), raíces y mod
 (M13/M22–M24), RNG determinista (M24), identidad de intervalos (M25),
 formateador canónico (M26), LSP completo (M27–M29), I/O de datos (M30),
@@ -129,7 +129,7 @@ descarga en la firma y en cada call site (M34)**, **`abaco audit` — la
 superficie de confianza a lo `#print axioms` + watermark de assumes en
 `abaco.lock` (M35)**, **`std.physics` — la lección mathlib para el
 físico: constantes SI exactas por definición + propagación GUM exacta
-(M36)**, **`std.errprop` — propagación GUM por el modelo de medición: las sensibilidades de los modelos comunes en cuadratura exacta; ρ = 4.0000 ± 0.0050 g/cm³ todo exacto (M37)**, **`std.fit` — mínimos cuadrados EXACTO sobre Decimal: la recta de calibración sobre las sumas suficientes con s por la identidad de las sumas y u_m/u_b por errprop; el ajuste recupera R₀ = 100 Ω y 0.4 Ω/°C todo exacto (M38)**, **`std.ode` — RK4 con paso EXACTO sobre Decimal: cuatro redondeos declarados por paso, decaimiento con P(z) exacto, proyectil con cinemática exacta y armónico con el error del método documentado (M39)**.
+(M36)**, **`std.errprop` — propagación GUM por el modelo de medición: las sensibilidades de los modelos comunes en cuadratura exacta; ρ = 4.0000 ± 0.0050 g/cm³ todo exacto (M37)**, **`std.fit` — mínimos cuadrados EXACTO sobre Decimal: la recta de calibración sobre las sumas suficientes con s por la identidad de las sumas y u_m/u_b por errprop; el ajuste recupera R₀ = 100 Ω y 0.4 Ω/°C todo exacto (M38)**, **`std.ode` — RK4 con paso EXACTO sobre Decimal: cuatro redondeos declarados por paso, decaimiento con P(z) exacto, proyectil con cinemática exacta y armónico con el error del método documentado (M39)**, **la frontera única Exact↔Approx — `approx()` y `exact_checked<P,F>` con unidades cruzando el puente, Err(E0702) honesto para NaN y prueba diferencial Rust/C bit a bit (M40)**.
 
-**508 tests verdes** (`cargo test --release --workspace`), 0 warnings,
-humo 22/22 clientes, prueba diferencial Rust/C bit a bit con gcc.
+**521 tests verdes** (`cargo test --release --workspace`), 0 warnings,
+humo 23/23 clientes, prueba diferencial Rust/C bit a bit con gcc.

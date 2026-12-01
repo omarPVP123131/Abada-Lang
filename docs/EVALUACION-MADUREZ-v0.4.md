@@ -252,3 +252,15 @@ roadmap M15+.
   Pendiente v0.5+ (física): errprop SIMBÓLICO puro (∂f/∂x del IR — funciones
   como valores), sistemas rígidos (pasos adaptativos), std.fit no lineal
   (Newton exacto), unidades cruzando módulos del stdlib.
+
+- **M40 ✓ — la frontera única Exact↔Approx (§4 del destilado)** (entregada):
+  dos puertas y una regla, formalizadas y probadas end-to-end — approx(e)
+  cruza con la unidad intacta, exact_checked<P, F> vuelve con un redondeo
+  half_even y Err(E0702) honesto para NaN/∞/desborde, y la mezcla implícita
+  es E0701; el workbench puente porta los oráculos IEEE deterministas (π por
+  atan2, sin(π/6) → 0.500000000, el péndulo con unidades cruzando el puente)
+  y la prueba diferencial Rust/C corre el C emitido con gcc comparando la
+  mantisa bit a bit. La promesa de ABACO-VS-LEAN §4 está CUMPLIDA.
+  Pendiente v0.5+ (marquee): mensajes-sugerencia §5 (cada E0xxx sugiere la
+  corrección), intervalo 1ª clase, salida de texto, registro remoto de
+  paquetes; física: errprop simbólico puro, sistemas rígidos, fit no lineal.
