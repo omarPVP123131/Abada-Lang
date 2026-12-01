@@ -1,0 +1,67 @@
+-- ============================================================
+-- densidad.aba — M37: propagación GUM por el modelo de medición
+-- El workbench clásico del laboratorio: ρ = m/V con sus dos
+-- sensibilidades c_m = ∂ρ/∂m = 1/V y c_V = |∂ρ/∂V| = m/V², evaluadas
+-- en el punto medido (GUM §5.1.2), combinadas en cuadratura EXACTA.
+-- Ábaco v0.5 · universo Exact · toda pérdida es explícita
+-- ============================================================
+
+module densidad;
+
+import std.errprop.*;
+
+-- 1. Unidades del cliente (composición dimensional local)
+unit g;
+unit cm3;
+unit gpcm3 = g / cm3;
+
+-- 2. Tipos del instrumento (el where alimenta los intervalos)
+type Masa     = Decimal<8, 4>[g]      where 0.0000 .. 9999.9999;
+type Volumen  = Decimal<8, 4>[cm3]    where 0.0000 .. 9999.9999;
+type Densidad = Decimal<8, 4>[gpcm3]  where 0.0000 .. 9999.9999;
+type Sens     = Decimal<10, 5>;
+
+-- 3. Propiedad del dominio (M34): la densidad es no negativa
+property no_negativa (rho : Densidad) : rho >= 0.0000;
+
+-- 4. El MODELO: ρ = m/V. El divisor es un parámetro → checked (R3);
+--    la posibilidad de V = 0 se convierte en valor, nunca en crash.
+export function densidad (m : Masa, V : Volumen) -> Result<Densidad>
+is
+begin
+    return checked(m'div(V, 4, half_even));
+end densidad;
+
+-- 5. Punto de medición del corpus: m = 200.0000 g, V = 50.0000 cm³
+--    Oráculo exacto: ρ = 200.0000 / 50.0000 = 4.0000 (divisores
+--    literales: demostrados ≠ 0 por forma, R3)
+export function rho_medida () -> Densidad
+is
+begin
+    return 200.0000[g]'div(50.0000[cm3], 4, half_even);
+end rho_medida;
+
+-- 6. Sensibilidades EVALUADAS en el punto (GUM §5.1.2):
+--    c_m = 1/V  = 1/50       = 0.02000 exacto
+--    c_V = m/V² = 200/2500   = 0.08000 exacto (V² = 2500.0000)
+export function c_m () -> Sens
+is
+begin
+    return 1.00000'div(50.0000, 5, half_even);
+end c_m;
+
+export function c_V () -> Sens
+is
+begin
+    return 200.0000'div(2500.0000, 5, half_even);
+end c_V;
+
+-- 7. La incertidumbre COMBINADA del corpus: u_m = 0.15000 g,
+--    u_V = 0.05000 cm³ → contribuciones c_m·u_m = 0.003 y c_V·u_V
+--    = 0.004 → u_ρ = sqrt(9e-6 + 16e-6) = sqrt(25e-6) = 0.005 EXACTO.
+--    La medición se reporta: ρ = 4.0000 ± 0.0050 g/cm³.
+export function u_rho () -> Decimal<20, 10>
+is
+begin
+    return combinar_c2(c_m(), 0.15000, c_V(), 0.05000);
+end u_rho;

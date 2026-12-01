@@ -221,3 +221,11 @@ roadmap M15+.
   oráculo Pitágoras. Pendiente v0.5+ (parte 2): errprop simbólico
   (parciales ∂f/∂x en Exact), std.fit (mínimos cuadrados exactos),
   std.ode (RK4 con paso exacto), unidades cruzando módulos.
+
+- **M37 ✓ — std.errprop (la parte 2, por recetas)** (entregada): las
+  sensibilidades de los modelos comunes como ROM exacta (combinar_c2/c3,
+  por_k, rel2, potencia — GUM §5.1.2 evaluadas en el punto) con el
+  workbench densidad ρ = 4.0000 ± 0.0050 g/cm³ todo exacto. La variante
+  SIMBÓLICA pura (∂f/∂x computado del IR) queda pendiente: requiere
+  funciones como valores o reflexión del AST en runtime — el modelo
+  actual (recetas + cᵢ evaluadas) cubre el flujo GUM completo.

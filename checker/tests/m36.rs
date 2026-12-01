@@ -124,8 +124,12 @@ fn m36_faraday_excede_presupuesto_es_e0102() {
 
 #[test]
 fn m36_los_seis_modulos_de_la_rom() {
+    // M37: la ROM CRECIÓ a 7 módulos (std.errprop se suma); el test exige
+    // que la familia M36 siga entera dentro de la ROM actual.
     let names = abaco_checker::app::stdlib::names();
-    assert_eq!(names.len(), 6, "money·si·stat·linalg·random·physics: {:?}", names);
+    for base in ["std.money", "std.si", "std.stat", "std.linalg", "std.random", "std.physics"] {
+        assert!(names.contains(&base), "la familia M36 debía seguir: {:?}", names);
+    }
     for n in names {
         let src = abaco_checker::app::stdlib::lookup(n).expect(n);
         assert!(src.contains(&format!("module {};", n)), "{} autoconsistente", n);

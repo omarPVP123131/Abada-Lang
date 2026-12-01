@@ -1188,3 +1188,28 @@ stdlib preservada: constantes dimensionless, composición dimensional
 LOCAL (unit J = kg * m * m / (s * s) en el cliente).
 
 Suite: 473 tests verdes --workspace (m36 añade 9); 0 warnings; humo 19/19.
+
+## M37 — std.errprop: GUM por el modelo de medición (post-MVP, 2026-11-30)
+
+Séptima ROM `std.errprop` + workbench `examples/densidad.aba`. Oráculos
+EXACTOS, todos al primer tiro:
+
+| Vector | Valor | Fuente |
+|---|---|---|
+| `combinar_c2((3,1),(4,1))` | `5.0000000000` | contribuciones 3 y 4 → RSS = 5 (Pitágoras — el RSS ES una hipotenusa) |
+| `combinar_c3(1,1,1,1,1,1)` | `1.7320508076` | tres unitarias → √3 exacto a 10 decimales ('sqrt M17 correctamente redondeado) |
+| `por_k(0.00250, 2.00000)` | `0.0050000000` | y = k·x → u_y = \|k\|·u_x |
+| `rel2(3.00000, 4.00000)` | `5.000000` | y = x1·x2 → relativas en cuadratura |
+| `potencia(0.01000, 2)` | `0.02000` | y = x^n → u_y/y = \|n\|·u_x/x |
+| `rho_medida()` | `4.0000` | 200.0000[g] / 50.0000[cm3] — 'div exacto con divisores literales (R3) |
+| `c_m()` | `0.02000` | ∂ρ/∂m = 1/V evaluada en el punto (GUM §5.1.2) |
+| `c_V()` | `0.08000` | \|∂ρ/∂V\| = m/V² = 200/2500 |
+| `u_rho()` | `0.0050000000` | √(9e-6 + 16e-6) = √(25e-6) — LA MEDICIÓN: ρ = 4.0000 ± 0.0050 g/cm³ |
+| divisor param sin checked | `E0601` | "el divisor tiene intervalo [0.0000 .. 9999.9999], contiene al 0" — el modelo honesto lo convierte en Result |
+
+El checker como táctica durante la redacción del corpus: la unidad
+gpcm3 = g / (cm3 * cm3) era g/cm³² (E0301: "cm3^-1·g ≠ cm3^-2·g") y
+rho_medida necesitaba sufijos de unidad en los literales — corregidos
+con la física correcta (gpcm3 = g / cm3).
+
+Suite: 483 tests verdes --workspace (m37 añade 10); 0 warnings; humo 20/20.

@@ -1,0 +1,90 @@
+-- ============================================================
+-- stdlib/errprop.aba — std.errprop: propagación GUM por el
+-- MODELO DE MEDICIÓN (M37, la parte 2 de la lección mathlib)
+-- Ábaco v0.5 · embebida en el binario (include_str!, ROM).
+--
+-- GUM §5.1.2: para y = f(x1..xn) con incertidumbres INDEPENDIENTES,
+--   u_c²(y) = Σ (cᵢ·uᵢ)²   con cᵢ = ∂f/∂xᵢ evaluadas en el punto
+-- medido. Esta ROM porta las recetas de los modelos comunes — las
+-- sensibilidades son SÍMBOLOS que el llamador EVALÚA en su punto:
+--
+--   y = k·x        →  c = k           → por_k(u, k) = k'abs()·u
+--   y = x1 ± x2    →  c = 1           → combinar2 (en std.physics)
+--   y = x1·x2      →  relativo: u_y/y = sqrt(u1²/x1² + u2²/x2²)
+--                                     → rel2(ur1, ur2)
+--   y = x1/x2      →  relativo        → rel2(ur1, ur2)
+--   y = x^n        →  c·u = n·u_x/x   → potencia(ur, n) = n'abs()·ur
+--   y = f general  →  combinar_c2/c3 con las cᵢ EVALUADAS
+--
+-- Oráculo del corpus: combinar_c2((3,1),(4,1)) → contribuciones 3 y 4 → 5
+-- (Pitágoras — el RSS ES una hipotenusa); el workbench examples/
+-- densidad.aba cierra ρ = 4.0000 ± 0.0050 g/cm³ EXACTO.
+--
+-- Filosofía del stdlib (como std.si y std.physics): TODO es
+-- dimensionless — el llamador compone las unidades y los TIPOS
+-- documentan la escala de cada contribución. Todo redondeo explícito.
+-- ============================================================
+
+module std.errprop;
+
+-- ── General: contribuciones cᵢ·uᵢ en cuadratura (GUM §5.1.2) ────────────
+-- c: Decimal<10, 5> (5 dígitos de mantisa) · u: Decimal<8, 5> (3 dígitos)
+-- cᵢ·uᵢ: 8 dígitos a escala 10 → cuadrado: 16 a escala 20 → suma: 17 a
+-- escala 20 → 'sqrt(6): la hipotenusa exacta a 6 decimales.
+
+-- combinar_c2(c1, u1, c2, u2): dos contribuciones. Oráculo: (3, 4) → 5.
+export function combinar_c2 (
+    c1 : Decimal<10, 5>,
+    u1 : Decimal<8, 5>,
+    c2 : Decimal<10, 5>,
+    u2 : Decimal<8, 5>
+) -> Decimal<20, 10>
+is
+begin
+    let q1 = c1 * u1;
+    let q2 = c2 * u2;
+    return (q1 * q1 + q2 * q2)'sqrt(10, half_even);
+end combinar_c2;
+
+-- combinar_c3(c1, u1, c2, u2, c3, u3): tres contribuciones.
+export function combinar_c3 (
+    c1 : Decimal<10, 5>,
+    u1 : Decimal<8, 5>,
+    c2 : Decimal<10, 5>,
+    u2 : Decimal<8, 5>,
+    c3 : Decimal<10, 5>,
+    u3 : Decimal<8, 5>
+) -> Decimal<20, 10>
+is
+begin
+    let q1 = c1 * u1;
+    let q2 = c2 * u2;
+    let q3 = c3 * u3;
+    return (q1 * q1 + q2 * q2 + q3 * q3)'sqrt(10, half_even);
+end combinar_c3;
+
+-- ── Modelos comunes ──────────────────────────────────────────────────────
+
+-- y = k·x: la sensibilidad es k → u_y = k'abs()·u_x.
+-- Oráculo: por_k(0.00250, 2.00000) = 0.0050000000
+export function por_k (u : Decimal<8, 5>, k : Decimal<10, 5>) -> Decimal<18, 10>
+is
+begin
+    return k'abs() * u;
+end por_k;
+
+-- y = x1·x2 (y y = x1/x2): las RELATIVAS se combinan en cuadratura.
+-- Oráculo: rel2(3.00000, 4.00000) = 5.00000
+export function rel2 (ur1 : Decimal<8, 5>, ur2 : Decimal<8, 5>) -> Decimal<10, 6>
+is
+begin
+    return (ur1 * ur1 + ur2 * ur2)'sqrt(6, half_even);
+end rel2;
+
+-- y = x^n: la relativa se multiplica por |n| → u_y/y = n'abs()·u_x/x.
+-- Oráculo: potencia(0.01000, 2) = 0.02000
+export function potencia (ur : Decimal<8, 5>, n : Decimal<2, 0>) -> Decimal<10, 5>
+is
+begin
+    return n'abs() * ur;
+end potencia;

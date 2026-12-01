@@ -26,6 +26,9 @@ pub const RANDOM: &str = include_str!("../../../stdlib/random.aba");
 /// `stdlib/physics.aba` — constantes SI exactas + propagación GUM (M36).
 pub const PHYSICS: &str = include_str!("../../../stdlib/physics.aba");
 
+/// `stdlib/errprop.aba` — propagación GUM por el modelo de medición (M37).
+pub const ERRPROP: &str = include_str!("../../../stdlib/errprop.aba");
+
 /// Registro de la stdlib embebida: nombre punteado → fuente `.aba`.
 pub fn lookup(seg: &str) -> Option<&'static str> {
     match seg {
@@ -35,11 +38,12 @@ pub fn lookup(seg: &str) -> Option<&'static str> {
         "std.linalg" => Some(LINALG),
         "std.random" => Some(RANDOM),
         "std.physics" => Some(PHYSICS),
+        "std.errprop" => Some(ERRPROP),
         _ => None,
     }
 }
 
 /// Nombres registrados (para diagnósticos y tests).
 pub fn names() -> &'static [&'static str] {
-    &["std.money", "std.si", "std.stat", "std.linalg", "std.random", "std.physics"]
+    &["std.money", "std.si", "std.stat", "std.linalg", "std.random", "std.physics", "std.errprop"]
 }
