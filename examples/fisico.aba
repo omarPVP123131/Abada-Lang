@@ -1,0 +1,151 @@
+-- ============================================================
+-- fisico.aba — M42: EL DEMO MAESTRO de v0.6.0 — las seis lecciones
+-- del destilado de Lean para el físico, en UN solo programa:
+--
+--   §1  property/ensures (M34): la propiedad NOMBRA el dominio y el
+--       solver de intervalos la DESCARGA en la firma del callee y en
+--       el call site — la física declarada se verifica sola.
+--   §3a std.physics (M36): las constantes definidoras del SI EXACTAS
+--       por definición → E = m·c² = 89875517873681764 J exacto.
+--   §3b std.errprop (M37): la propagación GUM POR EL MODELO — las
+--       sensibilidades cᵢ = ∂f/∂xᵢ evaluadas en el punto medido, las
+--       contribuciones en cuadratura EXACTA → ρ = 4.0000 ± 0.0050.
+--   §3c std.fit (M38): la recta de calibración sobre las SUMAS
+--       SUFICIENTES con s por la identidad de las sumas y u_m/u_b
+--       por errprop → el ajuste RECUPERA la física.
+--   §3d std.ode (M39): RK4 con paso EXACTO — cuatro redondeos
+--       declarados por paso, el lazo demostrable con for.
+--   §4  la frontera ÚNICA Exact↔Approx (M40): los transcendentes por
+--       approx()/exact_checked — las unidades CRUZAN el puente
+--       ([m]/[m/s²] = [s²] → √ corta la unidad).
+--   §5  mensajes-sugerencia (M41): cada E0xxx de este archivo
+--       sugeriría su corrección — el diagnóstico es parte del producto.
+--
+-- Ábaco v0.6.0 · universo Exact · toda pérdida es explícita
+-- ============================================================
+
+module fisico;
+
+import std.physics.*;
+import std.errprop.*;
+import std.fit.*;
+import std.ode.*;
+
+-- ── Unidades del cliente (composición dimensional local) ────────────
+unit m;
+unit s;
+unit kg;
+unit J = kg * m * m / (s * s);
+unit g;
+unit cm3;
+unit gpcm3 = g / cm3;
+unit ms2 = m / s^2;
+
+-- ── §1 (M34): la propiedad NOMBRA el dominio; ensures la DESCARGA ───
+type Masa = Decimal<4, 0>[kg] where 0 .. 9999;
+property masa_no_negativa (kg : Masa) : kg >= 0;
+
+-- La constante CON unidad (exacta por definición SI 2019 — la ROM
+-- porta la cifra dimensionless; el llamador la adosa por composición
+-- local, filosofía del stdlib)
+export function c_ms () -> Decimal<9, 0>[m / s]
+is
+begin
+    return 299792458;
+end c_ms;
+
+-- §3a (M36): E = m·c² EXACTO con la constante DEFINIDORA del SI y el
+-- contrato §1 en la firma. Presupuesto: 4+9 = 13, +9 = 22 ≤ 24.
+-- [kg]·[m/s]·[m/s] = [J] — el checker verifica la derivada local.
+-- Oráculo exacto: E(1 kg) = 89875517873681764 J.
+export function energia_reposo (m : Masa) -> Decimal<24, 0>[J]
+ensures masa_no_negativa(m);
+is
+begin
+    return m * c_ms() * c_ms();
+end energia_reposo;
+
+-- ── §3b (M37): LA MEDICIÓN — ρ = m/V con sus sensibilidades GUM ─────
+-- c_m = ∂ρ/∂m = 1/V = 0.02000 · c_V = |∂ρ/∂V| = m/V² = 0.08000;
+-- u_m = 0.15000 g, u_V = 0.05000 cm³ → contribuciones 0.003 y 0.004
+-- → u_ρ = √(9e-6 + 16e-6) = 0.005 EXACTO → ρ = 4.0000 ± 0.0050 g/cm³.
+export function densidad_punto () -> Decimal<8, 4>[gpcm3]
+is
+begin
+    return 200.0000[g]'div(50.0000[cm3], 4, half_even);
+end densidad_punto;
+
+export function u_densidad () -> Decimal<20, 10>
+is
+begin
+    let c_m = 1.00000'div(50.0000, 5, half_even);
+    let c_V = 200.0000'div(2500.0000, 5, half_even);
+    return combinar_c2(c_m, 0.15000, c_V, 0.05000);
+end u_densidad;
+
+-- ── §3c (M38): LA CALIBRACIÓN — la recta sobre las sumas suficientes ─
+-- Sonda 25/55/65/95 °C con R = (112, 123, 120, 141): m = 4000/10000,
+-- b = 1000000/10000, s = √(50/2), u_m = 5/√2500, u_b = 5·√1.69.
+-- Oráculos: 0.4000 · 100.0000 · 5.0000 · 0.1000 · 6.5000.
+export function cal_pendiente () -> Result<Decimal<21, 4>>
+is
+begin
+    return pendiente(4, 30760.00, 240.0, 496.0, 16900.00);
+end cal_pendiente;
+
+export function cal_intercepto () -> Result<Decimal<24, 4>>
+is
+begin
+    return intercepto(4, 30760.00, 240.0, 496.0, 16900.00);
+end cal_intercepto;
+
+export function cal_s_residuo () -> Result<Decimal<18, 4>>
+is
+begin
+    return s_resid6(4, 240.0, 496.0, 16900.00, 30760.00, 61954.00);
+end cal_s_residuo;
+
+export function cal_u_pendiente () -> Result<Decimal<20, 4>>
+is
+begin
+    let s = s_resid6(4, 240.0, 496.0, 16900.00, 30760.00, 61954.00)?;
+    return u_pendiente(s, 2500.00);
+end cal_u_pendiente;
+
+export function cal_u_intercepto () -> Result<Decimal<26, 4>>
+is
+begin
+    let s = s_resid6(4, 240.0, 496.0, 16900.00, 30760.00, 61954.00)?;
+    return u_intercepto(s, 4, 240.0, 2500.00);
+end cal_u_intercepto;
+
+-- ── §3d (M39): LA DINÁMICA — RK4 con paso EXACTO ────────────────────
+-- Decaimiento y' = −k·y con z = k·h = 0.024: RK4 integra el polinomio
+-- de Taylor grado 4 SIN error → y₁ = 100·P(0.024) exacto a 12 decimales.
+-- Oráculos: 97.628570982400 · 90.846401631470 (4 pasos por el lazo).
+export function actividad_1paso () -> Result<Decimal<20, 12>>
+is
+begin
+    return paso_decaimiento(100.000000000000, 0.02, 1.20);
+end actividad_1paso;
+
+export function actividad_4pasos () -> Result<Decimal<20, 12>>
+is
+begin
+    return evoluciona<4>(100.000000000000, 0.02, 1.20);
+end actividad_4pasos;
+
+-- ── §4 (M40): EL PÉNDULO — los transcendentes por la única frontera ─
+-- T = 2π√(L/g): L y g entran EXACTOS y approx los cruza con la unidad
+-- intacta; el checker lleva [m]/[m/s²] = [s²] EN el flotante y √ corta
+-- la unidad. exact_checked vuelve con UN redondeo half_even.
+-- Oráculo (IEEE determinista): T = 2.007089923 s para L = 1 m, g = 9.8.
+export function pendulo () -> Result<Decimal<10, 9>[s]>
+is
+begin
+    let pi = atan2(0.0f64, -1.0f64);
+    let fa = approx(1.000000[m]);
+    let ga = approx(9.800000[ms2]);
+    let T  = 2.0f64 * pi * sqrt(fa / ga);
+    return exact_checked<10, 9>(T);
+end pendulo;

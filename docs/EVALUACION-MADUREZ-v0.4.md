@@ -276,3 +276,23 @@ roadmap M15+.
   ABACO-VS-LEAN §5 está CUMPLIDA. Pendiente v0.5+ (marquee restante):
   intervalo 1ª clase, salida de texto, registro remoto de paquetes;
   física: errprop simbólico puro, sistemas rígidos, fit no lineal.
+
+- **M42 ✓ — el demo maestro (v0.6.0, la consolidación)** (entregada): las
+  seis lecciones del destilado de Lean en UN solo programa — fisico.aba
+  compone cuatro ROM, la propiedad §1 en la firma, la medición §3b, la
+  recta §3c, la dinámica §3d y el péndulo §4 con unidades cruzando la
+  frontera; §5 demostrado en vivo (la ayuda específica manda). Las 6 robos
+  de la pregunta fundacional: ENTREGADAS. Pendiente (marquee técnico):
+  intervalo 1ª clase, salida de texto, registro remoto de paquetes;
+  física: errprop simbólico puro, sistemas rígidos, fit no lineal.
+
+## El destilado de Lean: LAS SEIS ROBOS — ENTREGADAS (v0.6.0)
+
+| Lección | Hito | Promesa cumplida |
+|---|---|---|
+| §1 property/ensures | M34 | la propiedad se NOMBRA y el solver la descarga en firma y call site |
+| §2 abaco audit | M35 | la superficie de confianza + watermark en el lock |
+| §3 mathlib | M36–M39 | constantes SI exactas, GUM por modelo, ajuste de la recta, RK4 — TODO exacto |
+| §4 Exact↔Approx | M40 | la frontera única con Err honesto y diferencial bit a bit |
+| §5 mensajes-sugerencia | M41 | cada E0xxx llega con su corrección |
+| el físico completo | M42 | las seis en un solo programa |

@@ -1322,3 +1322,27 @@ La específica manda: los sitios que ya portaban .help (E0501, E0601, E0701,
 E9990-sqrt…) siguen mostrando SU texto; el registro solo respalda. Suite:
 546 tests verdes --workspace (m41 añade 25: 23 CLI + 2 de registro);
 0 warnings; humo 23/23.
+
+## M42 — EL DEMO MAESTRO de v0.6.0 (post-MVP, 2026-12-01)
+
+Workbench `examples/fisico.aba` (24º cliente): las seis lecciones del
+destilado de Lean para el físico en UN solo programa — cuatro ROM importadas
+juntas (physics·errprop·fit·ode), la propiedad §1 en la firma y el puente §4
+con unidades. Todo con oráculos de sus hitos:
+
+| Vector | Valor | Fuente |
+|---|---|---|
+| `energia_reposo(1)` | `89875517873681764` | §1+§3a: ensures en la firma + E = m·c² EXACTO (c² cuadrado exacto de 299792458) |
+| `densidad_punto()` | `4.0000` | §3b: ρ = 200.0000[g]/50.0000[cm3] (R3, divisores literales) |
+| `u_densidad()` | `0.0050000000` | §3b: GUM §5.1.2 — c_m·u_m y c_V·u_V en cuadratura exacta → ρ = 4.0000 ± 0.0050 |
+| `cal_pendiente()` | `Ok(0.4000)` | §3c: m = 4000/10000 sobre las sumas suficientes |
+| `cal_intercepto()` | `Ok(100.0000)` | §3c: b = 1000000/10000 — recupera R₀ |
+| `cal_s_residuo()` | `Ok(5.0000)` | §3c: la identidad de las sumas |
+| `cal_u_pendiente()` | `Ok(0.1000)` | §3c: u_m = s/√scat |
+| `cal_u_intercepto()` | `Ok(6.5000)` | §3c: u_b = s·√1.69 (√1.69 = 1.3) |
+| `actividad_1paso()` | `Ok(97.628570982400)` | §3d: RK4 con P(z) exacto a 12 decimales |
+| `actividad_4pasos()` | `Ok(90.846401631470)` | §3d: el lazo `for` demostrable |
+| `pendulo()` | `Ok(2.007089923)` | §4: T = 2π√(L/g) con las unidades cruzando la única frontera |
+| error E0301 del propio corpus | `ayuda:` SIEMPRE | §5 demostrado en vivo: la ayuda específica del sitio manda sobre la canónica |
+
+Suite: 555 tests verdes --workspace (m42 añade 9); 0 warnings; humo 24/24.
