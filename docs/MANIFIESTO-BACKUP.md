@@ -43,7 +43,7 @@ individuales ⭐. La historia completa es **22/22 tarballs** en Drive.
 | ARQUITECTURA-v0.5.7-m40.md | `1f4UhnoCtUFlbzF5elslkYe49oQex-SSt` |
 | GOLDEN-CORPUS-v1-m40.md | `1d1mnSkB50oUFFk9iHt95CIsWDTYOaKMi` |
 | EVALUACION-MADUREZ-v0.4-m40.md | `1xh41XQBjA6f1OuTn2ZbBwPHS7n_-DvJK` |
-| MANIFIESTO-BACKUP-v0.5.7-m40.md | `PEND-M40-MAN` |
+| MANIFIESTO-BACKUP-v0.5.7-m40.md | `1FgY7_hl_spEiN-Ces6kWaF289WW_XQPb` |
 | README-v0.5.6-m39.md | `1k1IOCjJJ1ShULAAQaGH3tfe4R7MtdKqq` |
 | ARQUITECTURA-v0.5.6-m39.md | `1lhZprHDVIgu6_tdccg14zVFK6sE6iOP9` |
 | GOLDEN-CORPUS-v1-m39.md | `1e1NRlUb3weNQNnGhDupdNHfMlrp7fekp` |
@@ -98,9 +98,12 @@ persisten en el workspace local — la historia tiene redundancia doble
 archivo individual ⭐.
 
 **Actualizado hasta M40 (v0.5.7):** docs individuales m40 en Drive ⭐ —
-README-v0.5.7-m40.md · ARQUITECTURA-v0.5.7-m40.md · GOLDEN-CORPUS-v1-m40.md ·
-EVALUACION-MADUREZ-v0.4-m40.md · MANIFIESTO-BACKUP-v0.5.7-m40.md (este
-archivo) — los IDs se registran en la tabla §2 tras el upload.
+README-v0.5.7-m40.md `1ASHKRZiRR7XlWffohDcg2xgA4MZPWuje` ·
+ARQUITECTURA-v0.5.7-m40.md `1f4UhnoCtUFlbzF5elslkYe49oQex-SSt` ·
+GOLDEN-CORPUS-v1-m40.md `1d1mnSkB50oUFFk9iHt95CIsWDTYOaKMi` ·
+EVALUACION-MADUREZ-v0.4-m40.md `1xh41XQBjA6f1OuTn2ZbBwPHS7n_-DvJK` ·
+MANIFIESTO-BACKUP-v0.5.7-m40.md `1FgY7_hl_spEiN-Ces6kWaF289WW_XQPb`
+(este archivo).
 
 **Hasta M39 (v0.5.6):** docs individuales m39 en Drive ⭐ —
 README-v0.5.6-m39.md `1k1IOCjJJ1ShULAAQaGH3tfe4R7MtdKqq` ·
