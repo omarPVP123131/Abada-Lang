@@ -205,3 +205,11 @@ roadmap M15+.
   valor devuelto en la propiedad), propiedades exportables con el
   paquete, and/or en cuerpos (una comparación por propiedad hoy —
   varias ensures compensan).
+
+- **M35 ✓ — abaco audit + watermark** (entregada): la superficie de
+  confianza consultable (huella del kernel EMBEBIDA en el binario,
+  contratos, assumes por nombre y línea, estrategias, externals, rng;
+  --prove descarga antes de reportar) y la honestidad en la cadena de
+  suministro (pkg install firma las obligaciones del vendido en
+  abaco.lock; pkg verify las reporta). Pendiente v0.5+: audit --json
+  para CI y export de la huella del kernel a un canal público.

@@ -42,7 +42,7 @@ end quincena;
 ```bash
 cd checker
 cargo build --release            # cero dependencias externas — solo std
-cargo test --release --workspace # 439 tests: unit por crate + m0…m32 e2e
+cargo test --release --workspace # 464 tests: unit por crate + m0…m35 e2e
 ```
 
 El binario único `target/release/abaco_checker` hace todo:
@@ -56,6 +56,7 @@ $B --fmt examples/analisis.aba               # forma canónica (invariante parse
 $B --emit-c examples/eigen.aba > eigen.c     # backend C99 Zero-Heap + ABI documentada
 $B --exec examples/cargador.aba total ""     # leer_csv: 34.875 exacto desde datos.csv
 $B --prove examples/simstat.aba              # descarga obligaciones assume demostrables
+$B --audit examples/auditoria.aba            # superficie de confianza: kernel, contratos, assumes, externals
 
 $B lsp                                       # servidor LSP (diagnósticos, fmt, hover, definition)
 $B pkg install mi-paquete/                   # gestor de paquetes (vendor + lock determinista)
@@ -117,14 +118,16 @@ notas con los valores que el solver conocía y ayuda de corrección.
 
 ## Estado
 
-**v0.5.1** — hitos M0…M34 cerrados: núcleo exacto (M0–M2), pruebas y linking
+**v0.5.2** — hitos M0…M35 cerrados: núcleo exacto (M0–M2), pruebas y linking
 (M3–M6), stdlib ROM (M7–M9), universos Exact/Approx (M4/M14), raíces y mod
 (M13/M22–M24), RNG determinista (M24), identidad de intervalos (M25),
 formateador canónico (M26), LSP completo (M27–M29), I/O de datos (M30),
 gestor de paquetes (O-6, M31), Monte Carlo real (M32), workspace
 profesional (M33), **`property`/`ensures` — el destilado de Lean: la
 propiedad se nombra y el solver de intervalos es la táctica que la
-descarga en la firma y en cada call site (M34)**.
+descarga en la firma y en cada call site (M34)**, **`abaco audit` — la
+superficie de confianza a lo `#print axioms` + watermark de assumes en
+`abaco.lock` (M35)**.
 
-**439 tests verdes** (`cargo test --release --workspace`), 0 warnings,
-humo 16/16 clientes, prueba diferencial Rust/C bit a bit con gcc.
+**464 tests verdes** (`cargo test --release --workspace`), 0 warnings,
+humo 18/18 clientes, prueba diferencial Rust/C bit a bit con gcc.

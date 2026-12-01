@@ -135,12 +135,21 @@ exhibió tres fugas históricas que se corrigieron en el momento:
   suite (M11) y se compara bit a bit con el intérprete — cazó la
   violación de `const` de M30 y el `fn(, b0)` de llamadas 0-params de M32.
 
+* **El audit es la superficie de confianza (M35).** `--audit` consulta el
+  manifiesto y da veredicto (CONFIANZA COMPLETA / OBLIGACIONES DECLARADAS /
+  FALLA): la huella FNV-1a 64 de kernel.rs y backend_c.rs viaja EMBEBIDA en
+  el binario (`include_str!` — el binario porta la huella de lo que compiló),
+  los contratos/assumes/estrategias/externals/rng quedan por nombre, y
+  `--prove` intenta la descarga antes de reportar. El lock de paquetes firma
+  las obligaciones `assume` del vendido (count + digest FNV + muestra): la
+  honestidad viaja en la cadena de suministro.
+
 ## 5. Testing
 
-* **439 tests** en el workspace: unittests inline por crate (48) + las
-  baterías de aceptación `tests/m0.rs … m32.rs` (391) contra el binario
+* **464 tests** en el workspace: unittests inline por crate (48) + las
+  baterías de aceptación `tests/m0.rs … m35.rs` (416) contra el binario
   real y la lib.
-* **Humo:** los 16 clientes de `examples/` deben verificar (`[OK]`) en
+* **Humo:** los 18 clientes de `examples/` deben verificar (`[OK]`) en
   cada cierre de hito.
 * **Oráculos externos:** GOLDEN-CORPUS documenta el valor esperado y de
   dónde sale (python/f64 del anfitrión para el universo Approx; aritmética

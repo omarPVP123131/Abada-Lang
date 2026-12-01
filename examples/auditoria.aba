@@ -1,0 +1,39 @@
+-- ============================================================
+-- auditoria.aba — M35: abaco audit (la superficie de confianza)
+-- El "sorry honesto": una obligación assume DECLARADA, una estrategia
+-- 'round EXPLÍCITA y un contrato ensures demostrado en la firma.
+-- Ábaco v0.5 · universo Exact · toda pérdida es explícita
+-- ============================================================
+
+module auditoria;
+
+unit USD;
+
+-- 1. Tipo exacto y acotado (el where alimenta los intervalos)
+type Salario = Decimal<8, 2>[USD] where 0.00 .. 99999.99;
+
+-- 2. Contrato M34: demostrado en la FIRMA por el where 0.00 .. del tipo
+property no_negativo (x : Salario) : x >= 0.00[USD];
+
+-- 3. líquido: contrato descargado en la firma
+--    Oráculo exacto: 50000.00 - 100.00 = 49900.00
+export function liquido (base : Salario) -> Decimal<8, 2>[USD]
+    ensures no_negativo(base);
+is
+begin
+    let neto = base - 100.00[USD];
+    return neto;
+end liquido;
+
+-- 4. retención: obligación assume DECLARADA (el audit la reporta por su
+--    nombre — descargarla con demostración es trabajo del desarrollador)
+--    + estrechamiento 'round EXPLÍCITO (el manifiesto lo registra)
+--    Oráculo exacto: 50000.00 * 0.15 = 7500.0000 → 'round half_even → 7500.00
+export function retiene (base : Salario) -> Decimal<8, 2>[USD]
+is
+begin
+    assume(base >= 1000.00[USD]);
+    let tasa : Decimal<3, 2> = 0.15;
+    let cuota = base * tasa;
+    return cuota'round(2, half_even);
+end retiene;

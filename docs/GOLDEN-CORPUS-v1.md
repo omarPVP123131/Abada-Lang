@@ -1119,3 +1119,48 @@ CALLEE (firma); en el call site la instancia es POSICIONAL con los
 intervalos reales de los argumentos — el dato del Flujo C afina el `where`.
 
 Suite: 452 tests verdes --workspace (m34 añade 13); 0 warnings; humo 17/17.
+
+## M35 — abaco audit: la superficie de confianza (post-MVP, 2026-11-30)
+
+Herramienta nueva `--audit <fuente> [--prove]` + WATERMARK de assumes en
+abaco.lock. Oráculos EXACTOS, todos al primer tiro:
+
+| Vector | Valor | Fuente |
+|---|---|---|
+| huellas del kernel | `fnv64:c712b1a2b8e9ab09` (kernel.rs) · `fnv64:89fb3a841ee52d23` (backend_c.rs) | EMBEBIDAS en el binario (include_str!): cambian con el núcleo — el test exige 16 hex y que difieran |
+| `liquido("50000.00")` | `49900.00` | --exec; ensures no_negativo DEMOSTRADA en firma |
+| `retiene("50000.00")` | `7500.00` | 50000.00 × 0.15 = 7500.0000 → 'round(2, half_even); la obligación assume(base >= 1000.00) pasa en runtime |
+| lock del watermark | JSON EXACTO (abajo) | digest = FNV-1a 64 de "duplica: x ≥ 1.00" — computado por el test con el MISMO show() |
+| audit + --prove | veredicto VOLTEA | assume(a >= 0.00) con where 0.00.. : sin prove → OBLIGACIONES DECLARADAS: 1; con prove → auto-descargado=1 + CONFIANZA COMPLETA |
+| audit simstat.aba | rng std.random · rom=2 · 'div=1 · OBLIGACIONES: 2 (normaliza) | la superficie declarada del corpus Monte Carlo |
+| audit contratos.aba | 3 ensures · 2 firma · 1 call site · CONFIANZA COMPLETA | M34 visto por el audit |
+
+El reporte EXACTO del corpus auditoria.aba (determinismo byte a byte, testeado):
+
+```
+══ AUDIT — auditoria ══
+fuente:       examples/auditoria.aba
+kernel:       fnv64:c712b1a2b8e9ab09 (kernel.rs) · fnv64:89fb3a841ee52d23 (backend_c.rs) · espejo C bajo prueba diferencial (M11/M32)
+check:        OK · 3 nota(s) en manifiesto
+contratos:    1 ensures · 1 descargada(s) en firma · 0 obligación(es) de call site
+assumes:      1 obligación(es) de prueba
+  · retiene: base ≥ 1000.00[u] (línea 35)
+estrategias:  'round=1 · 'div=0 · checked=0 · saturate=0 · auto-descargado=0
+externals:    csv=0 · rom=0 módulo(s) std.* · vendor: sin abaco.lock (no es un paquete vendorizado)
+rng:          ausente
+veredicto:    OBLIGACIONES DECLARADAS: 1 — honestidad sobre presunción (--prove las intenta descargar)
+```
+
+El lock EXACTO del watermark (dep con un agujero declarado):
+
+```
+{"pkg":"demo","version":"1.0.0","entries":[{"name":"helper","version":"1.0.0","hash":"fnv64:03159f6d1bde19c0","source":"lib/helper.aba"}],"assumes":[{"module":"helper","count":1,"digest":"fnv64:78304af0c6b624a0","first":"duplica: x ≥ 1.00"}]}
+```
+
+(pkg verify sobre él: `ok: 1 dep(s) con hash íntegro · proyecto verifica` + `· assumes en el lock: 1 obligación(es) en 1 módulo(s) — el vendido declara agujeros (audítalos antes de confiar)`)
+
+Semántica del audit: minería textual del manifiesto para estrategias (documentada
+en ARQUITECTURA); leer_csv contado del AST COMPLETO (no del texto); el vendor se
+consulta con pkg verify REAL. Sin gramática ni códigos E nuevos.
+
+Suite: 464 tests verdes --workspace (m35 añade 12); 0 warnings; humo 18/18.

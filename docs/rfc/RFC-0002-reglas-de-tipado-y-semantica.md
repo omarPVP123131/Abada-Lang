@@ -1,7 +1,7 @@
 # RFC-0002: Reglas de Tipado Precisas, Semántica Operacional y Cierre de Decisiones Abiertas
 
 **Autor:** Omar Palomares Velasco (`@omarPVP123131`)
-**Estado:** Borrador v0.3.31 para revisión de ingeniería (M0–M34 implementados y verdes)
+**Estado:** Borrador v0.3.32 para revisión de ingeniería (M0–M35 implementados y verdes)
 **Depende de:** RFC-0001
 **Implementación de referencia:** Rust (Semantic Analyzer & Constraint Solver)
 **Fecha:** 2026-11-27
@@ -433,6 +433,8 @@ error[E0301]: los vectores de unidades no coinciden en la suma
 
 **M34 (post-MVP, 2026-11-30):** PROPERTY / ENSURES — el destilado de Lean. `property N(params) : UNA comparación;` nombra la proposición y el SOLVER de intervalos es la táctica: descarga AUTOMÁTICA, decidible y con contraejemplo, sin sesión interactiva ni tácticas. Descarga en la FIRMA (intervalos declarados: nota DEMOSTRADA u obligación visible en el manifiesto) y en CADA CALL SITE (intervalos reales de los argumentos, instancia POSICIONAL — los args de la cláusula viven en el espacio del callee). Violar en un call site es E0209 con contraejemplo exacto y span de la llamada. El contrato es autocontenido en FnInfo y CRUZA MÓDULOS con inject_external. Familia nueva E0206…E0210. Corpus: examples/contratos.aba (nómina con no_negativo demostrada en firma + presupuesto_cubre relacional descargada por call sites) con oráculo exacto nomina = 103000.00. Suite: 452/452 --workspace (m34 añade 13), 0 warnings, humo 17/17.
 
+**M35 (post-MVP, 2026-11-30):** ABACO AUDIT — la superficie de confianza (el destilado de `#print axioms`). `--audit <fuente>` consulta TODO lo que el manifiesto registra y da veredicto: huella FNV-1a 64 de kernel.rs/backend_c.rs EMBEBIDA en el binario (include_str! — el binario porta la huella de lo que compiló), veredicto del check, contratos ensures (descargadas en firma vs obligaciones de call site), obligaciones assume por nombre y línea, estrategias 'round/'div/checked/saturate/auto-descargado, externals (leer_csv del AST completo · rom std.* · pkg verify REAL del vendor) y rng determinista. Veredictos: CONFIANZA COMPLETA / OBLIGACIONES DECLARADAS / FALLA DE VERIFICACIÓN; `--prove` intenta la descarga antes de reportar (el veredicto VOLTEA). WATERMARK: pkg install verifica cada dep CON SU CLAUSURA y firma sus obligaciones assume en abaco.lock ({module, count, digest FNV-1a 64, first}) — pkg verify las reporta: la honestidad viaja en la cadena de suministro. Herramienta pura: SIN cambios de gramática ni códigos E nuevos. Suite: 464/464 --workspace (m35 añade 12), 0 warnings, humo 18/18.
+
 **Criterio de éxito de M0:** el solver tipa el ejemplo del RFC-0001 con sus cuatro álgebras y produce diagnósticos de calidad — si eso funciona, el resto del pipeline es trabajo conocido.
 
 ---
@@ -543,3 +545,4 @@ Notas de la corrección:
 | 0.3.29 | 2026-11-30 | M32 (post-MVP): SIMSTAT SOBRE STD.RANDOM — la deuda M24 pagada: Monte Carlo real (uniformes16, media f64, estima_pi = 3.25 exacto) con semilla fija — reproducible bit a bit; oráculos EXTERNOS de anfitrión (python f64); el check de corpus en tests migrado a check de PROYECTO; gcc cazó `fn(, b0)` (llamadas 0-params en C); §12 con M32 (439 tests) |
 | 0.3.30 | 2026-11-30 | M33 (post-MVP): REFACTOR ARQUITECTÓNICO — workspace de 7 crates con capas unidireccionales + facade con la API histórica; SIN cambios semánticos (la aceptación ES la suite intacta: 439/439 --workspace, 0 warnings, humo 16/16); tres fugas de capa expuestas y corregidas (RMode y fmt_val al dominio, parse_module documentado); README + ARQUITECTURA + ABACO-VS-LEAN |
 | 0.3.31 | 2026-11-30 | M34 (post-MVP): PROPERTY/ENSURES — el destilado de Lean: propiedad nombrada descargada por el SOLVER de intervalos (sin tácticas); descarga en firma + en cada call site con instancia POSICIONAL; E0209 con contraejemplo exacto; contratos que cruzan módulos con inject_external; §4.5 nueva; corpus contratos.aba con oráculo 103000.00; 452/452 --workspace |
+| 0.3.32 | 2026-11-30 | M35 (post-MVP): ABACO AUDIT — la superficie de confianza a lo #print axioms: huella del kernel EMBEBIDA en el binario, contratos/assumes/estrategias/externals/rng consultables con veredicto; --prove descarga antes de reportar; WATERMARK de assumes en abaco.lock (count+digest+muestra por dep) reportado por pkg verify; SIN gramática ni códigos nuevos; 464/464 --workspace |

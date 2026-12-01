@@ -16,6 +16,8 @@ use abaco_checker::ir::backend_c;
 use abaco_checker::ir::interp;
 use abaco_checker::ir::lower::lower_module;
 
+mod audit;
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.is_empty() {
@@ -37,6 +39,20 @@ fn main() {
             bench_mode(&args[1], &args[2], n, opt)
         }
         "--manifest" if args.len() >= 2 => manifest_mode(&args[1], prove),
+        "--audit" if args.len() >= 2 => {
+            match audit::run(&args[1], prove) {
+                Ok((report, ok)) => {
+                    print!("{}", report);
+                    if !ok {
+                        std::process::exit(1);
+                    }
+                }
+                Err(e) => {
+                    eprintln!("{}", e);
+                    std::process::exit(1);
+                }
+            }
+        }
         "--fmt" if args.len() >= 2 => fmt_mode(&args[1]),
         "lsp" | "--lsp" => abaco_checker::tools::lsp::run(),
         "pkg" if args.len() >= 2 => {

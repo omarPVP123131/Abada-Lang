@@ -6,6 +6,7 @@
 //!   abaco.pkg      — manifiesto: { "pkg", "version", "entry"?, "deps": [ … ] }
 //!   vendor/        — caché local: UN archivo `<nombre>.aba` por dependencia
 //!   abaco.lock     — resolución FIRMADA por contenido: { "pkg", "version",
+//!                    "entries", "assumes" (marcas M35: agujeros declarados),
 //!                    "entries": [ { name, version, hash, source } ] }
 //!
 //! La huella de contenido es FNV-1a 64 (cero dependencias) — el lock es
@@ -69,6 +70,18 @@ pub struct Entrada {
     pub source: String,
 }
 
+/// M35 — marca de assumes en el lock: el "sorry honesto" de la cadena de
+/// suministro. Las obligaciones `assume` DECLARADAS por una dependencia
+/// quedan firmadas (count + digest FNV-1a 64 + muestra) — quien descarga
+/// el paquete sabe EXACTAMENTE qué agujeros declarados trae.
+#[derive(Debug, Clone)]
+pub struct Marca {
+    pub module: String,
+    pub count: usize,
+    pub digest: String,
+    pub first: String,
+}
+
 /// FNV-1a 64-bit (cero dependencias): la huella de contenido del vendor.
 pub fn fnv1a64(data: &str) -> String {
     let mut h: u64 = 0xcbf29ce484222325;
@@ -124,12 +137,48 @@ pub fn read_manifest(dir: &Path) -> Result<Manifest, String> {
 
 // ─── Install: vendorizar + lock ──────────────────────────────────────────────
 
+/// M35 — obligaciones assume de una dep verificada CON SU CLAUSURA
+/// (hermanos del paquete). Devuelve (obligaciones "func: detail", …);
+/// clausura que no descubre → vacío (verify reporta la marca tal cual).
+fn obligaciones_de(src_path: &Path) -> Vec<String> {
+    let path = match src_path.to_str() {
+        Some(p) => p.to_string(),
+        None => return Vec::new(),
+    };
+    (|| -> Option<Vec<String>> {
+        let project = abaco_app::link::discover(&path).ok()?;
+        let flat = abaco_app::link::flatten(&project.deps);
+        let out = abaco_app::check::check_project(&project.main, &flat, false);
+        Some(
+            out.assumes
+                .iter()
+                .map(|a| format!("{}: {}", a.func, a.detail))
+                .collect::<Vec<_>>(),
+        )
+    })()
+    .unwrap_or_default()
+}
+
+/// M35 — la marca completa: count + digest determinista + muestra.
+fn marca_de(src_path: &Path, module: &str) -> Marca {
+    let obs = obligaciones_de(src_path);
+    let n = obs.len();
+    if n == 0 {
+        return Marca { module: module.to_string(), count: 0, digest: String::new(), first: String::new() };
+    }
+    let mut sorted = obs.clone();
+    sorted.sort();
+    let digest = fnv1a64(&sorted.join("\n"));
+    Marca { module: module.to_string(), count: n, digest, first: obs[0].clone() }
+}
+
 pub fn install(dir: &Path) -> Result<String, String> {
     let man = read_manifest(dir)?;
     let vendor_dir = dir.join(VENDOR);
     std::fs::create_dir_all(&vendor_dir)
         .map_err(|e| format!("PKG-E0100: no se pudo crear {}: {}", vendor_dir.display(), e))?;
     let mut entradas: BTreeMap<String, Entrada> = BTreeMap::new();
+    let mut marcas: BTreeMap<String, Marca> = BTreeMap::new();
     let mut report = String::new();
     for dep in &man.deps {
         let src_path = dir.join(&dep.path);
@@ -156,6 +205,19 @@ pub fn install(dir: &Path) -> Result<String, String> {
             dep.name.clone(),
             Entrada { name: dep.name.clone(), version: dep.version.clone(), hash: hash.clone(), source: dep.path.clone() },
         );
+        // M35 — WATERMARK: la honestidad viaja en el lock. La dep se
+        // verifica con su clausura y sus obligaciones assume quedan
+        // firmadas (count + digest FNV-1a 64 + muestra del detail).
+        let marca = marca_de(&src_path, &dep.name);
+        if marca.count > 0 {
+            report.push_str(&format!(
+                "marca de assumes: {} {} obligación(es) (digest {})\n",
+                dep.name,
+                marca.count,
+                &marca.digest[..16]
+            ));
+            marcas.insert(dep.name.clone(), marca);
+        }
         report.push_str(&format!("vendida: {} {} (desde {})\n", dep.name, &hash[..16], dep.path));
     }
     // Lock DETERMINISTA: entradas ordenadas por nombre (BTreeMap), una línea.
@@ -171,11 +233,24 @@ pub fn install(dir: &Path) -> Result<String, String> {
             )
         })
         .collect();
+    let marcas_json: Vec<String> = marcas
+        .values()
+        .map(|m| {
+            format!(
+                "{{\"module\":\"{}\",\"count\":{},\"digest\":\"{}\",\"first\":\"{}\"}}",
+                jescape(&m.module),
+                m.count,
+                jescape(&m.digest),
+                jescape(&m.first)
+            )
+        })
+        .collect();
     let lock = format!(
-        "{{\"pkg\":\"{}\",\"version\":\"{}\",\"entries\":[{}]}}",
+        "{{\"pkg\":\"{}\",\"version\":\"{}\",\"entries\":[{}],\"assumes\":[{}]}}",
         jescape(&man.pkg),
         jescape(&man.version),
-        items.join(",")
+        items.join(","),
+        marcas_json.join(",")
     );
     std::fs::write(dir.join(LOCK), &lock)
         .map_err(|e| format!("PKG-E0100: no se pudo escribir el lock: {}", e))?;
@@ -244,6 +319,25 @@ pub fn verify(dir: &Path) -> Result<String, String> {
         report.push_str(" · proyecto verifica");
     }
     report.push('\n');
+    // M35 — el lock puede traer MARCAS de assumes (obligaciones declaradas
+    // del vendido): la honestidad viaja en la cadena de suministro.
+    let mut n_marcas = 0usize;
+    let mut mods_marcas = 0usize;
+    if let Some(arr) = j.get("assumes").and_then(|v| v.as_arr()) {
+        for m in arr {
+            let count = m.get("count").and_then(|v| v.as_f64()).unwrap_or(0.0) as usize;
+            if count > 0 {
+                n_marcas += count;
+                mods_marcas += 1;
+            }
+        }
+    }
+    if n_marcas > 0 {
+        report.push_str(&format!(
+            "· assumes en el lock: {} obligación(es) en {} módulo(s) — el vendido declara agujeros (audítalos antes de confiar)\n",
+            n_marcas, mods_marcas
+        ));
+    }
     Ok(report)
 }
 
