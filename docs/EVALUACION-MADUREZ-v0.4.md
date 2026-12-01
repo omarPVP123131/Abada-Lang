@@ -264,3 +264,15 @@ roadmap M15+.
   Pendiente v0.5+ (marquee): mensajes-sugerencia §5 (cada E0xxx sugiere la
   corrección), intervalo 1ª clase, salida de texto, registro remoto de
   paquetes; física: errprop simbólico puro, sistemas rígidos, fit no lineal.
+
+- **M41 ✓ — mensajes-sugerencia (§5 del destilado, el marquee)** (entregada):
+  el registro canónico DiagCode::sugerencia() da una corrección CONCRETA a
+  cada uno de los 24 códigos (exhaustivo por construcción); el render la usa
+  como respaldo cuando el sitio no aportó .help — la específica manda, la
+  canónica entra siempre, también en --diag=json — y una sola mecánica cubre
+  los ~220 sitios sin tocarlos. El corpus negativo ×21 familias afirma
+  código + ayuda por CLI. El diagnóstico de Ábaco es ahora COMPLETO:
+  código estable + span + contexto + notas + ayuda. La promesa de
+  ABACO-VS-LEAN §5 está CUMPLIDA. Pendiente v0.5+ (marquee restante):
+  intervalo 1ª clase, salida de texto, registro remoto de paquetes;
+  física: errprop simbólico puro, sistemas rígidos, fit no lineal.

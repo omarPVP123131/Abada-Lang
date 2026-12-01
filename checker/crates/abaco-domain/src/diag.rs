@@ -192,6 +192,39 @@ impl DiagCode {
         v
     }
 
+    /// M41 (§5 del destilado de Lean): la SUGERENCIA CANÓNICA por código —
+    /// "cada E0xxx sugiere la corrección". El render la usa como RESPALDO
+    /// cuando el sitio emisor no aportó una ayuda más específica: ningún
+    /// diagnóstico llega al usuario sin decirle cómo corregirlo.
+    pub fn sugerencia(&self) -> &'static str {
+        match self {
+            Self::E0100 => "revisa los imports: el ciclo, el nombre del módulo o la profundidad — cada módulo vive en su propio archivo con el nombre que declara",
+            Self::E0101 => "Decimal<D, F> exige 0 ≤ F ≤ D ≤ 38 — redefine D o F del tipo imposible",
+            Self::E0102 => "estrecha los intermedios con 'round o redefine los tipos (el D de un producto es D_a + D_b)",
+            Self::E0201 => "redondea el literal con 'round(F, modo) o amplía el destino",
+            Self::E0203 => "declara el redondeo explícito: x'round(F, half_even) (R1: solo lo exacto es implícito)",
+            Self::E0204 => "el orden normativo es checked después de 'round — reordena o ajusta la escala del destino",
+            Self::E0205 => "corrige la anotación del let para que coincida con la inferida o elimínala",
+            Self::E0206 => "declara la property en el módulo antes del ensures que la referencia",
+            Self::E0207 => "pasa exactamente los argumentos que declara la property",
+            Self::E0208 => "el cuerpo de una property es UNA comparación lineal (las propiedades se descargan por intervalos exactos)",
+            Self::E0209 => "ajusta el call site a la propiedad del callee (el contraejemplo señala el argumento violador)",
+            Self::E0210 => "borra o renombra la property duplicada",
+            Self::E0301 => "corrige la fórmula o introduce la unidad compuesta correcta (el álgebra de unidades es parte del contrato)",
+            Self::E0401 => "unifica las dimensiones declaradas de la matriz (revisa N×M en la firma)",
+            Self::E0402 => "acota el genérico con `: Dim in 1..K` (la cota alimenta el intervalo del conteo)",
+            Self::E0403 => "los índices son base 1: 1..R y 1..C",
+            Self::E0501 => "aplica checked(...), saturate(...) o assume(...) de forma explícita (R2)",
+            Self::E0601 => "usa checked(x'div(y, F, modo)) para convertir el riesgo en Result",
+            Self::E0602 => "demuestra x ≥ 0 por tipo/cota ('abs, cuadrados) o usa el universo Approx (sqrt)",
+            Self::E0701 => "la frontera es única: convierte con approx(e) o exact_checked<P, F>(e)",
+            Self::E0801 => "reduce D de los tipos globales o mueve el dato al cuerpo de una función",
+            Self::E0802 => "alinea el archivo externo con la firma: dims, escala y rango de las celdas",
+            Self::E0900 => "revisa la gramática v0.3 en la tarjeta de referencia (docs/REFERENCIA-SINTAXIS)",
+            Self::E9990 => "la operación existe en la spec pero no en el prototipo: consulta el estado del hito en los RFC",
+        }
+    }
+
     /// Título en español (idioma de diagnósticos — RFC-0003 v0.3, decisión O-1).
     pub fn title(&self) -> &'static str {
         match self {
@@ -297,19 +330,18 @@ impl Diagnostic {
         for n in &self.notes {
             s.push_str(&format!("   nota: {}\n", n));
         }
-        if let Some(h) = &self.help {
-            s.push_str(&format!("   ayuda: {}\n", h));
-        }
+        // M41: la ayuda específica MANDA; si el sitio no la aportó, la
+        // sugerencia canónica del código entra siempre — ningún error
+        // llega al usuario sin su corrección (§5 del destilado de Lean).
+        let h = self.help.as_deref().unwrap_or(self.code.sugerencia());
+        s.push_str(&format!("   ayuda: {}\n", h));
         s
     }
 
     /// Serialización JSON mínima (cero dependencias) para `--diag=json`.
     pub fn json(&self) -> String {
         let notes: Vec<String> = self.notes.iter().map(|n| format!("\"{}\"", json_escape(n))).collect();
-        let help = match &self.help {
-            Some(h) => format!("\"{}\"", json_escape(h)),
-            None => "null".to_string(),
-        };
+        let help = format!("\"{}\"", json_escape(self.help.as_deref().unwrap_or(self.code.sugerencia())));
         let (line, col) = match self.span {
             Some(sp) if sp.is_real() => (sp.line.to_string(), sp.col.to_string()),
             _ => ("null".to_string(), "null".to_string()),
@@ -382,6 +414,37 @@ mod tests {
         assert!(j.contains("\"col\":7"));
         assert!(j.contains("se esperaba \\\";\\\""));
         assert!(j.contains("nota \\\"con comillas\\\""));
+    }
+
+    #[test]
+    fn m41_toda_variante_tiene_sugerencia_y_render_lleva_ayuda() {
+        // el registro es EXHAUSTIVO (el match compila completo) y no hay
+        // sugerencia vacía: cada código sabe sugerir su corrección
+        let todos = [
+            DiagCode::E0100, DiagCode::E0101, DiagCode::E0102, DiagCode::E0201,
+            DiagCode::E0203, DiagCode::E0204, DiagCode::E0205, DiagCode::E0206,
+            DiagCode::E0207, DiagCode::E0208, DiagCode::E0209, DiagCode::E0210,
+            DiagCode::E0301, DiagCode::E0401, DiagCode::E0402, DiagCode::E0403,
+            DiagCode::E0501, DiagCode::E0601, DiagCode::E0602, DiagCode::E0701,
+            DiagCode::E0801, DiagCode::E0802, DiagCode::E0900, DiagCode::E9990,
+        ];
+        for c in todos {
+            let sug = c.sugerencia();
+            assert!(!sug.is_empty(), "{} sin sugerencia", c.id());
+            let d = Diagnostic::new(c, "detalle mínimo");
+            let r = d.render();
+            assert!(r.contains("ayuda:"), "{} sin ayuda en el render", c.id());
+            assert!(r.contains(sug), "{}: el render no porta la sugerencia", c.id());
+            assert!(d.json().contains("\"help\""), "{} sin help en json", c.id());
+        }
+    }
+
+    #[test]
+    fn m41_la_ayuda_especifica_manda_sobre_la_canonica() {
+        let d = Diagnostic::new(DiagCode::E0601, "divisor").help("ayuda específica del sitio");
+        assert!(d.render().contains("ayuda: ayuda específica del sitio"));
+        let d2 = Diagnostic::new(DiagCode::E0601, "divisor");
+        assert!(d2.render().contains("checked(x'div(y, F, modo))"));
     }
 
     #[test]

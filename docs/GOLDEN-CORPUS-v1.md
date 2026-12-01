@@ -1291,3 +1291,34 @@ imprimen `Ok(·)`; los oráculos son deterministas por IEEE-754:
 | las 8 funciones del puente | C ≡ Rust | prueba diferencial: gcc −lm sobre el C emitido, mantisa IDÉNTICA bit a bit al intérprete |
 
 Suite: 521 tests verdes --workspace (m40 añade 13); 0 warnings; humo 23/23.
+
+## M41 — mensajes-sugerencia: cada E0xxx sugiere la corrección (post-MVP, 2026-12-01)
+
+El corpus de M41 es el NEGATIVO (no hay workbench nuevo): la batería m41.rs
+dispara 21 familias por CLI y afirma código + `ayuda:`. El registro canónico
+vive en `DiagCode::sugerencia()` (abaco-domain/diag.rs) — exhaustivo por
+construcción:
+
+| Código | Disparador | Ayuda renderizada (marquee) |
+|---|---|---|
+| `E0501` | (10−f)² sale del rango del destino | `checked(...), saturate(...) o assume(...)` de forma explícita (R2) |
+| `E0601` | 'div por un parámetro | `checked(x'div(y, F, modo))` para convertir el riesgo en Result |
+| `E0602` | 'sqrt de posiblemente negativo | demuestra x ≥ 0 por tipo/cota (`'abs`, cuadrados) o Approx |
+| `E0701` | 1.0 + 0.5f64 | la frontera es única: `approx(e) o exact_checked<P, F>(e)` |
+| `E0102` | la cascada RK4 con Estado D=26 | estrecha con `'round` o redefine (el D de un producto es D_a + D_b) |
+| `E0204` | checked sobre la escala 8 con destino 4 | el orden normativo es checked después de `'round` |
+| `E0201` | where 1.0000 .. 2.0000 en Decimal<6, 2> | redondea el literal o amplía el destino |
+| `E0203` | parámetro a escala 3 retornado a escala 2 | declara `'round(F, half_even)` (R1) |
+| `E0205` | anotación del let divergente (R10) | corrige la anotación o elimínala |
+| `E0206…E0210` | las 5 familias de property/ensures (M34) | declara la property, aridad, comparación única, call site, duplicada |
+| `E0301` | 1.0[m] + 1.0[s] | corrige la fórmula o la unidad compuesta (el álgebra es parte del contrato) |
+| `E0401` | matmul 2×3 · 2×3 | unifica las dimensiones declaradas |
+| `E0403` | M[0, 1] | los índices son base 1: 1..R y 1..C |
+| `E0100` | ciclo de imports a→b→a | revisa imports/ciclo/nombre/profundidad |
+| `E0900` | `return 1.0` sin `;` | revisa la gramática v0.3 en la tarjeta de referencia |
+| `E9990` | sqrt(4.0) sobre Exact | atraviesa approx() explícito (R4) |
+
+La específica manda: los sitios que ya portaban .help (E0501, E0601, E0701,
+E9990-sqrt…) siguen mostrando SU texto; el registro solo respalda. Suite:
+546 tests verdes --workspace (m41 añade 25: 23 CLI + 2 de registro);
+0 warnings; humo 23/23.
