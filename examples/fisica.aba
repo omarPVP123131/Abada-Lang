@@ -1,0 +1,73 @@
+-- ============================================================
+-- fisica.aba — M36: std.physics (constantes SI exactas + GUM)
+-- La composición dimensional es LOCAL (filosofía del stdlib, como
+-- std.si): las constantes CON unidad se declaran aquí y el corpus
+-- DEMUESTRA que coinciden con la ROM exacta (verificación cruzada).
+-- Ábaco v0.5 · universo Exact · toda pérdida es explícita
+-- ============================================================
+
+module fisica;
+
+import std.physics.*;
+
+-- 1. Unidades del cliente (composición dimensional local)
+unit m;
+unit s;
+unit kg;
+unit J = kg * m * m / (s * s);
+
+-- 2. La constante CON unidad (exacta por definición SI 2019)
+export function c_ms () -> Decimal<9, 0>[m / s] is
+begin
+    return 299792458;
+end c_ms;
+
+-- 3. VERIFICACIÓN CRUZADA con la ROM: la constante local y std.physics
+--    son LA MISMA cifra exacta (el checker descarga la comparación)
+export function c_coincide () -> Boolean
+is
+begin
+    return c() = 299792458;
+end c_coincide;
+
+-- 4. E = m·c² EXACTO: [kg]·[m/s]·[m/s] = [J] (unidad derivada local)
+--    Presupuesto: 4+9 = 13, +9 = 22 dígitos — cabe sin estrechar.
+--    Oráculo exacto: c² = 89875517873681764 → m = 1 kg → E = 89875517873681764
+export function energia_reposo (m : Decimal<4, 0>[kg]) -> Decimal<24, 0>[J]
+is
+begin
+    return m * c_ms() * c_ms();
+end energia_reposo;
+
+-- 5. Propagación GUM (independientes): 4 sensores de masa, u_c = sqrt(Σu²)
+--    Oráculo exacto (3-4-5 del corpus): combinar2(3.000000, 4.000000) = 5.000000
+export function pitagoras_incertidumbre () -> Decimal<11, 6>
+is
+begin
+    return combinar2(3.000000, 4.000000);
+end pitagoras_incertidumbre;
+
+-- 6. La incertidumbre combinada de la medición real del corpus:
+--    sensores u = 0.500000, 1.200000, 0.800000, 0.300000
+--    u_c = sqrt(0.25 + 1.44 + 0.64 + 0.09) = sqrt(2.42)
+export function medicion_real () -> Decimal<11, 6>
+is
+begin
+    return combinar4(0.500000, 1.200000, 0.800000, 0.300000);
+end medicion_real;
+
+-- 7. Constante MEDIDA CODATA 2018 con incertidumbre REPORTADA:
+--    G = 6.67430(15)e-11 — la cifra del estándar es EXACTA como cifra
+--    declarada; su naturaleza estadística es del dominio del llamador.
+--    Oráculos: 0.0000000667430000 y 0.0000000000000015
+export function g_nominal_corpus () -> Decimal<16, 16>
+is
+begin
+    return g_nominal();
+end g_nominal_corpus;
+
+export function g_incertidumbre_corpus () -> Decimal<16, 16>
+is
+begin
+    return g_incertidumbre();
+end g_incertidumbre_corpus;

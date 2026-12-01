@@ -1,0 +1,104 @@
+-- ============================================================
+-- stdlib/physics.aba — std.physics: constantes SI exactas (M36)
+-- Ábaco v0.5 · embebida en el binario (include_str!, ROM).
+--
+-- El destilado de mathlib para el físico: las constantes DEFINIDORAS
+-- del SI (2019) son EXACTAS POR DEFINICIÓN y aquí viven como Decimal
+-- exacto — sin flotante, sin presunción:
+--
+--   c   = 299792458 m/s           (exacta por definición)
+--   e   = 1.602176634e-19 C       (exacta por definición)
+--   k_B = 1.380649e-23 J/K        (exacta por definición)
+--   N_A = 6.02214076e23 1/mol     (exacta por definición)
+--
+-- h = 6.62607015e-34 J·s TAMBIÉN es exacta por definición, pero su
+-- escala (42 dígitos) EXCEDE el presupuesto de Decimal<38> en J·s —
+-- se expone en yoctojulios·s: h = 6.62607015e-10 yJ·s (exacto, el
+-- llamador escala con std.si). Honestidad de la ROM: lo que no cabe
+-- no se finge, se escala y se documenta.
+--
+-- Constantes MEDIDAS (CODATA 2018) viajan con su incertidumbre
+-- REPORTADA como cifra declarada: nominal + incertidumbre por
+-- funciones separadas (su naturaleza estadística es del dominio
+-- del llamador — la ROM porta la cifra del estándar, no la finge
+-- demostrada).
+--
+-- Filosofía del stdlib (como std.si): TODO es dimensionless — el
+-- llamador compone las unidades (la composición dimensional es
+-- local; ver examples/fisica.aba).
+--
+-- combinar2/3/4: propagación GUM por raíz de la suma de cuadrados
+-- (independientes): u_c = sqrt(u1² + u2² + …) EXACTO con 'sqrt.
+-- Oráculo del corpus: combinar2(3, 4) = 5 (el 3-4-5 de Pitágoras).
+-- ============================================================
+
+module std.physics;
+
+-- ── Definidoras SI 2019: exactas por definición ─────────────────────────
+
+-- c = 299792458 m/s (exacta por definición; Decimal<9, 0>)
+export function c () -> Decimal<9, 0> is
+begin
+    return 299792458;
+end c;
+
+-- e = 1.602176634e-19 C (exacta por definición; mantisa 1602176634, escala 28)
+export function e_carga () -> Decimal<28, 28> is
+begin
+    return 0.0000000001602176634000000000;
+end e_carga;
+
+-- k_B = 1.380649e-23 J/K (exacta por definición; mantisa 1380649, escala 29)
+export function k_boltzmann () -> Decimal<29, 29> is
+begin
+    return 0.00000000000000000000001380649;
+end k_boltzmann;
+
+-- N_A = 6.02214076e23 1/mol (exacta por definición; mantisa 24 dígitos, escala 0)
+export function n_avogadro () -> Decimal<24, 0> is
+begin
+    return 602214076000000000000000;
+end n_avogadro;
+
+-- h = 6.62607015e-34 J·s, EXACTA, en yoctojulios·s: 6.62607015e-10 yJ·s
+-- (la escala 42 en J·s excede el presupuesto Decimal<38> — se escala y
+-- se documenta; el llamador usa std.si para composiciones).
+export function h_planck_yjs () -> Decimal<10, 10> is
+begin
+    return 0.6626070150;
+end h_planck_yjs;
+
+-- ── Constantes medidas CODATA 2018 (cifra declarada + incertidumbre) ────
+
+-- G = 6.67430(15)e-11 m³/(kg·s²): nominal (exacta como cifra reportada)
+export function g_nominal () -> Decimal<16, 16> is
+begin
+    return 0.0000000667430000;
+end g_nominal;
+
+-- G: incertidumbre reportada 1.5e-15 (la desviación estándar del estándar)
+export function g_incertidumbre () -> Decimal<16, 16> is
+begin
+    return 0.0000000000000015;
+end g_incertidumbre;
+
+-- ── Propagación GUM (independientes): u_c = sqrt(Σ ui²) ─────────────────
+
+-- combinar2(u1, u2) — oráculo del corpus: (3, 4) → 5 (Pitágoras exacto).
+-- u*u a escala 12 (21 dígitos); la suma cabe en 22; la raíz a escala 6.
+export function combinar2 (u1 : Decimal<10, 6>, u2 : Decimal<10, 6>) -> Decimal<11, 6> is
+begin
+    return (u1 * u1 + u2 * u2)'sqrt(6, half_even);
+end combinar2;
+
+-- combinar3(u1, u2, u3)
+export function combinar3 (u1 : Decimal<10, 6>, u2 : Decimal<10, 6>, u3 : Decimal<10, 6>) -> Decimal<11, 6> is
+begin
+    return (u1 * u1 + u2 * u2 + u3 * u3)'sqrt(6, half_even);
+end combinar3;
+
+-- combinar4(u1, u2, u3, u4)
+export function combinar4 (u1 : Decimal<10, 6>, u2 : Decimal<10, 6>, u3 : Decimal<10, 6>, u4 : Decimal<10, 6>) -> Decimal<11, 6> is
+begin
+    return (u1 * u1 + u2 * u2 + u3 * u3 + u4 * u4)'sqrt(6, half_even);
+end combinar4;

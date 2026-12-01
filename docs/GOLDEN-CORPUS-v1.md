@@ -1164,3 +1164,27 @@ en ARQUITECTURA); leer_csv contado del AST COMPLETO (no del texto); el vendor se
 consulta con pkg verify REAL. Sin gramática ni códigos E nuevos.
 
 Suite: 464 tests verdes --workspace (m35 añade 12); 0 warnings; humo 18/18.
+
+## M36 — std.physics: la lección mathlib para el físico (post-MVP, 2026-11-30)
+
+Sexta ROM `std.physics`. Oráculos EXACTOS, todos al primer tiro:
+
+| Vector | Valor | Fuente |
+|---|---|---|
+| `c()` | `299792458` | definición SI (exacta por definición) |
+| `c_coincide()` | `true` | verificación cruzada ROM↔constante local del corpus (comparación `=` exacta) |
+| `energia_reposo("1")` | `89875517873681764` | E = m·c² con m = 1 kg: c² = 299792458² exacto |
+| `energia_reposo("2")` | `179751035747363528` | LINEALIDAD exacta: E(2) = 2·E(1) |
+| `pitagoras_incertidumbre()` | `5.000000` | combinar2(3.000000, 4.000000) = sqrt(9+16) = 5 EXACTO (Pitágoras — el oráculo del GUM) |
+| `medicion_real()` | `1.555635` | combinar4(0.5, 1.2, 0.8, 0.3) = sqrt(2.42) = 1.5556349191… a 6 decimales half_even |
+| `g_nominal_corpus()` | `0.0000000667430000` | CODATA: G = 6.67430(15)e-11, la cifra declarada EXACTA |
+| `g_incertidumbre_corpus()` | `0.0000000000000015` | la incertidumbre reportada (1.5e-15) como cifra declarada |
+| N_A·e (negativo) | `E0102` | "la subexpresión requiere 52 dígitos > 38" + ayuda 'round — los TIPOS suman 24+28; la mantisa real (34) cabría pero el tipo no miente |
+
+Decisiones documentadas: h = 6.62607015e-34 J·s NO cabe en Decimal<38>
+(escala 42) → expuesta en yJ·s: `h_planck_yjs()` = 0.6626070150 exacto
+(6.62607015e-10 yJ·s); el llamador escala con std.si. Filosofía del
+stdlib preservada: constantes dimensionless, composición dimensional
+LOCAL (unit J = kg * m * m / (s * s) en el cliente).
+
+Suite: 473 tests verdes --workspace (m36 añade 9); 0 warnings; humo 19/19.

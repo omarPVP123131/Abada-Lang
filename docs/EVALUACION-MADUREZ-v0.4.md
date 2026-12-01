@@ -213,3 +213,11 @@ roadmap M15+.
   suministro (pkg install firma las obligaciones del vendido en
   abaco.lock; pkg verify las reporta). Pendiente v0.5+: audit --json
   para CI y export de la huella del kernel a un canal público.
+
+- **M36 ✓ — std.physics (la lección mathlib, parte 1)** (entregada):
+  constantes definidoras del SI EXACTAS (c·e·k_B·N_A; h escalada a yJ·s
+  con la decisión documentada), CODATA con incertidumbre reportada como
+  cifra declarada, propagación GUM por RSS exacta ('sqrt) con el
+  oráculo Pitágoras. Pendiente v0.5+ (parte 2): errprop simbólico
+  (parciales ∂f/∂x en Exact), std.fit (mínimos cuadrados exactos),
+  std.ode (RK4 con paso exacto), unidades cruzando módulos.

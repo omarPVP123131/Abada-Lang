@@ -42,7 +42,7 @@ end quincena;
 ```bash
 cd checker
 cargo build --release            # cero dependencias externas — solo std
-cargo test --release --workspace # 464 tests: unit por crate + m0…m35 e2e
+cargo test --release --workspace # 473 tests: unit por crate + m0…m36 e2e
 ```
 
 El binario único `target/release/abaco_checker` hace todo:
@@ -118,7 +118,7 @@ notas con los valores que el solver conocía y ayuda de corrección.
 
 ## Estado
 
-**v0.5.2** — hitos M0…M35 cerrados: núcleo exacto (M0–M2), pruebas y linking
+**v0.5.3** — hitos M0…M36 cerrados: núcleo exacto (M0–M2), pruebas y linking
 (M3–M6), stdlib ROM (M7–M9), universos Exact/Approx (M4/M14), raíces y mod
 (M13/M22–M24), RNG determinista (M24), identidad de intervalos (M25),
 formateador canónico (M26), LSP completo (M27–M29), I/O de datos (M30),
@@ -127,7 +127,9 @@ profesional (M33), **`property`/`ensures` — el destilado de Lean: la
 propiedad se nombra y el solver de intervalos es la táctica que la
 descarga en la firma y en cada call site (M34)**, **`abaco audit` — la
 superficie de confianza a lo `#print axioms` + watermark de assumes en
-`abaco.lock` (M35)**.
+`abaco.lock` (M35)**, **`std.physics` — la lección mathlib para el
+físico: constantes SI exactas por definición + propagación GUM exacta
+(M36)**.
 
-**464 tests verdes** (`cargo test --release --workspace`), 0 warnings,
-humo 18/18 clientes, prueba diferencial Rust/C bit a bit con gcc.
+**473 tests verdes** (`cargo test --release --workspace`), 0 warnings,
+humo 19/19 clientes, prueba diferencial Rust/C bit a bit con gcc.
