@@ -133,6 +133,10 @@ fn fmt_type(t: &TypeExpr) -> String {
         TypeExpr::Result(inner) => format!("Result<{}>", fmt_type(inner)),
         TypeExpr::Fuente(inner) => format!("Fuente<{}>", fmt_type(inner)),
         TypeExpr::Boolean => "Boolean".to_string(),
+        TypeExpr::Iv { unit } => match unit {
+            None => "intervalo".to_string(),
+            Some(u) => format!("intervalo[{}]", fmt_unit_terms(u)),
+        },
         TypeExpr::Approx { width, unit } => {
             let mut s = format!("Approx{}", width);
             if let Some(u) = unit {

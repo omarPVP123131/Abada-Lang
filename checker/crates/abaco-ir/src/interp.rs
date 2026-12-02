@@ -196,6 +196,9 @@ impl Interp {
                     Val::Real32(v as f32)
                 }
                 Val::Dec(d) if d.s < want => Val::from_dec(kernel::align(*d, want)?),
+                // M47: frontera de intervalos — el harness pasa literales a
+                // escala 0; el parámetro Iv NO alinea (la escala es del valor).
+                Val::Iv { .. } if f.params[i].1 == super::Shape::Iv => a.clone(),
                 Val::Mat { rows, cols, data } if f.kinds[i] == super::Kind::Mat => {
                     let mut out = Vec::with_capacity(data.len());
                     let mut bad = false;

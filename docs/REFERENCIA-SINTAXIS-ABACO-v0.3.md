@@ -16,6 +16,7 @@
 | Unidades | En tipos **y como sufijo de literales** (`-9.807[m/s^2]`) |
 | FFI | Solo `export function` cruza la frontera ABI C |
 | Tipo exacto | **`Decimal<D, F>`** (no "Fixed": es decimal, coma fija, escala 10^−F) |
+| Intervalos | **`intervalo`** / **`intervalo[u]`** de primera clase (M43/M47): el literal `a..b` hereda la unidad común de los extremos y `[u]` la CONTRATA en la firma |
 | Mutabilidad | **`var`** es la única binding mutable; `:=` solo sobre `var` |
 | Precisión | **Atributos Ada**: `x'round(2, half_even)` — `<>` queda solo para genéricos |
 
@@ -99,7 +100,7 @@ checked(x)?                             -- propagación de Result al retorno
 
 - **Dimensiones**: `cols(A) = rows(B)` antes de `A * B`; índices literales en `1..R`/`1..C` (`E0403` si no)
 - **Unidades**: `[kg]·[m/s^2] → [N]` se expande y verifica automáticamente (`E0301` si difieren)
-- **Rangos**: intervalos propagados (aritmética afín); cotas `where` consumidas como demostraciones (`E0501` si no caben)
+- **Rangos**: intervalos propagados (aritmética afín); cotas `where` consumidas como demostraciones (`E0501` si no caben); **intervalos de primera clase CON unidades — el contrato `intervalo[u]` se verifica en retorno, parámetros y call-site (`E0301`), las proyecciones `'lo`/`'hi`/`'width` portan la unidad y la aritmética la compone (M47)**
 - **Escalas**: promoción exacta `Decimal<D1,F1>·Decimal<D2,F2> → Decimal<D1+D2, F1+F2>` (`E0203` si falta `'round`)
 - **Anotaciones**: una anotación de `let` que difiera de la inferencia es error `E0205` — la spec nunca diverge del código
 

@@ -1456,3 +1456,31 @@ DEMOSTRADAS: la versión es INMUTABLE y el registro NO PUEDE MENTIR.
 | `pkg list` | `1.0.0` antes que `1.0.1` | orden canónico BTreeMap |
 
 Suite: 609 tests verdes --workspace (m46 añade 12); 0 warnings; humo 27/27.
+
+## M47 — INTERVALOS CON UNIDADES Y COMO PARÁMETRO (post-MVP, 2026-11-27)
+
+El marquee pendiente desde M43: la unidad es CONTRATO. El literal `a..b`
+porta la unidad común de sus extremos (E0301 si divergen); la anotación
+`intervalo[u]` contrata la unidad en retorno, parámetros y let anotado
+(con adopción flex del literal desnudo, espejo de Decimal); el parámetro
+`intervalo` es de primera clase (Shape::Iv en el IR, `aba_iv` en el ABI
+C, frame en el intérprete); 'lo/'hi/'width proyectan CON la unidad, Neg
+la preserva y Mul/'div COMONEN unidades. Statics M43 kind-only intactos.
+
+Workbench `examples/caida.aba` (28º cliente): caída libre con g y t
+MEDIDOS — la incertidumbre del instrumento es un intervalo unitado.
+
+| Vector | Valor | Fuente |
+|---|---|---|
+| `gravedad()` | `9.79..9.81` | el literal unitado cruza `-> intervalo[m/s^2]` |
+| `d_lo()` / `d_hi()` | `19.5800000` / `30.6562500` | ½·g·t² EXACTO: m/s²·s² → m (Mul compone) |
+| `v_hi()` | `24.5250` | g·t: m/s²·s → m/s; 'hi porta la unidad (contrato `[m/s]`) |
+| `rebote()` | `-24.5250..-19.5800` | Neg preserva la unidad |
+| `g_cedula()` | `true` | `9.80[m/s^2] in gravedad()` — la membresía respeta el contrato |
+| `medio_flex_e2e()` | `10.00` | el literal DESNUDO adopta la unidad [m] del contrato |
+| extremos divergentes | E0301 `no comparten unidad` | `1.0[m]..2.0[s]` no construye |
+| call-site divergente | E0301 `no satisface el contrato [m]` | un [s] NO entra a `intervalo[m]` |
+| let anotado divergente | E0301 | `let r: intervalo[m] = …[s]` viola el contrato |
+| `a()+a()` (sonda M43) | `4.0` | statics kind-only intactos + kind de llamada reparado |
+
+Suite: 627 tests verdes --workspace (m47 añade 18); 0 warnings; humo 28/28.

@@ -48,6 +48,7 @@ pub fn emit_json(m: &IrModule) -> String {
                     Shape::F64 => "f64",
                     Shape::F32 => "f32",
                     Shape::MatF64 => "fmat",
+                    Shape::Iv => "iv",
                 };
                 format!("{{\"name\": \"{}\", \"shape\": \"{}\"}}", esc(n), sh)
             })

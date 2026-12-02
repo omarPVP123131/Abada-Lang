@@ -331,3 +331,14 @@ roadmap M15+.
   (`registry:<n>@<v>`) y el módulo descargado corre el MISMO pipeline
   verificado (--exec end-to-end). Pendiente (marquee técnico): intervalos
   CON unidades y como parámetro.
+- **M47 ✓ — intervalos CON unidades y como parámetro (v0.6.5)** (entregada):
+  el marquee pendiente desde M43 — el literal `a..b` PORTA la unidad común
+  de sus extremos (E0301 si divergen); la anotación `intervalo[u]` es
+  CONTRATO en retorno, parámetros y let anotado (con adopción flex del
+  literal desnudo, espejo de Decimal); el parámetro `intervalo` es de
+  primera clase (Shape::Iv en el IR, `aba_iv` en el ABI C, frame en el
+  intérprete); `'lo`/`'hi`/`'width` proyectan CON la unidad, Neg la
+  preserva y Mul/`'div` COMONEN unidades (m/s²·s² → m); la membresía `in`
+  respeta el contrato. Statics M43 kind-only intactos. Cliente caida.aba
+  (28º): d = ½·g·t² exacto [19.5800000, 30.6562500] m. Sin pendientes
+  técnicas marquee.

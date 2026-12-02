@@ -331,6 +331,9 @@ pub enum Shape {
     F32,
     /// Matriz flotante (ABI: `const double *` + dims).
     MatF64,
+    /// M47: un intervalo Exact — dos fronteras aba_i128 (lo, hi) por valor;
+    /// la escala viaja en runtime (el typedef aba_iv ya la porta).
+    Iv,
 }
 
 /// Forma del retorno.
@@ -490,6 +493,7 @@ pub fn listing(m: &IrModule) -> String {
                 Shape::F64 => format!("{}: f64", n),
                 Shape::F32 => format!("{}: f32", n),
                 Shape::MatF64 => format!("{}: fmat", n),
+                Shape::Iv => format!("{}: iv", n),
             })
             .collect::<Vec<_>>()
             .join(", ");

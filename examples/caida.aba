@@ -1,0 +1,104 @@
+-- ============================================================
+-- examples/caida.aba — 28º cliente: CAÍDA LIBRE CON INTERVALOS
+-- UNITADOS (M47, v0.6.5) — la incertidumbre del instrumento es
+-- un INTERVALO que PORTA unidades y el contrato de unidades
+-- vive en las firmas.
+--
+-- El experimento: dejar caer una esfera y medir el tiempo de
+-- tramo con un cronómetro. La gravedad local es una MEDIDA
+-- (g ∈ [9.79, 9.81] m/s²) y el tiempo es una MEDIDA
+-- (t ∈ [2.00, 2.50] s). El desplazamiento y la velocidad finales
+-- SON intervalos con unidades, COMPUESTOS por la aritmética M47:
+--
+--   d = ½·g·t²   → intervalo[m]    (m/s² · s² → m)
+--   v = g·t      → intervalo[m/s]  (m/s² · s → m/s)
+--
+-- Oráculos (hacia afuera, EXACTOS por los kernels i128):
+--   d ∈ [½·9.79·2.00², ½·9.81·2.50²] = [19.5800000, 30.6562500] m
+--   v ∈ [9.79·2.00, 9.81·2.50]       = [19.5800, 24.5250] m/s
+--
+-- Lo nuevo de M47 que este cliente ejercita:
+--   * literal a..b con extremos que PORTAN la misma unidad (E0301
+--     si divergen) — el intervalo hereda la unidad común
+--   * anotación `intervalo[u]` en retorno y parámetros: la unidad
+--     es CONTRATO verificado en asignación, retorno y call-site
+--   * parámetros `intervalo` de primera clase (IR/ABI/interp)
+--   * 'lo/'hi/'width proyectan CON la unidad; Neg la preserva;
+--     Mul y 'div COMONEN unidades (m/s²·s² → m; m/s²·s → m/s)
+--   * adopción flex: el literal desnudo 9.0..11.0 adopta la
+--     unidad del `intervalo[m]` destino (espejo de Decimal)
+-- ============================================================
+
+module caida;
+
+unit m;
+unit s;
+
+-- El instrumento: la gravedad local medida (±0.01 m/s²).
+export function gravedad() -> intervalo[m/s^2] is
+begin
+    return 9.79[m/s^2]..9.81[m/s^2];
+end gravedad;
+
+-- El cronómetro: el tiempo de tramo medido (±0.25 s).
+export function tramo() -> intervalo[s] is
+begin
+    return 2.00[s]..2.50[s];
+end tramo;
+
+-- La física EXIGE una aceleración en m/s² y un tiempo en s: la
+-- firma lo declara y el checker lo DEMUESTRA (E0301 si no).
+export function desplazamiento(g: intervalo[m/s^2], t: intervalo[s]) -> intervalo[m] is
+begin
+    let t2 = t * t;            -- s² (Mul compone unidades)
+    return (g * t2) * 0.5;     -- m/s² · s² · ½ → m (el ½ flex adopta)
+end desplazamiento;
+
+export function velocidad(g: intervalo[m/s^2], t: intervalo[s]) -> intervalo[m/s] is
+begin
+    return g * t;              -- m/s² · s → m/s
+end velocidad;
+
+-- Las proyecciones PORTAN la unidad: el contrato Decimal<…>[m]
+-- del retorno se verifica (una proyección de un intervalo [m]
+-- NO puede entregarse como número desnudo).
+export function d_lo() -> Decimal<38,7>[m] is
+begin
+    return desplazamiento(gravedad(), tramo())'lo;
+end d_lo;
+
+export function d_hi() -> Decimal<38,7>[m] is
+begin
+    return desplazamiento(gravedad(), tramo())'hi;
+end d_hi;
+
+export function v_hi() -> Decimal<38,4>[m/s] is
+begin
+    return velocidad(gravedad(), tramo())'hi;
+end v_hi;
+
+-- La membresía respeta el contrato: el punto en m/s² entra en
+-- el intervalo m/s² (runtime IvIn); divergir es E0301.
+export function g_cedula() -> Boolean is
+begin
+    return 9.80[m/s^2] in gravedad();
+end g_cedula;
+
+-- Negación preserva la unidad: la velocidad del rebote (hacia
+-- arriba) es el intervalo negado, m/s intacto.
+export function rebote() -> intervalo[m/s] is
+begin
+    return -velocidad(gravedad(), tramo());
+end rebote;
+
+-- La adopción flex: el literal DESNUDO adopta la unidad del
+-- contrato [m] (espejo exacto de Decimal[m]).
+export function medio_flex(r: intervalo[m]) -> Decimal<38,4>[m] is
+begin
+    return (r'lo + r'hi) * 0.5;
+end medio_flex;
+
+export function medio_flex_e2e() -> Decimal<38,4>[m] is
+begin
+    return medio_flex(9.0..11.0);
+end medio_flex_e2e;

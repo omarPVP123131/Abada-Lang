@@ -65,6 +65,12 @@ pub struct IvSig {
     pub iv: Interval,
     pub scale: u8,
     pub digits: u8,
+    /// M47: la unidad del intervalo — contrato en anotaciones, heredada de
+    /// los extremos en literales y compuesta por la aritmética (§3.7).
+    pub unit: UnitVector,
+    /// M47: unidad ADOPTIVA (extremos sin sufijo, espejo del flex_unit de
+    /// los decimales) — el contrato la deja adoptar la unidad anotada.
+    pub flex: bool,
 }
 
 /// Entrada del scope local.
@@ -151,10 +157,10 @@ impl<'a> FnCtx<'a> {
         match s {
             Sig::Iv(x) => Ok(x.clone()),
             Sig::Val(v) => {
-                if v.dims.is_some() || !v.num.unit.is_dimensionless() {
+                if v.dims.is_some() {
                     return Err(Diagnostic::new(
-                        DiagCode::E0301,
-                        "los intervalos M43 son adimensionales: el escalar no puede portar unidades aquí",
+                        DiagCode::E9990,
+                        "el escalar promovido a intervalo debe ser escalar",
                     )
                     .with_context(self.ctx(at)));
                 }
@@ -162,7 +168,9 @@ impl<'a> FnCtx<'a> {
                 let scale = v.num.scale;
                 let digits = abaco_domain::interval::needed_digits(iv.lo, iv.hi, scale)
                     .ok_or_else(|| self.alg_err(AlgebraErr::Overflow, at))?;
-                Ok(IvSig { iv, scale, digits })
+                // M47: la unidad del escalar PARTICIPA (Add/Sub la exigen
+                // igual; Mul la compone).
+                Ok(IvSig { iv, scale, digits, unit: v.num.unit.clone(), flex: v.flex_unit })
             }
             Sig::FVal(_) => Err(Diagnostic::new(
                 DiagCode::E0701,
@@ -205,7 +213,44 @@ impl<'a> FnCtx<'a> {
         .ok_or_else(|| self.alg_err(AlgebraErr::Overflow, at))?;
         let digits = abaco_domain::interval::needed_digits(iv.lo, iv.hi, scale)
             .ok_or_else(|| self.alg_err(AlgebraErr::Overflow, at))?;
-        Ok(Sig::Iv(IvSig { iv, scale, digits }))
+        // M47: la unidad COMIENE — Add/Sub exigen la misma unidad (con
+        // adopción flex, espejo de adopt_flex); Mul la compone (producto de
+        // vectores de unidades, §2). El flex de resultado exige flex en ambos.
+        let (unit, flex) = match op {
+            BinOp::Add | BinOp::Sub => {
+                if !ia.flex && !ib.flex && ia.unit != ib.unit {
+                    return Err(Diagnostic::new(
+                        DiagCode::E0301,
+                        format!(
+                            "las unidades de los intervalos no coinciden: {} vs {}",
+                            ia.unit, ib.unit
+                        ),
+                    )
+                    .with_context(self.ctx(at)));
+                }
+                if ia.flex && !ib.flex {
+                    (ib.unit.clone(), ib.flex)
+                } else if ib.flex && !ia.flex {
+                    (ia.unit.clone(), ia.flex)
+                } else {
+                    (ia.unit.clone(), ia.flex && ib.flex)
+                }
+            }
+            BinOp::Mul => {
+                if ia.flex && ib.flex {
+                    (UnitVector::dimensionless(), true)
+                } else if ia.flex {
+                    (ib.unit.clone(), ib.flex)
+                } else if ib.flex {
+                    (ia.unit.clone(), ia.flex)
+                } else {
+                    (ia.unit.mul(&ib.unit), false)
+                }
+            }
+            // 'div se maneja por su propio camino (iv_div_attr).
+            _ => (ia.unit.clone(), ia.flex),
+        };
+        Ok(Sig::Iv(IvSig { iv, scale, digits, unit, flex }))
     }
 
     /// M43: proyección 'lo / 'hi — decimal exacto a la escala del intervalo.
@@ -218,10 +263,10 @@ impl<'a> FnCtx<'a> {
             num: Num {
                 digits,
                 scale: iv.scale,
-                unit: UnitVector::dimensionless(),
+                unit: iv.unit.clone(),
                 interval: Interval::point(m),
             },
-            flex_unit: false,
+            flex_unit: iv.flex,
         }))
     }
 
@@ -236,10 +281,10 @@ impl<'a> FnCtx<'a> {
             num: Num {
                 digits,
                 scale: iv.scale,
-                unit: UnitVector::dimensionless(),
+                unit: iv.unit.clone(),
                 interval: Interval { lo: 0, hi: w },
             },
-            flex_unit: false,
+            flex_unit: iv.flex,
         }))
     }
 
@@ -277,7 +322,10 @@ impl<'a> FnCtx<'a> {
             .ok_or_else(|| self.alg_err(AlgebraErr::Overflow, "'div"))?;
         let digits = abaco_domain::interval::needed_digits(iv.lo, iv.hi, f)
             .ok_or_else(|| self.alg_err(AlgebraErr::Overflow, "'div"))?;
-        Ok(Sig::Iv(IvSig { iv, scale: f, digits }))
+        // M47: el cociente de unidades (m / s → m·s⁻¹).
+        let unit = a.unit.mul(&ib.unit.pow(-1));
+        let flex = a.flex && ib.flex;
+        Ok(Sig::Iv(IvSig { iv, scale: f, digits, unit, flex }))
     }
 
     /// Punto de entrada de inferencia (M1: todo diagnóstico semántico hereda
@@ -409,10 +457,16 @@ impl<'a> FnCtx<'a> {
                     )
                     .with_context(self.ctx("intervalo")));
                 }
-                if !va.num.unit.is_dimensionless() || !vb.num.unit.is_dimensionless() {
+                // M47: los extremos PORTAN unidades — deben compartir la
+                // MISMA unidad (E0301 si divergen); el intervalo hereda esa
+                // unidad común. El desnudo sigue siendo adimensional.
+                if va.num.unit != vb.num.unit {
                     return Err(Diagnostic::new(
                         DiagCode::E0301,
-                        "los intervalos M43 son adimensionales: los extremos no portan unidades",
+                        format!(
+                            "los extremos del intervalo no comparten unidad: {} vs {}",
+                            va.num.unit, vb.num.unit
+                        ),
                     )
                     .with_context(self.ctx("intervalo")));
                 }
@@ -444,7 +498,13 @@ impl<'a> FnCtx<'a> {
                 let iv = Interval { lo: ia.lo, hi: ib.hi };
                 let digits = abaco_domain::interval::needed_digits(iv.lo, iv.hi, s)
                     .ok_or_else(|| self.alg_err(AlgebraErr::Overflow, "intervalo"))?;
-                Ok(Sig::Iv(IvSig { iv, scale: s, digits }))
+                Ok(Sig::Iv(IvSig {
+                    iv,
+                    scale: s,
+                    digits,
+                    unit: va.num.unit.clone(),
+                    flex: va.flex_unit && vb.flex_unit,
+                }))
             }
 
             ExprKind::Bin { op, lhs, rhs } => self.infer_bin(op, lhs, rhs),
@@ -580,10 +640,24 @@ impl<'a> FnCtx<'a> {
                 match &a {
                     Sig::Iv(_) => {}
                     Sig::Val(v) => {
-                        if v.dims.is_some() || !v.num.unit.is_dimensionless() {
+                        // M47: el punto PUEDE portar unidades si coinciden
+                        // con las del intervalo (contrato); divergen → E0301.
+                        if let Sig::Iv(ir) = &b {
+                            if v.num.unit != ir.unit {
+                                return Err(Diagnostic::new(
+                                    DiagCode::E0301,
+                                    format!(
+                                        "la unidad del punto {} no satisface la del intervalo {}",
+                                        v.num.unit, ir.unit
+                                    ),
+                                )
+                                .with_context(self.ctx("in")));
+                            }
+                        }
+                        if v.dims.is_some() {
                             return Err(Diagnostic::new(
-                                DiagCode::E0301,
-                                "la membresía M43 es adimensional: el punto no porta unidades",
+                                DiagCode::E9990,
+                                "el punto de la membresía debe ser escalar",
                             )
                             .with_context(self.ctx("in")));
                         }
@@ -1575,6 +1649,35 @@ impl<'a> FnCtx<'a> {
                 .with_context(self.ctx(&at))),
             };
         }
+        // M47: los parámetros `intervalo` son de primera clase — el
+        // argumento Iv entra con su escala (propiedad del valor) y su
+        // unidad CONTRATADA (el destino desnudo exige adimensional).
+        if let (Sig::Iv(ia), ResolvedType::Iv { unit }) = (&arg, ptype) {
+            let want = unit.clone().unwrap_or_else(UnitVector::dimensionless);
+            if !ia.flex && ia.unit != want {
+                return Err(Diagnostic::new(
+                    DiagCode::E0301,
+                    format!(
+                        "la unidad del intervalo {} no satisface el contrato {}",
+                        ia.unit,
+                        match unit {
+                            None => "adimensional".to_string(),
+                            Some(u) => format!("[{}]", u),
+                        }
+                    ),
+                )
+                .with_context(self.ctx(&at)));
+            }
+            return Ok(());
+        }
+        // M47: un intervalo NO entra a un destino que no sea `intervalo`.
+        if matches!(arg, Sig::Iv(_)) {
+            return Err(Diagnostic::new(
+                DiagCode::E0701,
+                format!("el argumento es un intervalo pero {} no lo declara como `intervalo`", pname),
+            )
+            .with_context(self.ctx(&at)));
+        }
         let v = match arg {
             Sig::Val(v) => v,
             // Universo Approx (M4/M6): unidades y anchos verificados igual
@@ -2431,7 +2534,13 @@ pub fn sig_of_type(t: &ResolvedType) -> Sig {
         ResolvedType::CStr => Sig::Str(String::new()),
         // M43: la anotación `intervalo` solo fija el KIND — la escala y el
         // rango son propiedad del valor inferido.
-        ResolvedType::Iv => Sig::Iv(IvSig { iv: Interval { lo: -1, hi: 1 }, scale: 0, digits: 0 }),
+        ResolvedType::Iv { unit } => Sig::Iv(IvSig {
+            iv: Interval { lo: -1, hi: 1 },
+            scale: 0,
+            digits: 0,
+            unit: unit.clone().unwrap_or_else(abaco_domain::units::UnitVector::dimensionless),
+            flex: false,
+        }),
         ResolvedType::Dec(info) => Sig::Val(ValSig {
             dims: None,
             num: Num {

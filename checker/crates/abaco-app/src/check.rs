@@ -197,6 +197,37 @@ impl<'a> FnCtx<'a> {
                         } else if matches!(sig, crate::infer::Sig::Str(_)) {
                             // M12 (O-5): `let x : CStr = "…";` — solo literal.
                             assign::assignable_str(&rt).map_err(|d| d.with_context(self.ctx(name)))?;
+                        } else if let crate::infer::Sig::Iv(ia) = &sig {
+                            // M47: `let r : intervalo[u] = …;` — la unidad es
+                            // CONTRATO (con adopción flex del literal desnudo).
+                            match &rt {
+                                crate::env::ResolvedType::Iv { unit } => {
+                                    let want = unit.clone().unwrap_or_else(
+                                        abaco_domain::units::UnitVector::dimensionless,
+                                    );
+                                    if !ia.flex && ia.unit != want {
+                                        return Err(Diagnostic::new(
+                                            abaco_domain::diag::DiagCode::E0301,
+                                            format!(
+                                                "la unidad del intervalo {} no satisface el contrato {}",
+                                                ia.unit,
+                                                match unit {
+                                                    None => "adimensional".to_string(),
+                                                    Some(u) => format!("[{}]", u),
+                                                }
+                                            ),
+                                        )
+                                        .with_context(self.ctx(name)));
+                                    }
+                                }
+                                _ => {
+                                    return Err(Diagnostic::new(
+                                        abaco_domain::diag::DiagCode::E9990,
+                                        "el valor es un intervalo pero la anotación no es `intervalo`",
+                                    )
+                                    .with_context(self.ctx(name)));
+                                }
+                            }
                         } else {
                             let v = sig_val(&sig);
                             assign::assert_annotation(&v, &rt)
@@ -375,9 +406,27 @@ impl<'a> FnCtx<'a> {
             StmtKind::Return(Some(e)) => {
                 let sig = self.infer(e).map_err(|d| d.with_context(self.ctx("return")))?;
                 match (&sig, &self.ret) {
-                    // M43: retorno de intervalo de primera clase — el kind
-                    // basta (la escala es propiedad del valor).
-                    (Sig::Iv(_), crate::env::ResolvedType::Iv) => Ok(()),
+                    // M43/M47: retorno de intervalo de primera clase — la
+                    // escala es propiedad del valor, pero la UNIDAD es
+                    // contrato (el cuerpo pudo mover unidades; los statics
+                    // de M43 son kind-only y aquí no participan).
+                    (Sig::Iv(iv), crate::env::ResolvedType::Iv { unit }) => {
+                        let want = unit.clone().unwrap_or_else(abaco_domain::units::UnitVector::dimensionless);
+                        if !iv.flex && iv.unit != want {
+                            return Err(Diagnostic::new(
+                                abaco_domain::diag::DiagCode::E0301,
+                                format!(
+                                    "la unidad del intervalo {} no satisface el contrato {}",
+                                    iv.unit,
+                                    match unit {
+                                        None => "adimensional".to_string(),
+                                        Some(u) => format!("[{}]", u),
+                                    }
+                                ),
+                            ));
+                        }
+                        Ok(())
+                    }
                     (Sig::Res(inner), crate::env::ResolvedType::Res(t)) => {
                         let v = sig_val(inner);
                         let wrap = wrap_of(e);

@@ -46,6 +46,10 @@ pub enum TypeExpr {
     Boolean,
     /// `Approx64[u]` / `Approx32[u]` — IEEE-754 con unidades (RFC-0002 §2.6).
     Approx { width: u8, unit: Option<UnitTerms> },
+    /// M47: el builtin `intervalo` con unidad opcional — `intervalo[u]`
+    /// declara la unidad como CONTRATO (los extremos y las operaciones la
+    /// respetan); el `intervalo` desnudo es unit-opaco (M43 kind-only).
+    Iv { unit: Option<UnitTerms> },
     /// `CStr` — cadena de frontera (M12, O-5): solo literales inmutables;
     /// ABI C `const char *`.
     CStr,

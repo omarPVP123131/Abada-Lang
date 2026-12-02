@@ -32,7 +32,8 @@ pub enum ResolvedType {
     /// Cadena de frontera (M12, O-5): literales inmutables; ABI `const char *`.
     CStr,
     /// M43: intervalo de primera clase (`intervalo` — anotación de retorno).
-    Iv,
+    /// M47: el intervalo con unidad opcional CONTRATADA en la anotación.
+    Iv { unit: Option<UnitVector> },
 }
 
 impl ResolvedType {
@@ -54,7 +55,10 @@ impl ResolvedType {
             Self::Fuente(t) => format!("Fuente<{}>", t.show()),
             Self::Boolean => "Boolean".to_string(),
             Self::CStr => "CStr".to_string(),
-            Self::Iv => "intervalo".to_string(),
+            Self::Iv { unit } => match unit {
+                None => "intervalo".to_string(),
+                Some(u) => format!("intervalo[{}]", u),
+            },
             Self::FReal { width, unit } => {
                 if unit.is_dimensionless() {
                     format!("Approx{}", width)
@@ -370,10 +374,16 @@ impl Env {
                 };
                 Ok(ResolvedType::FReal { width: *width, unit: uv })
             }
+            TypeExpr::Iv { unit } => Ok(ResolvedType::Iv {
+                unit: match unit {
+                    None => None,
+                    Some(t) => Some(self.expand_owned(t)?),
+                },
+            }),
             TypeExpr::Named(n) => match self.types.get(n) {
                 Some(t) => Ok(t.clone()),
                 // M43: el nombre builtin del intervalo de primera clase.
-                None if n == "intervalo" => Ok(ResolvedType::Iv),
+                None if n == "intervalo" => Ok(ResolvedType::Iv { unit: None }),
                 None => Err(Diagnostic::new(
                     DiagCode::E9990,
                     format!("tipo desconocido: {}", n),

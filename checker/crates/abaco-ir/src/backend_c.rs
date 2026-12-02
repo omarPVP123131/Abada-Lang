@@ -613,6 +613,7 @@ fn emit_fn(m: &IrModule, f: &IrFn) -> R<String> {
             super::Shape::F64 => format!("double {}", param_name(pn)),
             super::Shape::F32 => format!("float {}", param_name(pn)),
             super::Shape::MatF64 => format!("aba_fmat {}", param_name(pn)),
+            super::Shape::Iv => format!("aba_iv {}", param_name(pn)),
         });
     }
     let (ret_ty, out_param) = match f.ret {
@@ -1488,6 +1489,7 @@ fn abi_params(m: &IrModule, f: &IrFn) -> R<Vec<(String, String)>> {
             }
             super::Shape::F64 => ps.push((san(pn), "double".to_string())),
             super::Shape::F32 => ps.push((san(pn), "float".to_string())),
+            super::Shape::Iv => ps.push((san(pn), "aba_iv".to_string())),
             _ => ps.push((san(pn), "aba_i128".to_string())),
         }
     }

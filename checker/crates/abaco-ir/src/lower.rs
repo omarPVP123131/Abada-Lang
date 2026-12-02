@@ -109,7 +109,7 @@ fn align_lit(l: &LitNum, scale: u8) -> Result<super::DVal, String> {
 fn ret_info(rt: &ResolvedType) -> Result<(RetKind, u8), String> {
     match rt {
         ResolvedType::Dec(i) => Ok((RetKind::ScalarDec, i.ty.scale)),
-        ResolvedType::Iv => Ok((RetKind::ScalarIv, 0)),
+        ResolvedType::Iv { .. } => Ok((RetKind::ScalarIv, 0)),
         ResolvedType::FReal { width, .. } => Ok((
             if *width == 32 { RetKind::ScalarF32 } else { RetKind::ScalarF64 },
             0,
@@ -154,7 +154,9 @@ fn param_info(rt: &ResolvedType) -> Result<(Shape, Kind, u8), String> {
         },
         ResolvedType::Res(_) => Err("parámetro Result no soportado en el IR M2".into()),
         ResolvedType::CStr => Err("parámetro CStr no soportado en M12: solo retorno de literales de frontera".into()),
-        ResolvedType::Iv => Err("parámetro intervalo no soportado en el IR M43: los intervalos viven en el cuerpo de la función".into()),
+        // M47: el intervalo es un parámetro de primera clase — el ABI viaja
+        // como dos aba_i128 (lo/hi) y la escala es propiedad del valor.
+        ResolvedType::Iv { .. } => Ok((Shape::Iv, Kind::Iv, 0)),
     }
 }
 
@@ -1201,6 +1203,7 @@ impl<'a> Lower<'a> {
                         self.res_payload.insert(d, Kind::Mat);
                         Kind::Res
                     }
+                    RetKind::ScalarIv => Kind::Iv,
                     RetKind::ScalarF64 => Kind::F64,
                     RetKind::ScalarF32 => Kind::F32,
                     _ => Kind::Dec,

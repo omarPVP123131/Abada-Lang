@@ -64,11 +64,13 @@ pub fn assignable_str(t: &ResolvedType) -> Result<(), Diagnostic> {
 /// `wrap` indica la estrategia que envuelve a la expresión.
 pub fn assignable_val(v: &ValSig, t: &ResolvedType, wrap: Wrap) -> Result<AssignOutcome, Diagnostic> {
     match t {
-        // M43: la anotación `intervalo` es solo de retorno; los let/params
-        // inferen (el rango y la escala son propiedad del valor).
-        ResolvedType::Iv => Err(Diagnostic::new(
+        // M43/M47: un ESCALAR no se asigna a `intervalo` — el intervalo es
+        // un valor de primera clase (literal a..b o resultado intervalo); el
+        // contrato de unidades de la anotación se verifica en la rama
+        // Sig::Iv del llamador (check_call_arg / retorno / let anotado).
+        ResolvedType::Iv { .. } => Err(Diagnostic::new(
             DiagCode::E9990,
-            "no se asigna a una anotación `intervalo`: usa la inferencia (let r = a..b;) o anota el retorno de la función",
+            "un escalar no se asigna a `intervalo`: usa un literal a..b o un valor de tipo intervalo",
         )),
         ResolvedType::CStr => Err(Diagnostic::new(
             DiagCode::E0301,

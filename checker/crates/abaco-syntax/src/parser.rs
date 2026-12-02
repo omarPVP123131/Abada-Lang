@@ -294,6 +294,19 @@ impl Parser {
                     };
                     Ok(TypeExpr::Decimal { digits: digits as u8, scale: scale as u8, unit, range })
                 }
+                // M47: el builtin `intervalo` con unidad opcional — la
+                // unidad anotada es CONTRATO (igual que Decimal[u]).
+                "intervalo" => {
+                    let unit = if self.at_op(Op::LBracket) {
+                        self.bump();
+                        let t = self.unit_expr()?;
+                        self.expect_op(Op::RBracket)?;
+                        Some(t)
+                    } else {
+                        None
+                    };
+                    Ok(TypeExpr::Iv { unit })
+                }
                 "Matrix" => {
                     self.expect_op(Op::Lt)?;
                     let rows = self.dim_expr()?;
