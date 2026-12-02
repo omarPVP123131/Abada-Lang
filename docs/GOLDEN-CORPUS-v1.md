@@ -1432,3 +1432,27 @@ y dan las MISMAS mantisas que el intérprete (m45 §D) — el teorema de
 construcción también se cumple en el binario.
 
 Suite: 597 tests verdes --workspace (m45 añade 13); 0 warnings; humo 27/27.
+
+## M46 — EL REGISTRO REMOTO DE PAQUETES (post-MVP, 2026-12-02)
+
+La capa que faltaba sobre el gestor M31: un DIRECTORIO que actúa como
+remoto (git-push-a-una-ruta, CERO dependencias) con índice determinista
+(BTreeMap → bytes reproducibles) y artefacto `abapkg-v1` que VIAJA con el
+fuente y la cadena de suministro dentro. Las reglas de crates.io,
+DEMOSTRADAS: la versión es INMUTABLE y el registro NO PUEDE MENTIR.
+
+| Vector | Valor | Fuente |
+|---|---|---|
+| `pkg publish` | `publicado: geometria@1.0.0 fnv64:…` | índice + artefacto nacen deterministas |
+| re-publish idéntico | `ya publicada … INMUTABLE, no se reescribe` | idempotencia byte a byte |
+| re-publish modificado | PKG-E0403 | la versión es inmutable |
+| `pkg fetch` | lock con `source:"registry:geometria@1.0.0"` | la procedencia queda firmada |
+| `pkg verify` | `hash íntegro · proyecto verifica` | el lock M31 audita el camino nuevo |
+| `--exec` del entry | `24.000000` | el módulo DESCARGADO corre el MISMO pipeline verificado |
+| artefacto manipulado | PKG-E0404 `contenido ≠ índice` | el registro no puede mentir |
+| versión ausente | PKG-E0400 `versiones: 1.0.0` | la ayuda lista lo disponible |
+| sin registro / índice corrupto | PKG-E0401 / PKG-E0402 | la dirección es explícita, el índice es válido |
+| fetch mixto | local + registro en UN lock | M31 y M46 comparten el lock |
+| `pkg list` | `1.0.0` antes que `1.0.1` | orden canónico BTreeMap |
+
+Suite: 609 tests verdes --workspace (m46 añade 12); 0 warnings; humo 27/27.

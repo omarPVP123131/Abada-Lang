@@ -146,8 +146,8 @@ exhibió tres fugas históricas que se corrigieron en el momento:
 
 ## 5. Testing
 
-* **597 tests** en el workspace: unittests inline por crate (50) + las
-  baterías de aceptación `tests/m0.rs … m45.rs` (547) contra el binario
+* **609 tests** en el workspace: unittests inline por crate (50) + las
+  baterías de aceptación `tests/m0.rs … m46.rs` (559) contra el binario
   real y la lib.
 * **Humo:** los 27 clientes de `examples/` deben verificar (`[OK]`) en
   cada cierre de hito.

@@ -29,6 +29,27 @@
 //!   PKG-E0200 — vendor manipulado (hash ≠ lock)
 //!   PKG-E0201 — lock ausente (corre `pkg install`)
 //!   PKG-E0300 — el proyecto no verifica tras la vendorización
+//!
+//! M46 — EL REGISTRO REMOTO: un DIRECTORIO que actúa como remoto (git-push-
+//! a-una-ruta, CERO dependencias y determinista):
+//!
+//!   <registro>/index.json                      — el índice (orden BTreeMap)
+//!   <registro>/pkgs/<nombre>@<versión>.abapkg  — el artefacto abapkg-v1
+//!
+//! El artefacto es una envolvente JSON con el FUENTE del módulo escapado:
+//! la cadena de suministro VIAJA en el archivo (deps con sus versiones).
+//! `pkg publish` exige que `module <pkg>;` coincida y que el módulo viva en
+//! la raíz (`<pkg>.aba`); la versión es INMUTABLE (regla crates.io): re-
+//! publicar exige el MISMO hash (idempotente) o es PKG-E0403. `pkg fetch`
+//! resuelve las deps SIN "path" (deps de registro): índice → artefacto →
+//! verificación de hash (el registro no puede mentir: PKG-E0404) → vendor/
+//! + lock con `source: "registry:<n>@<v>"`. Las deps CON path siguen en
+//! `pkg install` (M31). Nuevos códigos:
+//!   PKG-E0400 — paquete/versión no encontrados en el registro
+//!   PKG-E0401 — registro no especificado (CLI ni manifiesto)
+//!   PKG-E0402 — index.json ausente o corrupto
+//!   PKG-E0403 — versión inmutable: ya publicada con OTRO hash
+//!   PKG-E0404 — registro manipulado (contenido ≠ hash / identidad)
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -46,7 +67,8 @@ pub struct Dep {
     pub name: String,
     pub version: String,
     /// Ruta del archivo fuente ORIGINAL, relativa al directorio del paquete.
-    pub path: String,
+    /// M46: `None` = dep de REGISTRO (se resuelve con `pkg fetch`).
+    pub path: Option<String>,
 }
 
 /// El manifiesto `abaco.pkg`.
@@ -56,6 +78,9 @@ pub struct Manifest {
     pub version: String,
     /// Punto de entrada opcional: `pkg verify` también verifica el proyecto.
     pub entry: Option<String>,
+    /// M46: el registro DECLARADO en el manifiesto (una ruta-remoto); el
+    /// argumento CLI manda sobre este campo.
+    pub registry: Option<String>,
     pub deps: Vec<Dep>,
 }
 
@@ -111,6 +136,7 @@ pub fn read_manifest(dir: &Path) -> Result<Manifest, String> {
         .unwrap_or("0.0.0")
         .to_string();
     let entry = j.get("entry").and_then(|v| v.as_str()).map(String::from);
+    let registry = j.get("registry").and_then(|v| v.as_str()).map(String::from);
     let mut deps = Vec::new();
     if let Some(arr) = j.get("deps").and_then(|v| v.as_arr()) {
         for d in arr {
@@ -124,15 +150,12 @@ pub fn read_manifest(dir: &Path) -> Result<Manifest, String> {
                 .and_then(|v| v.as_str())
                 .unwrap_or("0.0.0")
                 .to_string();
-            let path = d
-                .get("path")
-                .and_then(|v| v.as_str())
-                .ok_or_else(|| format!("PKG-E0100: dep {} sin \"path\"", name))?
-                .to_string();
+            // M46: "path" es OPCIONAL — una dep sin path es de REGISTRO.
+            let path = d.get("path").and_then(|v| v.as_str()).map(String::from);
             deps.push(Dep { name, version, path });
         }
     }
-    Ok(Manifest { pkg, version, entry, deps })
+    Ok(Manifest { pkg, version, entry, registry, deps })
 }
 
 // ─── Install: vendorizar + lock ──────────────────────────────────────────────
@@ -181,7 +204,13 @@ pub fn install(dir: &Path) -> Result<String, String> {
     let mut marcas: BTreeMap<String, Marca> = BTreeMap::new();
     let mut report = String::new();
     for dep in &man.deps {
-        let src_path = dir.join(&dep.path);
+        let dep_path = dep.path.clone().ok_or_else(|| {
+            format!(
+                "PKG-E0100: la dep {} es de REGISTRO (sin \"path\") — corre `pkg fetch`",
+                dep.name
+            )
+        })?;
+        let src_path = dir.join(&dep_path);
         let src = std::fs::read_to_string(&src_path).map_err(|_| {
             format!(
                 "PKG-E0100: la dep {} apunta a {} que no existe",
@@ -203,7 +232,7 @@ pub fn install(dir: &Path) -> Result<String, String> {
             .map_err(|e| format!("PKG-E0100: no se pudo escribir {}: {}", vendido.display(), e))?;
         entradas.insert(
             dep.name.clone(),
-            Entrada { name: dep.name.clone(), version: dep.version.clone(), hash: hash.clone(), source: dep.path.clone() },
+            Entrada { name: dep.name.clone(), version: dep.version.clone(), hash: hash.clone(), source: dep_path.clone() },
         );
         // M35 — WATERMARK: la honestidad viaja en el lock. La dep se
         // verifica con su clausura y sus obligaciones assume quedan
@@ -218,9 +247,24 @@ pub fn install(dir: &Path) -> Result<String, String> {
             ));
             marcas.insert(dep.name.clone(), marca);
         }
-        report.push_str(&format!("vendida: {} {} (desde {})\n", dep.name, &hash[..16], dep.path));
+        report.push_str(&format!("vendida: {} {} (desde {})\n", dep.name, &hash[..16], dep_path));
     }
-    // Lock DETERMINISTA: entradas ordenadas por nombre (BTreeMap), una línea.
+    let lock = render_lock(&man, &entradas, &marcas);
+    std::fs::write(dir.join(LOCK), &lock)
+        .map_err(|e| format!("PKG-E0100: no se pudo escribir el lock: {}", e))?;
+    if entradas.is_empty() {
+        report.push_str("sin dependencias (lock vacío)\n");
+    }
+    Ok(report)
+}
+
+/// El lock DETERMINISTA (M31): entradas ordenadas por nombre (BTreeMap),
+/// marcas de assumes M35 — la misma forma para install (M31) y fetch (M46).
+fn render_lock(
+    man: &Manifest,
+    entradas: &BTreeMap<String, Entrada>,
+    marcas: &BTreeMap<String, Marca>,
+) -> String {
     let items: Vec<String> = entradas
         .values()
         .map(|e| {
@@ -245,19 +289,13 @@ pub fn install(dir: &Path) -> Result<String, String> {
             )
         })
         .collect();
-    let lock = format!(
+    format!(
         "{{\"pkg\":\"{}\",\"version\":\"{}\",\"entries\":[{}],\"assumes\":[{}]}}",
         jescape(&man.pkg),
         jescape(&man.version),
         items.join(","),
         marcas_json.join(",")
-    );
-    std::fs::write(dir.join(LOCK), &lock)
-        .map_err(|e| format!("PKG-E0100: no se pudo escribir el lock: {}", e))?;
-    if entradas.is_empty() {
-        report.push_str("sin dependencias (lock vacío)\n");
-    }
-    Ok(report)
+    )
 }
 
 // ─── Verify: hashes íntegros + proyecto verifica ─────────────────────────────
@@ -362,15 +400,366 @@ pub fn init(dir: &Path) -> Result<String, String> {
     Ok(format!("paquete {} inicializado en {}", name, dir.display()))
 }
 
-/// Punto de entrada del CLI: `abaco_checker pkg <init|install|verify> [dir]`.
-pub fn run(cmd: &str, dir: &str) -> Result<String, String> {
+// ─── M46: EL REGISTRO — publish / fetch / list ───────────────────────────────
+
+pub const INDEX: &str = "index.json";
+pub const REG_PKGS: &str = "pkgs";
+pub const REG_FORMAT: &str = "abaco-registry-v1";
+pub const ART_FORMAT: &str = "abapkg-v1";
+
+/// El índice: nombre → versión → (hash, archivo). BTreeMap: los bytes del
+/// índice son REPRODUCIBLES (la misma historia produce el mismo índice).
+type Indice = BTreeMap<String, BTreeMap<String, (String, String)>>;
+
+/// Lee el índice ESTRICTO (fetch/list): el archivo DEBE existir y ser válido.
+fn read_index(reg: &Path) -> Result<Indice, String> {
+    let path = reg.join(INDEX);
+    let text = std::fs::read_to_string(&path)
+        .map_err(|_| format!("PKG-E0402: {} ausente (¿es un registro Ábaco?)", path.display()))?;
+    parse_index(&path, &text)
+}
+
+/// Lee el índice LENIENTO (publish): un registro NUEVO no tiene índice aún
+/// (→ índice vacío); un índice presente pero corrupto es PKG-E0402.
+fn read_index_leniente(reg: &Path) -> Result<Indice, String> {
+    let path = reg.join(INDEX);
+    match std::fs::read_to_string(&path) {
+        Ok(text) => parse_index(&path, &text),
+        Err(_) => Ok(BTreeMap::new()),
+    }
+}
+
+fn parse_index(path: &Path, text: &str) -> Result<Indice, String> {
+    let j = jparse(text)
+        .ok_or_else(|| format!("PKG-E0402: {} no es JSON válido", path.display()))?;
+    if j.get("format").and_then(|v| v.as_str()) != Some(REG_FORMAT) {
+        return Err(format!(
+            "PKG-E0402: {} no es un índice {}",
+            path.display(),
+            REG_FORMAT
+        ));
+    }
+    let mut idx: Indice = BTreeMap::new();
+    if let Some(arr) = j.get("pkgs").and_then(|v| v.as_arr()) {
+        for p in arr {
+            let name = p
+                .get("name")
+                .and_then(|v| v.as_str())
+                .ok_or_else(|| "PKG-E0402: paquete del índice sin \"name\"".to_string())?
+                .to_string();
+            let vers = p
+                .get("versions")
+                .and_then(|v| v.as_arr())
+                .ok_or_else(|| format!("PKG-E0402: {} sin \"versions\"", name))?;
+            for v in vers {
+                let ver = v
+                    .get("version")
+                    .and_then(|x| x.as_str())
+                    .ok_or_else(|| format!("PKG-E0402: versión de {} sin \"version\"", name))?
+                    .to_string();
+                let hash = v
+                    .get("hash")
+                    .and_then(|x| x.as_str())
+                    .ok_or_else(|| format!("PKG-E0402: {}@{} sin \"hash\"", name, ver))?
+                    .to_string();
+                let file = v
+                    .get("file")
+                    .and_then(|x| x.as_str())
+                    .ok_or_else(|| format!("PKG-E0402: {}@{} sin \"file\"", name, ver))?
+                    .to_string();
+                idx.entry(name.clone()).or_default().insert(ver, (hash, file));
+            }
+        }
+    }
+    Ok(idx)
+}
+
+/// Escribe el índice en orden canónico (BTreeMap → bytes reproducibles).
+fn write_index(reg: &Path, idx: &Indice) -> Result<(), String> {
+    let pkgs: Vec<String> = idx
+        .iter()
+        .map(|(name, vers)| {
+            let vs: Vec<String> = vers
+                .iter()
+                .map(|(v, (h, f))| {
+                    format!(
+                        "{{\"version\":\"{}\",\"hash\":\"{}\",\"file\":\"{}\"}}",
+                        jescape(v),
+                        jescape(h),
+                        jescape(f)
+                    )
+                })
+                .collect();
+            format!("{{\"name\":\"{}\",\"versions\":[{}]}}", jescape(name), vs.join(","))
+        })
+        .collect();
+    let text = format!("{{\"format\":\"{}\",\"pkgs\":[{}]}}\n", REG_FORMAT, pkgs.join(","));
+    std::fs::write(reg.join(INDEX), &text)
+        .map_err(|e| format!("PKG-E0402: no se pudo escribir el índice: {}", e))
+}
+
+/// El registro: el argumento CLI MANDA sobre el campo "registry" del
+/// manifiesto; sin ninguno → PKG-E0401.
+fn reg_de(man: &Manifest, reg_opt: Option<&str>) -> Result<PathBuf, String> {
+    match reg_opt {
+        Some(r) if !r.is_empty() => Ok(PathBuf::from(r)),
+        _ => match &man.registry {
+            Some(r) if !r.is_empty() => Ok(PathBuf::from(r)),
+            _ => Err(
+                "PKG-E0401: registro no especificado — pasa la ruta (`pkg publish <dir> <registro>`) o declara \"registry\" en el manifiesto"
+                    .to_string(),
+            ),
+        },
+    }
+}
+
+/// M46 — `pkg publish <dir> [registro]`: empaqueta el módulo del paquete
+/// (`<pkg>.aba` en la raíz, `module <pkg>;` exacto) y lo publica con la
+/// versión INMUTABLE (regla crates.io): re-publicar la misma versión exige
+/// el MISMO hash (idempotente, no reescribe) o es PKG-E0403.
+pub fn publish(dir: &Path, reg_opt: Option<&str>) -> Result<String, String> {
+    let man = read_manifest(dir)?;
+    let reg = reg_de(&man, reg_opt)?;
+    let src_path = dir.join(format!("{}.aba", man.pkg));
+    let src = std::fs::read_to_string(&src_path).map_err(|_| {
+        format!(
+            "PKG-E0100: el paquete no tiene su módulo {} en la raíz (lo que se publica)",
+            src_path.display()
+        )
+    })?;
+    let modulo = parse_module(&src)
+        .map_err(|d| format!("PKG-E0102: el módulo {} no parsea:\n{}", man.pkg, d.render()))?;
+    if modulo.name != man.pkg {
+        return Err(format!(
+            "PKG-E0101: el archivo declara `module {};` pero el paquete es {} — el módulo publicado lleva el nombre del paquete",
+            modulo.name, man.pkg
+        ));
+    }
+    let hash = fnv1a64(&src);
+    let file = format!("{}/{}@{}.abapkg", REG_PKGS, man.pkg, man.version);
+    std::fs::create_dir_all(reg.join(REG_PKGS))
+        .map_err(|e| format!("PKG-E0402: no se pudo crear {}: {}", reg.join(REG_PKGS).display(), e))?;
+    let mut idx = read_index_leniente(&reg)?;
+    if let Some((h_previo, _)) = idx.get(&man.pkg).and_then(|v| v.get(&man.version)) {
+        if *h_previo == hash {
+            return Ok(format!(
+                "ya publicada: {}@{} (hash idéntico {}) — la versión es INMUTABLE, no se reescribe\n",
+                man.pkg,
+                man.version,
+                &hash[..16]
+            ));
+        }
+        return Err(format!(
+            "PKG-E0403: {}@{} ya está publicada con hash {} — las versiones son INMUTABLES; publica una versión nueva",
+            man.pkg,
+            man.version,
+            h_previo
+        ));
+    }
+    // El artefacto abapkg-v1: el fuente VIAJA y la cadena de suministro
+    // con él (deps con sus versiones — la historia del paquete es parte
+    // del archivo, no de una base de datos externa).
+    let deps_json: Vec<String> = man
+        .deps
+        .iter()
+        .map(|d| {
+            format!(
+                "{{\"name\":\"{}\",\"version\":\"{}\",\"path\":{}}}",
+                jescape(&d.name),
+                jescape(&d.version),
+                match &d.path {
+                    Some(p) => format!("\"{}\"", jescape(p)),
+                    None => "null".to_string(),
+                }
+            )
+        })
+        .collect();
+    let artefacto = format!(
+        "{{\"format\":\"{}\",\"pkg\":\"{}\",\"version\":\"{}\",\"entry\":{},\"module\":\"{}\",\"content\":\"{}\",\"deps\":[{}]}}",
+        ART_FORMAT,
+        jescape(&man.pkg),
+        jescape(&man.version),
+        match &man.entry {
+            Some(e) => format!("\"{}\"", jescape(e)),
+            None => "null".to_string(),
+        },
+        jescape(&hash),
+        jescape(&src),
+        deps_json.join(",")
+    );
+    let art_path = reg.join(REG_PKGS).join(format!("{}@{}.abapkg", man.pkg, man.version));
+    std::fs::write(&art_path, &artefacto)
+        .map_err(|e| format!("PKG-E0402: no se pudo escribir {}: {}", art_path.display(), e))?;
+    idx.entry(man.pkg.clone()).or_default().insert(man.version.clone(), (hash.clone(), file.clone()));
+    write_index(&reg, &idx)?;
+    let n_p = idx.len();
+    let n_v: usize = idx.values().map(|v| v.len()).sum();
+    Ok(format!(
+        "publicado: {}@{} {} → {}\níndice: {} paquete(s), {} versión(es) en {}\n",
+        man.pkg,
+        man.version,
+        &hash[..16],
+        file,
+        n_p,
+        n_v,
+        reg.display()
+    ))
+}
+
+/// M46 — `pkg fetch <dir> [registro]`: resuelve el manifiesto COMPLETO.
+/// Las deps SIN "path" vienen del registro (índice → artefacto → verificación
+/// de hash: el registro NO puede mentir, PKG-E0404); las deps CON path se
+/// vendorizan localmente (M31). El lock queda COMPLETO en ambos casos.
+pub fn fetch(dir: &Path, reg_opt: Option<&str>) -> Result<String, String> {
+    let man = read_manifest(dir)?;
+    let reg = reg_de(&man, reg_opt)?;
+    let idx = read_index(&reg)?;
+    let vendor_dir = dir.join(VENDOR);
+    std::fs::create_dir_all(&vendor_dir)
+        .map_err(|e| format!("PKG-E0100: no se pudo crear {}: {}", vendor_dir.display(), e))?;
+    let mut entradas: BTreeMap<String, Entrada> = BTreeMap::new();
+    let mut marcas: BTreeMap<String, Marca> = BTreeMap::new();
+    let mut report = String::new();
+    for dep in &man.deps {
+        let (src, source) = match &dep.path {
+            Some(p) => {
+                // dep LOCAL (M31): el archivo debe existir en el paquete.
+                let sp = dir.join(p);
+                let s = std::fs::read_to_string(&sp).map_err(|_| {
+                    format!("PKG-E0100: la dep {} apunta a {} que no existe", dep.name, sp.display())
+                })?;
+                (s, p.clone())
+            }
+            None => {
+                // dep de REGISTRO: índice → artefacto → hash → fuente.
+                let (_, file) = idx
+                    .get(&dep.name)
+                    .and_then(|v| v.get(&dep.version))
+                    .ok_or_else(|| {
+                        let disponibles = idx
+                            .get(&dep.name)
+                            .map(|v| v.keys().cloned().collect::<Vec<_>>().join(", "))
+                            .unwrap_or_else(|| "ninguna".to_string());
+                        format!(
+                            "PKG-E0400: {}@{} no está en el registro {} (versiones: {})",
+                            dep.name,
+                            dep.version,
+                            reg.display(),
+                            disponibles
+                        )
+                    })?;
+                let art_path = reg.join(file);
+                let text = std::fs::read_to_string(&art_path).map_err(|_| {
+                    format!("PKG-E0404: el índice apunta a {} que NO existe — registro manipulado", art_path.display())
+                })?;
+                let a = jparse(&text).ok_or_else(|| {
+                    format!("PKG-E0404: {} no es JSON válido — registro manipulado", art_path.display())
+                })?;
+                if a.get("format").and_then(|v| v.as_str()) != Some(ART_FORMAT) {
+                    return Err(format!("PKG-E0404: {} no es abapkg-v1", art_path.display()));
+                }
+                let nombre = a.get("pkg").and_then(|v| v.as_str()).unwrap_or("");
+                let version = a.get("version").and_then(|v| v.as_str()).unwrap_or("");
+                if nombre != dep.name || version != dep.version {
+                    return Err(format!(
+                        "PKG-E0404: {} dice ser {}@{} — el índice pide {}@{} — registro manipulado",
+                        art_path.display(),
+                        nombre,
+                        version,
+                        dep.name,
+                        dep.version
+                    ));
+                }
+                let content = a
+                    .get("content")
+                    .and_then(|v| v.as_str())
+                    .ok_or_else(|| format!("PKG-E0404: {} sin \"content\"", art_path.display()))?;
+                let hash_art = fnv1a64(content);
+                if hash_art != *idx.get(&dep.name).and_then(|v| v.get(&dep.version)).map(|(h, _)| h).unwrap_or(&hash_art) {
+                    return Err(format!(
+                        "PKG-E0404: {} manipulado — contenido {} ≠ índice {}",
+                        art_path.display(),
+                        hash_art,
+                        idx.get(&dep.name).and_then(|v| v.get(&dep.version)).map(|(h, _)| h.as_str()).unwrap_or("?")
+                    ));
+                }
+                let s = content.to_string();
+                report.push_str(&format!(
+                    "del registro: {}@{} {} ({} bytes)\n",
+                    dep.name,
+                    dep.version,
+                    &hash_art[..16],
+                    s.len()
+                ));
+                (s, format!("registry:{}@{}", dep.name, dep.version))
+            }
+        };
+        let modulo = parse_module(&src)
+            .map_err(|d| format!("PKG-E0102: la dep {} no parsea:\n{}", dep.name, d.render()))?;
+        if modulo.name != dep.name {
+            return Err(format!(
+                "PKG-E0101: la dep {} declara `module {};` — el nombre no coincide",
+                dep.name, modulo.name
+            ));
+        }
+        let hash = fnv1a64(&src);
+        let vendido = vendor_dir.join(format!("{}.aba", dep.name));
+        std::fs::write(&vendido, &src)
+            .map_err(|e| format!("PKG-E0100: no se pudo escribir {}: {}", vendido.display(), e))?;
+        entradas.insert(
+            dep.name.clone(),
+            Entrada { name: dep.name.clone(), version: dep.version.clone(), hash: hash.clone(), source: source.clone() },
+        );
+        // M35 — el watermark de assumes viaja TAMBIÉN desde el registro.
+        let marca = marca_de(&vendido, &dep.name);
+        if marca.count > 0 {
+            report.push_str(&format!(
+                "marca de assumes: {} {} obligación(es) (digest {})\n",
+                dep.name,
+                marca.count,
+                &marca.digest[..16]
+            ));
+            marcas.insert(dep.name.clone(), marca);
+        }
+        report.push_str(&format!("vendida: {} {} (desde {})\n", dep.name, &hash[..16], source));
+    }
+    let lock = render_lock(&man, &entradas, &marcas);
+    std::fs::write(dir.join(LOCK), &lock)
+        .map_err(|e| format!("PKG-E0100: no se pudo escribir el lock: {}", e))?;
+    if entradas.is_empty() {
+        report.push_str("sin dependencias (lock vacío)\n");
+    }
+    Ok(report)
+}
+
+/// M46 — `pkg list <registro>`: el índice completo, ordenado (BTreeMap).
+pub fn list(reg: &Path) -> Result<String, String> {
+    let idx = read_index(reg)?;
+    let mut n_v = 0usize;
+    let mut out = String::new();
+    for (name, vers) in &idx {
+        for (v, (h, f)) in vers {
+            out.push_str(&format!("{} {} {} {}\n", name, v, &h[..16], f));
+            n_v += 1;
+        }
+    }
+    out.push_str(&format!("— {} paquete(s), {} versión(es) en {}\n", idx.len(), n_v, reg.display()));
+    Ok(out)
+}
+
+/// Punto de entrada del CLI:
+/// `abaco_checker pkg <init|install|verify|publish|fetch|list> [dir] [registro]`.
+pub fn run(cmd: &str, dir: &str, reg_opt: Option<&str>) -> Result<String, String> {
     let d = PathBuf::from(if dir.is_empty() { "." } else { dir });
     match cmd {
         "init" => init(&d),
         "install" => install(&d),
         "verify" => verify(&d),
+        "publish" => publish(&d, reg_opt),
+        "fetch" => fetch(&d, reg_opt),
+        "list" => list(&d),
         other => Err(format!(
-            "subcomando desconocido: {} (init | install | verify)",
+            "subcomando desconocido: {} (init | install | verify | publish | fetch | list)",
             other
         )),
     }

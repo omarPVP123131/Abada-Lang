@@ -322,3 +322,12 @@ roadmap M15+.
   E0806/E0807/E0808 y prueba diferencial gcc con las mismas mantisas.
   Pendiente (marquee técnico): intervalos CON unidades y como parámetro,
   registro remoto de paquetes.
+- **M46 ✓ — registro remoto de paquetes (v0.6.4)** (entregada): la capa
+  que faltaba sobre el gestor M31 — un DIRECTORIO como remoto (cero
+  dependencias) con índice determinista y artefacto abapkg-v1 que viaja
+  con el fuente y la cadena de suministro; la versión es INMUTABLE
+  (PKG-E0403) y el registro NO PUEDE MENTIR (contenido re-hacheado contra
+  el índice, PKG-E0404); pkg fetch firma la procedencia en el lock
+  (`registry:<n>@<v>`) y el módulo descargado corre el MISMO pipeline
+  verificado (--exec end-to-end). Pendiente (marquee técnico): intervalos
+  CON unidades y como parámetro.

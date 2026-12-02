@@ -57,7 +57,7 @@ fn main() {
         "lsp" | "--lsp" => abaco_checker::tools::lsp::run(),
         "pkg" if args.len() >= 2 => {
             let dir = args.get(2).map(|s| s.as_str()).unwrap_or("");
-            match abaco_checker::tools::pkg::run(&args[1], dir) {
+            match abaco_checker::tools::pkg::run(&args[1], dir, args.get(3).map(|s| s.as_str())) {
                 Ok(report) => print!("{}", report),
                 Err(e) => {
                     eprintln!("{}", e);

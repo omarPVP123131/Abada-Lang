@@ -1,7 +1,7 @@
 # RFC-0002: Reglas de Tipado Precisas, Semántica Operacional y Cierre de Decisiones Abiertas
 
 **Autor:** Omar Palomares Velasco (`@omarPVP123131`)
-**Estado:** Borrador v0.3.42 para revisión de ingeniería (M0–M45 implementados y verdes; v0.6.3 — errprop simbólica)
+**Estado:** Borrador v0.3.43 para revisión de ingeniería (M0–M46 implementados y verdes; v0.6.4 — registro de paquetes)
 **Depende de:** RFC-0001
 **Implementación de referencia:** Rust (Semantic Analyzer & Constraint Solver)
 **Fecha:** 2026-11-27
@@ -598,3 +598,4 @@ Notas de la corrección:
 | 0.3.40 | 2026-12-01 | M43 (v0.6.1): INTERVALOS DE PRIMERA CLASE — a..b es un valor con aritmética hacia afuera, in de punto y de rangos, 'lo/'hi/'width y la división con escala explícita r1'div(r2, F); kernels compartidos checker/interp/C y familia negativa E0803/E0804/E0805 con código, span y ayuda; retorno -> intervalo con ABI aba_iv; 570/570 --workspace |
 | 0.3.41 | 2026-12-01 | M44 (v0.6.2): SALIDA DE TEXTO — print(e1, e2, …) como sentencia de efecto con render EXACTO compartido entre cálculo y texto (intérprete y C emitido son espejo, probado con gcc); argumentos verificados completos y flotantes Approx rechazados con E9990; formatter re-escapa cadenas (fmt∘fmt idempotente); 584/584 --workspace |
 | 0.3.42 | 2026-12-02 | M45 (v0.6.3): ERRPROP SIMBÓLICA PURA — el nombre de una función local es un VALOR: f'deriv(p, v1, …, vn) construye ∂f/∂p en compile-time por reglas algebraicas exactas (suma, producto, cociente que HEREDA la 'div del modelo con su F y modo, negación, potencia entera, checked se desenvuelve al derivar el payload) con UNA fuente abaco-lang::deriv para checker/interp/C; la unidad es TEOREMA de construcción — cada término de d(e)/dx tiene unidad U(e)/U(x) y los argumentos sustituidos heredan la unidad del parámetro; el modelo v1 es un único return de expresión escalar con parámetros Decimal — familia E0806 cuerpo no derivable / E0807 derivada mal dirigida / E0808 operación no derivable; 597/597 --workspace |
+| 0.3.43 | 2026-12-02 | M46 (v0.6.4): EL REGISTRO REMOTO DE PAQUETES — un directorio como remoto (cero dependencias) con índice determinista (BTreeMap → bytes reproducibles) y artefacto abapkg-v1 que viaja con el fuente y la cadena de suministro; la versión es INMUTABLE (PKG-E0403) y el registro NO PUEDE MENTIR (contenido re-hacheado contra el índice, PKG-E0404); pkg fetch resuelve las deps sin path desde el registro y firma la procedencia en el lock (registry:<n>@<v>) con el watermark de assumes M35; el módulo descargado corre el MISMO pipeline verificado (--exec end-to-end 24.000000); 609/609 --workspace |
