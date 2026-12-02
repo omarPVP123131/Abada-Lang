@@ -1746,7 +1746,98 @@ impl<'a> FnCtx<'a> {
         }
     }
 
+    /// M45: `f'deriv(p, v1, …, vn)` — derivación simbólica PURA del modelo.
+    /// El nombre de la función local es un valor: se construye la expresión
+    /// ∂f/∂p por reglas algebraicas exactas (abaco-lang::deriv) con los
+    /// términos de unidad de los parámetros DECLARADOS, se sustituyen los
+    /// parámetros por los argumentos de la llamada y el resultado se infiere
+    /// con el machinery estándar (escalas, dígitos, unidades y presupuesto
+    /// son los checks de SIEMPRE sobre la expresión expandida).
+    fn infer_deriv(&mut self, recv: &Expr, args: &[Expr]) -> Result<Sig, Diagnostic> {
+        let fname = match &recv.kind {
+            ExprKind::Ident(s) => s.clone(),
+            _ => {
+                return Err(Diagnostic::new(
+                    DiagCode::E0807,
+                    "'deriv aplica a una función local por nombre: f'deriv(p, v1, …, vn)",
+                )
+                .with_context(self.ctx("'deriv")))
+            }
+        };
+        let (pterms, body) = match self.env.fns.get(&fname) {
+            Some(f) => {
+                let mut pt = Vec::new();
+                for (pn, prt) in &f.params {
+                    match prt {
+                        ResolvedType::Dec(i) => pt.push((pn.clone(), i.ty.unit.terms())),
+                        _ => {
+                            return Err(Diagnostic::new(
+                                DiagCode::E0806,
+                                format!(
+                                    "el modelo {} tiene el parámetro `{}` no-Decimal: los modelos v1 son escalares exactos",
+                                    fname, pn
+                                ),
+                            )
+                            .with_context(self.ctx("'deriv")))
+                        }
+                    }
+                }
+                (pt, f.body.clone())
+            }
+            None => {
+                return Err(Diagnostic::new(
+                    DiagCode::E0807,
+                    format!(
+                        "función local desconocida: {} ('deriv deriva funciones del módulo)",
+                        fname
+                    ),
+                )
+                .with_context(self.ctx("'deriv")))
+            }
+        };
+        let body = body.ok_or_else(|| {
+            Diagnostic::new(
+                DiagCode::E0806,
+                format!(
+                    "el cuerpo de {} no es un modelo derivable: exige un ÚNICO `return expr;` (sin let/for/while/if)",
+                    fname
+                ),
+            )
+            .with_context(self.ctx("'deriv"))
+        })?;
+        let target = match args.first().map(|a| &a.kind) {
+            Some(ExprKind::Ident(s)) => s.clone(),
+            _ => {
+                return Err(Diagnostic::new(
+                    DiagCode::E0807,
+                    "el PRIMER argumento de 'deriv es el nombre del parámetro a derivar: f'deriv(p, v1, …, vn)",
+                )
+                .with_context(self.ctx("'deriv")))
+            }
+        };
+        let expr = abaco_lang::deriv::derivar(&pterms, &body, &args[1..], &target).map_err(|e| {
+            match e {
+                abaco_lang::deriv::DerivErr::Dirigida(m) => {
+                    Diagnostic::new(DiagCode::E0807, m).with_span(args[0].span.clone())
+                }
+                abaco_lang::deriv::DerivErr::Op(m) => Diagnostic::new(DiagCode::E0808, m),
+            }
+            .with_context(self.ctx("'deriv"))
+        })?;
+        let sig = self.infer(&expr)?;
+        self.notes.push(format!(
+            "{} > 'deriv: ∂{}/∂{} registrada (derivación simbólica pura, reglas algebraicas exactas)",
+            self.ctx("'deriv"),
+            fname,
+            target
+        ));
+        Ok(sig)
+    }
+
     fn infer_attr(&mut self, recv: &Expr, name: AttrName, args: &[Expr]) -> Result<Sig, Diagnostic> {
+        if matches!(name, AttrName::Deriv) {
+            return self.infer_deriv(recv, args);
+        }
         let rsig = self.infer(recv)?;
         if let Sig::FVal(f) = &rsig {
             return match name {
@@ -1791,6 +1882,7 @@ impl<'a> FnCtx<'a> {
                 "'lo/'hi/'width aplican a intervalos (a..b), no a decimales",
             )
             .with_context(self.ctx("atributo"))),
+            AttrName::Deriv => unreachable!("'deriv se despacha en infer_deriv (M45)"),
             AttrName::Round => {
                 if args.len() != 2 {
                     return Err(Diagnostic::new(DiagCode::E9990, "'round(F, modo) exige 2 argumentos")

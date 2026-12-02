@@ -1,7 +1,7 @@
 # RFC-0002: Reglas de Tipado Precisas, Semántica Operacional y Cierre de Decisiones Abiertas
 
 **Autor:** Omar Palomares Velasco (`@omarPVP123131`)
-**Estado:** Borrador v0.3.41 para revisión de ingeniería (M0–M44 implementados y verdes; v0.6.2 — salida de texto)
+**Estado:** Borrador v0.3.42 para revisión de ingeniería (M0–M45 implementados y verdes; v0.6.3 — errprop simbólica)
 **Depende de:** RFC-0001
 **Implementación de referencia:** Rust (Semantic Analyzer & Constraint Solver)
 **Fecha:** 2026-11-27
@@ -597,3 +597,4 @@ Notas de la corrección:
 | 0.3.39 | 2026-12-01 | M42 (v0.6.0): EL DEMO MAESTRO — las seis lecciones del destilado en un solo programa (fisico.aba): ensures en la firma, E = m·c² exacto, ρ = 4.0000 ± 0.0050, la recta completa, RK4 por el lazo demostrable y el péndulo cruzando la frontera; la regla de §5 demostrada en vivo (la específica manda); 555/555 --workspace |
 | 0.3.40 | 2026-12-01 | M43 (v0.6.1): INTERVALOS DE PRIMERA CLASE — a..b es un valor con aritmética hacia afuera, in de punto y de rangos, 'lo/'hi/'width y la división con escala explícita r1'div(r2, F); kernels compartidos checker/interp/C y familia negativa E0803/E0804/E0805 con código, span y ayuda; retorno -> intervalo con ABI aba_iv; 570/570 --workspace |
 | 0.3.41 | 2026-12-01 | M44 (v0.6.2): SALIDA DE TEXTO — print(e1, e2, …) como sentencia de efecto con render EXACTO compartido entre cálculo y texto (intérprete y C emitido son espejo, probado con gcc); argumentos verificados completos y flotantes Approx rechazados con E9990; formatter re-escapa cadenas (fmt∘fmt idempotente); 584/584 --workspace |
+| 0.3.42 | 2026-12-02 | M45 (v0.6.3): ERRPROP SIMBÓLICA PURA — el nombre de una función local es un VALOR: f'deriv(p, v1, …, vn) construye ∂f/∂p en compile-time por reglas algebraicas exactas (suma, producto, cociente que HEREDA la 'div del modelo con su F y modo, negación, potencia entera, checked se desenvuelve al derivar el payload) con UNA fuente abaco-lang::deriv para checker/interp/C; la unidad es TEOREMA de construcción — cada término de d(e)/dx tiene unidad U(e)/U(x) y los argumentos sustituidos heredan la unidad del parámetro; el modelo v1 es un único return de expresión escalar con parámetros Decimal — familia E0806 cuerpo no derivable / E0807 derivada mal dirigida / E0808 operación no derivable; 597/597 --workspace |

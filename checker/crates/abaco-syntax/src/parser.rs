@@ -955,7 +955,8 @@ impl Parser {
                     "lo" => AttrName::Lo,
                     "hi" => AttrName::Hi,
                     "width" => AttrName::Width,
-                    _ => return Err(self.err("atributo desconocido (round/div/abs/transpose/mod/sqrt/nroot)")),
+                    "deriv" => AttrName::Deriv,
+                    _ => return Err(self.err("atributo desconocido (round/div/abs/transpose/mod/sqrt/nroot/deriv)")),
                 };
                 let args = if self.at_op(Op::LParen) {
                     self.bump();

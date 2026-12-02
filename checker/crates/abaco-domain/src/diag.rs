@@ -86,6 +86,15 @@ pub enum DiagCode {
     E0804,
     /// M43: división de intervalos sin escala explícita (falta `r1'div(r2, F)`).
     E0805,
+    /// M45: el cuerpo de la función no es un modelo derivable (único
+    /// `return expr;` escalar) o tiene parámetros no-Decimal.
+    E0806,
+    /// M45: 'deriv mal dirigida — el parámetro no existe o la aridad de la
+    /// llamada no coincide con la del modelo.
+    E0807,
+    /// M45: operación no derivable simbólicamente en v1 ('sqrt, llamadas,
+    /// matrices, idents ajenos al modelo).
+    E0808,
     /// Error de sintaxis (familia E09xx, introducida con el parser de M1).
     E0900,
     /// Interno: operación definida en la spec pero no implementada en el prototipo.
@@ -121,6 +130,9 @@ impl DiagCode {
             Self::E0803 => "E0803",
             Self::E0804 => "E0804",
             Self::E0805 => "E0805",
+            Self::E0806 => "E0806",
+            Self::E0807 => "E0807",
+            Self::E0808 => "E0808",
             Self::E0900 => "E0900",
             Self::E9990 => "E9990",
         }
@@ -154,6 +166,9 @@ impl DiagCode {
             Self::E0803 => 803,
             Self::E0804 => 804,
             Self::E0805 => 805,
+            Self::E0806 => 806,
+            Self::E0807 => 807,
+            Self::E0808 => 808,
             Self::E0900 => 900,
             Self::E9990 => 9990,
         }
@@ -193,7 +208,7 @@ impl DiagCode {
         use DiagCode::*;
         let mut v: Vec<(i64, &'static str)> = [
             E0100, E0101, E0102, E0201, E0203, E0204, E0205, E0301, E0401, E0402, E0403, E0501,
-            E0601, E0602, E0701, E0801, E0802, E0900, E9990,
+            E0601, E0602, E0701, E0801, E0802, E0803, E0804, E0805, E0806, E0807, E0808, E0900, E9990,
         ]
         .iter()
         .map(|c| (c.num(), c.title()))
@@ -236,6 +251,9 @@ impl DiagCode {
             Self::E0803 => "el extremo izquierdo debe ser \u{2264} al derecho: corrige o intercambia los límites (el intervalo 5..2 no describe ningún conjunto)",
             Self::E0804 => "acota el denominador lejos del cero (la incertidumbre no puede cruzar el 0: el cociente se dispara)",
             Self::E0805 => "usa la división explícita r1'div(r2, F) — la escala del cociente es parte del contrato exacto",
+            Self::E0806 => "un modelo para 'deriv es una función cuyo cuerpo es un ÚNICO return de expresión escalar Decimal (sin let/for/while/if ni parámetros no-Decimal)",
+            Self::E0807 => "f'deriv(p, v1, …, vn): p es el nombre de un parámetro de f y los vᵢ son TODOS los parámetros del modelo en orden",
+            Self::E0808 => "v1 deriva literales, parámetros, + − ·, 'div (heredando F y modo), −x, ^entero y checked: saca la operación del modelo o derívala a mano",
             Self::E0900 => "revisa la gramática v0.3 en la tarjeta de referencia (docs/REFERENCIA-SINTAXIS)",
             Self::E9990 => "la operación existe en la spec pero no en el prototipo: consulta el estado del hito en los RFC",
         }
@@ -269,6 +287,9 @@ impl DiagCode {
             Self::E0803 => "intervalo imposible (lo > hi)",
             Self::E0804 => "el denominador del intervalo contiene al cero",
             Self::E0805 => "división de intervalos sin escala explícita",
+            Self::E0806 => "el modelo no es derivable",
+            Self::E0807 => "la derivada apunta fuera del modelo",
+            Self::E0808 => "operación no derivable simbólicamente",
             Self::E0900 => "error de sintaxis",
             Self::E9990 => "no implementado en el prototipo",
         }

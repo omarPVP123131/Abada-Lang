@@ -101,6 +101,10 @@ pub struct FnInfo {
     pub ret_tpl: crate::infer::Sig,
     /// M34: contratos `ensures` resueltos (propiedad + args de instanciación).
     pub ensures: Vec<EnsuresItem>,
+    /// M45: cuerpo modelo (`return expr;` único) — None si la función no
+    /// es derivable (let/for/while/if en el cuerpo). La derivación
+    /// simbólica `f'deriv(p, …)` lo consume (abaco-lang::deriv).
+    pub body: Option<abaco_lang::ast::Expr>,
 }
 
 impl FnInfo {
@@ -283,7 +287,7 @@ impl Env {
             }
             env.fns.insert(
                 fname.clone(),
-                FnInfo { name: fname, export: f.export, generics: f.generics.clone(), params, ret, ret_tpl, ensures },
+                FnInfo { name: fname, export: f.export, generics: f.generics.clone(), params, ret, ret_tpl, ensures, body: abaco_lang::deriv::modelo_de(f) },
             );
         }
 

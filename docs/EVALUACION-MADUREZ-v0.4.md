@@ -311,3 +311,14 @@ roadmap M15+.
   latente M43 en la emisión C de intervalos. Pendiente (marquee técnico):
   errprop simbólico puro, intervalos CON unidades y como parámetro,
   registro remoto de paquetes.
+- **M45 ✓ — errprop simbólica pura (v0.6.3)** (entregada): el nombre de una
+  función local es un VALOR — `f'deriv(p, v1, …, vn)` construye ∂f/∂p en
+  compile-time por reglas algebraicas EXACTAS (d(a·b) = da·b + a·db; el
+  cociente hereda la 'div(F, modo) del modelo; los ceros y unos heredan
+  unidades por cociente de términos — teorema de construcción) con UNA
+  fuente (abaco-lang::deriv) para checker, intérprete y C emitido; las
+  sensibilidades de M37 (c_m = 0.0200, c_V = −0.0800) SALEN del modelo
+  ρ = m/V y la u_ρ GUM = 0.0050 se recompon con ellas; familia negativa
+  E0806/E0807/E0808 y prueba diferencial gcc con las mismas mantisas.
+  Pendiente (marquee técnico): intervalos CON unidades y como parámetro,
+  registro remoto de paquetes.

@@ -1397,3 +1397,38 @@ explícitos; una sentencia print = una línea (cierra con \n).
 | E0803 | `print((5..2)'hi)` | los argumentos se verifican COMPLETOS |
 
 Suite: 584 tests verdes --workspace (m44 añade 14); 0 warnings; humo 26/26.
+
+## M45 — ERRPROP SIMBÓLICA: LA SENSIBILIDAD SE DERIVA (post-MVP, 2026-12-02)
+
+Workbench `examples/derivada.aba` (27º cliente): el NOMBRE de una función
+local es un VALOR — `f'deriv(p, v1, …, vn)` construye en compile-time la
+expresión EXACTA de ∂f/∂p por reglas algebraicas (UNA fuente:
+abaco-lang::deriv para checker, intérprete y C emitido) y la evalúa
+sustituyendo los parámetros por los argumentos, que HEREDAN la unidad del
+parámetro. La consistencia de unidades es TEOREMA de la construcción: cada
+término de d(e)/dx tiene unidad U(e)/U(x). El oráculo estrella: las
+sensibilidades que fisico.aba/densidad.aba escribieron A MANO en M37 aquí
+SALEN del modelo ρ = m/V — y la u_ρ GUM se recompon con ellas.
+
+| Vector | Valor | Fuente |
+|---|---|---|
+| `densidad_punto` | `Ok(4.0000)` | ρ(200 g, 50 cm³) — el punto GUM de M37 |
+| `c_m` | `0.0200` | ∂ρ/∂m = 1/V — SALIDA del modelo, no escrita a mano |
+| `c_v` | `-0.0800` | ∂ρ/∂V = −m/V² — el signo del cociente exacto |
+| `c_v_abs` | `0.0800` | 'abs sobre la derivada |
+| `gum_u` | `0.00500000` | √((c_m·u_m)² + (c_V·u_V)²) con c DERIVADAS — el 0.0050 de M37 recomuesto |
+| `gum_u4` | `0.0050` | el informe a 4 dígitos |
+| `vel_punto` | `Ok(12.5000)` | v = d/t en otro par de unidades |
+| `vel_dd` | `0.1250` | ∂v/∂d = 1/t = 8/64 — la unidad s⁻¹ SALE del álgebra |
+| `vel_dt` | `-1.5625` | ∂v/∂t = −d/t² = −100/64 — m/s² |
+| `recta_punto` | `7.000000` | y = m·x + b — la regla del producto pura |
+| `recta_dx` / `recta_dm` / `recta_db` | `2.0000` / `3.0000` / `1.0000` | ∂y/∂x = m · ∂y/∂m = x · ∂y/∂b = 1 |
+| E0806 | modelo con `let` | exige un ÚNICO `return expr;` |
+| E0807 | 'deriv(z, …) · aridad · fantasma · primer arg · recv | la derivada BIEN dirigida |
+| E0808 | 'round en el modelo | el álgebra v1 es finita y se ENUNCIA |
+
+La prueba diferencial gcc: las 9 derivadas escalares atraviesan el backend C
+y dan las MISMAS mantisas que el intérprete (m45 §D) — el teorema de
+construcción también se cumple en el binario.
+
+Suite: 597 tests verdes --workspace (m45 añade 13); 0 warnings; humo 27/27.

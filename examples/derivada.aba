@@ -1,0 +1,165 @@
+-- ═══════════════════════════════════════════════════════════════════════════
+-- M45 (v0.6.3): ERRPROP SIMBÓLICO PURO — LA SENSIBILIDAD SE DERIVA, NO SE
+-- DECLARA. El nombre de una función local es un VALOR: f'deriv(p, v1, …, vn)
+-- construye en compile-time la expresión EXACTA de ∂f/∂p por reglas
+-- algebraicas (d(a·b) = da·b + a·db; el cociente hereda la 'div(F, modo) del
+-- modelo; la derivada de un modelo checked sigue siendo checked — el divisor
+-- simbólico V·V no es demostrable por forma) y la evalúa sustituyendo los
+-- parámetros por los argumentos, que HEREDAN la unidad del parámetro. No hay
+-- diferenciación numérica: es álgebra EXACTA, la misma en checker, intérprete
+-- y C emitido.
+--
+-- El oráculo estrella: las sensibilidades de fisico.aba §3b (c_m = 1/V =
+-- 0.0200, c_V = m/V² = −0.0800) que se escribieron A MANO en M37, aquí SALEN
+-- del modelo — y la u_ρ GUM = 0.0050 se recompon con ellas.
+--
+-- La consistencia de unidades es TEOREMA de la construcción: cada término
+-- de d(e)/dx tiene unidad U(e)/U(x) — por eso ∂ρ/∂m es 1/cm³ y ∂ρ/∂V es
+-- g/cm⁶, y c·u vuelve a g/cm³, cerrando el círculo GUM.
+-- ═══════════════════════════════════════════════════════════════════════════
+
+module derivada;
+
+-- Unidades del cliente (composición dimensional local, patrón densidad.aba)
+unit m;
+unit s;
+unit g;
+unit cm3;
+unit gpcm3 = g / cm3;
+
+-- §1 EL MODELO: ρ = m/V con el contrato exacto ('div a escala 4, envuelto
+-- en checked por R3: el divisor es un parámetro). El cuerpo es un ÚNICO
+-- return de expresión — la forma que 'deriv exige (E0806 si no).
+export function densidad (m : Decimal<9, 4>[g], V : Decimal<9, 4>[cm3]) -> Result<Decimal<10, 4>[gpcm3]>
+is
+begin
+    return checked(m'div(V, 4, half_even));
+end densidad;
+
+-- §2 EL PUNTO DE TRABAJO: ρ(200 g, 50 cm³) = 4.0000 g/cm³ — el mismo punto
+-- del oráculo GUM de M37.
+export function densidad_punto () -> Result<Decimal<10, 4>[gpcm3]>
+is
+begin
+    return densidad(200.0000, 50.0000);
+end densidad_punto;
+
+-- §3 LA SENSIBILIDAD DERIVADA: ∂ρ/∂m = (1·V − m·0)'div(V·V, 4, half_even)
+-- = 50/2500 = 0.0200 — EXACTAMENTE la c_m que fisico.aba escribió a mano.
+-- La unidad sale sola: [cm³]/[g·cm⁻³]·[g]⁻¹ → 1/cm³ (gpcm3/g).
+export function c_m () -> Decimal<12, 4>[gpcm3 / g]
+is
+begin
+    return densidad'deriv(m, 200.0000, 50.0000);
+end c_m;
+
+-- §4 Y LA OTRA: ∂ρ/∂V = (0·V − m·1)'div(V·V, 4, half_even) = −200/2500
+-- = −0.0800 — la c_V de M37, ahora DERIVADA. Su unidad: g/cm⁶.
+export function c_v () -> Decimal<12, 4>[gpcm3 / cm3]
+is
+begin
+    return densidad'deriv(V, 200.0000, 50.0000);
+end c_v;
+
+-- §5 EL MÓDULO DE LA SENSIBILIDAD: |∂ρ/∂V| = 0.0800 — 'abs sobre la
+-- derivada ya desenpaquetada (la contribución GUM usa la magnitud).
+export function c_v_abs () -> Decimal<12, 4>[gpcm3 / cm3]
+is
+begin
+    return (densidad'deriv(V, 200.0000, 50.0000))'abs;
+end c_v_abs;
+
+-- §6 LA COMPOSICIÓN GUM RECOMPUESTA: u_ρ = √((c_m·u_m)² + (c_V·u_V)²)
+-- con c DERIVADAS y u del M37: √((0.02·0.15)² + (0.08·0.05)²)
+-- = √0.000025 = 0.00500000 — el MISMO 0.0050 de fisico.aba, pero las
+-- sensibilidades ya no son CONSTANTES escritas a mano: salen del modelo.
+-- Las unidades cierran el círculo: (1/cm³)·g y (g/cm⁶)·cm³ → g/cm³.
+export function gum_u () -> Decimal<12, 8>[gpcm3]
+is
+begin
+    let cm = densidad'deriv(m, 200.0000, 50.0000);
+    let cv = densidad'deriv(V, 200.0000, 50.0000);
+    let um = 0.1500[g];
+    let uv = 0.0500[cm3];
+    let t1 = cm * um;
+    let t2 = cv * uv;
+    return (t1 * t1 + t2 * t2)'sqrt(8, half_even);
+end gum_u;
+
+-- §7 LA MISMA A 4 DÍGITOS: el redondeo explícito cierra el informe.
+export function gum_u4 () -> Decimal<8, 4>[gpcm3]
+is
+begin
+    let cm = densidad'deriv(m, 200.0000, 50.0000);
+    let cv = densidad'deriv(V, 200.0000, 50.0000);
+    let um = 0.1500[g];
+    let uv = 0.0500[cm3];
+    let t1 = cm * um;
+    let t2 = cv * uv;
+    return (t1 * t1 + t2 * t2)'sqrt(8, half_even)'round(4, half_even);
+end gum_u4;
+
+-- §8 SEGUNDO MODELO: v = d/t — la regla del cociente en otro par de
+-- unidades. v(100 m, 8 s) = 12.5000 m/s.
+export function velocidad (d : Decimal<9, 4>[m], t : Decimal<9, 4>[s]) -> Result<Decimal<10, 4>[m / s]>
+is
+begin
+    return checked(d'div(t, 4, half_even));
+end velocidad;
+
+export function vel_punto () -> Result<Decimal<10, 4>[m / s]>
+is
+begin
+    return velocidad(100.0000, 8.0000);
+end vel_punto;
+
+-- §9 ∂v/∂d = 1/t = 8/64 = 0.1250 s⁻¹ — el numerador (1·t − d·0) es [s] y
+-- el denominador t² es [s²]: la unidad 1/s SALE del álgebra.
+export function vel_dd () -> Decimal<12, 4>[s / (s * s)]
+is
+begin
+    return velocidad'deriv(d, 100.0000, 8.0000);
+end vel_dd;
+
+-- §10 ∂v/∂t = −d/t² = −100/64 = −1.5625 m/s² — el signo del cociente
+-- exacto con half_even a escala 4.
+export function vel_dt () -> Decimal<12, 4>[m / s / s]
+is
+begin
+    return velocidad'deriv(t, 100.0000, 8.0000);
+end vel_dt;
+
+-- §11 TERCER MODELO — SIN DIVISIÓN: y = m·x + b, la recta de M38. La regla
+-- del producto pura: ∂y/∂x = m, ∂y/∂m = x, ∂y/∂b = 1.
+export function recta (x : Decimal<6, 2>[m], m : Decimal<6, 4>, b : Decimal<6, 2>[m]) -> Decimal<13, 6>[m]
+is
+begin
+    return m * x + b;
+end recta;
+
+export function recta_punto () -> Decimal<13, 6>[m]
+is
+begin
+    return recta(3.00, 2.0000, 1.00);
+end recta_punto;
+
+-- ∂y/∂x = m = 2.0000 (adimensional: la pendiente es m/m = 1)
+export function recta_dx () -> Decimal<8, 4>[m / m]
+is
+begin
+    return recta'deriv(x, 3.00, 2.0000, 1.00);
+end recta_dx;
+
+-- ∂y/∂m = x = 3.0000 m (U(y)/U(pendiente) = m)
+export function recta_dm () -> Decimal<8, 4>[m]
+is
+begin
+    return recta'deriv(m, 3.00, 2.0000, 1.00);
+end recta_dm;
+
+-- ∂y/∂b = 1 (U(y)/U(b) = m/m = 1)
+export function recta_db () -> Decimal<8, 4>[m / m]
+is
+begin
+    return recta'deriv(b, 3.00, 2.0000, 1.00);
+end recta_db;

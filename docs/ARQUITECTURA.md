@@ -146,10 +146,10 @@ exhibió tres fugas históricas que se corrigieron en el momento:
 
 ## 5. Testing
 
-* **584 tests** en el workspace: unittests inline por crate (50) + las
-  baterías de aceptación `tests/m0.rs … m44.rs` (534) contra el binario
+* **597 tests** en el workspace: unittests inline por crate (50) + las
+  baterías de aceptación `tests/m0.rs … m45.rs` (547) contra el binario
   real y la lib.
-* **Humo:** los 26 clientes de `examples/` deben verificar (`[OK]`) en
+* **Humo:** los 27 clientes de `examples/` deben verificar (`[OK]`) en
   cada cierre de hito.
 * **Oráculos externos:** GOLDEN-CORPUS documenta el valor esperado y de
   dónde sale (python/f64 del anfitrión para el universo Approx; aritmética

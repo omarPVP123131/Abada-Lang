@@ -361,6 +361,7 @@ fn attr_token(a: &AttrName) -> &'static str {
         AttrName::Lo => "lo",
         AttrName::Hi => "hi",
         AttrName::Width => "width",
+        AttrName::Deriv => "deriv",
     }
 }
 

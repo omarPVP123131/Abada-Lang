@@ -208,6 +208,10 @@ pub enum AttrName {
     Hi,
     /// M43: ancho exacto del intervalo `r'width` = hi − lo.
     Width,
+    /// M45: derivada simbólica del modelo `f'deriv(p, v1, …, vn)` — el
+    /// nombre de una función local es un VALOR y su derivada se CONSTRUYE
+    /// por reglas algebraicas exactas (abaco-lang::deriv).
+    Deriv,
 }
 
 #[derive(Clone, Debug)]
@@ -345,6 +349,7 @@ impl Expr {
                     AttrName::Lo => "lo",
                     AttrName::Hi => "hi",
                     AttrName::Width => "width",
+                    AttrName::Deriv => "deriv",
                 };
                 format!("{}'{}({})", recv.show(), n, args.iter().map(|a| a.show()).collect::<Vec<_>>().join(", "))
             }

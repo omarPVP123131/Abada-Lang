@@ -1282,6 +1282,51 @@ impl<'a> Lower<'a> {
         Ok(self.push_ins(Ins::Saturate { dst: d, src: a, lo, hi, s_t: st }, Kind::Dec, st.max(s)))
     }
 
+    /// M45: la bajada de `f'deriv(p, v1, …, vn)` — MISMA construcción que
+    /// el checker (abaco-lang::deriv es la única fuente): el checker ya
+    /// aceptó la expansión, así que aquí solo se reconstruye y se baja con
+    /// el machinery estándar. El espejo checker/bajada de SIEMPRE.
+    fn lower_deriv(
+        &mut self,
+        recv: &Expr,
+        args: &[Expr],
+    ) -> Result<Tmp, String> {
+        let fname = match &recv.kind {
+            ExprKind::Ident(s) => s.clone(),
+            _ => return Err("'deriv aplica a una función local por nombre: f'deriv(p, v1, …, vn)".into()),
+        };
+        let (pterms, body) = match self.env.fns.get(&fname) {
+            Some(f) => {
+                let mut pt = Vec::new();
+                for (pn, prt) in &f.params {
+                    match prt {
+                        ResolvedType::Dec(i) => pt.push((pn.clone(), i.ty.unit.terms())),
+                        _ => {
+                            return Err(format!(
+                                "el modelo {} tiene el parámetro `{}` no-Decimal (el checker debió rechazarlo)",
+                                fname, pn
+                            ))
+                        }
+                    }
+                }
+                (pt, f.body.clone())
+            }
+            None => return Err(format!("función local desconocida: {} (el checker debió rechazarlo)", fname)),
+        };
+        let body = body
+            .ok_or_else(|| format!("el cuerpo de {} no es un modelo derivable (el checker debió rechazarlo)", fname))?;
+        let target = match args.first().map(|a| &a.kind) {
+            Some(ExprKind::Ident(s)) => s.clone(),
+            _ => return Err("el PRIMER argumento de 'deriv es el nombre del parámetro".into()),
+        };
+        let expr = abaco_lang::deriv::derivar(&pterms, &body, &args[1..], &target)
+            .map_err(|e| format!("'deriv: {}", match e {
+                abaco_lang::deriv::DerivErr::Dirigida(m) => m,
+                abaco_lang::deriv::DerivErr::Op(m) => m,
+            }))?;
+        self.expr(&expr)
+    }
+
     fn lower_attr(
         &mut self,
         recv: &Expr,
@@ -1289,6 +1334,9 @@ impl<'a> Lower<'a> {
         args: &[Expr],
     ) -> Result<Tmp, String> {
         use abaco_lang::ast::AttrName as A;
+        if matches!(name, A::Deriv) {
+            return self.lower_deriv(recv, args);
+        }
         let a = self.expr(recv)?;
         let d = self.fresh();
         let s0 = self.scale_of(a);
@@ -1391,6 +1439,7 @@ impl<'a> Lower<'a> {
                 // M43: ancho exacto hi − lo.
                 return Ok(self.push_ins(Ins::IvWidth { dst: d, src: a }, Kind::Dec, s0));
             }
+            A::Deriv => unreachable!("'deriv se despacha en lower_deriv (M45)"),
         }
     }
 

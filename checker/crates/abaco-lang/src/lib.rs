@@ -9,4 +9,5 @@
 //!   el formateador NO puede cambiar el significado.
 
 pub mod ast;
+pub mod deriv;
 pub mod fmt;

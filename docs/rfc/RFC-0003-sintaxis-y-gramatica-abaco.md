@@ -1,7 +1,7 @@
 # RFC-0003: Especificación de Sintaxis y Gramática — Ábaco (`.aba`) v0.4
 
 **Autor:** Omar Palomares Velasco (`@omarPVP123131`)
-**Estado:** Borrador v0.4.36 para revisión de ingeniería (M0–M44 implementados y verdes; v0.6.2 — salida de texto)
+**Estado:** Borrador v0.4.37 para revisión de ingeniería (M0–M45 implementados y verdes; v0.6.3 — errprop simbólica)
 **Depende de:** RFC-0001, RFC-0002
 **Cierra:** D5 y todas las decisiones de sintaxis (Rondas 1, 2 y 3)
 **Fecha:** 2026-11-27
@@ -404,6 +404,7 @@ Obsérvese lo que la v0.3 eliminó respecto a la v0.2: la anotación de `trabajo
 | 0.4.34 | 2026-12-01 | M42 — SIN cambios de gramática: el demo maestro compone CUATRO ROM (physics·errprop·fit·ode) en un solo módulo con la EBNF existente — la composición multi-import resuelve contra la ROM embebida, las unidades locales atan la física completa y la regla de la ayuda específica se demostró en vivo |
 | 0.4.35 | 2026-12-01 | M43 — CON cambios de gramática: `..` entra en posición de EXPRESIÓN (liga entre comparación y suma: `let r = 1..2;`), `in` se agrega como operador de comparación (membresía `x in r` y contención `r1 in r2`), tres atributos nuevos 'lo/'hi/'width, la forma `r1'div(r2, F)` de 2 argumentos sobre intervalos y el tipo builtin `intervalo` en anotaciones de retorno — el formatter canónico re-emite todo (invariante parse∘fmt∘parse) |
 | 0.4.36 | 2026-12-01 | M44 — CON cambios de gramática: `print` entra como sentencia de EFECTO (`print(e1, e2, …);` — palabra clave CONTEXTUAL: identificador en posición de sentencia seguido de `(`, igual que `assume`), con lista de expresiones separadas por comas; NO es expresión (una llamada `print(x)` fuera de sentencia resuelve a función desconocida); el formatter canónico RE-ESCAPA las cadenas (`\"`, `\\`, `\n`, `\t`) manteniendo el invariante parse∘fmt∘parse |
+| 0.4.37 | 2026-12-02 | M45 — CON cambios de gramática: el atributo 'deriv entra en la familia de atributos postfix aplicado al NOMBRE de una función local — el receptor es un identificador y el primer argumento es el nombre del parámetro a derivar, seguido de TODOS los valores de los parámetros en orden; NO es palabra clave nueva: viaja por el mismo mecanismo de atributos 'round/'div/'sqrt y el formatter canónico lo re-emite (invariante parse∘fmt∘parse) |
 | 0.4.3 | 2026-11-27 | M11 — builtins contextuales `rows(e)`/`cols(e)` (Dim→valor): retornan `Decimal` exacto con intervalo `[1,hi]` demostrado por la cota de la dimensión; la EBNF no cambia (son llamadas `ident(args)` reconocidas por el checker) |
 | 0.4.2 | 2026-11-27 | M10 — unidad comodín en tipos flotantes: `Approx64[*]` y `Approx64[*^2]` (solo en el bracket de `Approx`; el pseudo-unit `*` NO es declarable con `unit`); parámetros transparentes a unidades con ligadura por llamada (RFC-0002 v0.3.7) |
 | 0.4.1 | 2026-11-27 | M7 — encabezado de módulo punteado: `program = "module" ident { "." ident } ";"` para el namespace de la stdlib embebida (`std.money`, `std.si`); los módulos de usuario siguen siendo un identificador simple |
