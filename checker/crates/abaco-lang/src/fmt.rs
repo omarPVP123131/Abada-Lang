@@ -40,44 +40,128 @@ const P_POW: i32 = 6;
 const P_POSTFIX: i32 = 8;
 const P_ATOM: i32 = 9;
 
+/// M48: una nota del lexer (comentario `-- …`) con posición 1-based.
+/// El texto va SIN el `--` inicial (recortado); se re-emite `-- {text}`.
+#[derive(Debug, Clone)]
+pub struct Nota {
+    pub line: u32,
+    pub col: u32,
+    pub text: String,
+}
+
+/// Emisor de trivia: las notas se intercalan por LÍNEA — completas de
+/// línea ANTES del ítem cuya línea las supera, al final de la línea para
+/// las que comparten línea con un ítem de una sola línea (unit/type/const/
+/// property/sentencia). INVARIANTE M48: fmt(fmt(x)) == fmt(x) byte a byte
+/// (la forma canónica re-escanea idéntico).
+struct Emisor<'a> {
+    notas: &'a [Nota],
+    idx: usize,
+    out: String,
+}
+
+impl<'a> Emisor<'a> {
+    fn new(notas: &'a [Nota]) -> Self {
+        Self { notas, idx: 0, out: String::new() }
+    }
+    /// notas COMPLETAS de línea anteriores a `line`
+    fn antes(&mut self, line: u32, ind: &str) {
+        while self.idx < self.notas.len() && self.notas[self.idx].line < line {
+            let n = &self.notas[self.idx];
+            if n.text.is_empty() {
+                self.out.push_str(&format!("{}--\n", ind));
+            } else {
+                self.out.push_str(&format!("{}-- {}\n", ind, n.text));
+            }
+            self.idx += 1;
+        }
+    }
+    /// notas de la MISMA línea (trailing) — se consumen sin indent
+    fn trailing(&mut self, line: u32) -> String {
+        let mut s = String::new();
+        while self.idx < self.notas.len() && self.notas[self.idx].line == line {
+            if self.notas[self.idx].text.is_empty() {
+                s.push_str(" --");
+            } else {
+                s.push_str(&format!(" -- {}", self.notas[self.idx].text));
+            }
+            self.idx += 1;
+        }
+        s
+    }
+    fn push_str(&mut self, s: &str) {
+        self.out.push_str(s);
+    }
+    /// el resto (notas al final del archivo)
+    fn flush(&mut self) {
+        while self.idx < self.notas.len() {
+            let n = &self.notas[self.idx];
+            if n.text.is_empty() {
+                self.out.push_str("--\n");
+            } else {
+                self.out.push_str(&format!("-- {}\n", n.text));
+            }
+            self.idx += 1;
+        }
+    }
+}
+
 pub fn fmt_module(m: &Module) -> String {
-    let mut out = String::new();
-    out.push_str(&format!("module {};\n", m.name));
+    fmt_module_trivia(m, &[])
+}
+
+/// M48: la forma canónica CON la trivia del lexer preservada (comentarios
+/// `--` en su posición relativa). `fmt_module` sigue siendo el núcleo
+/// puro-AST (sin notas) que usa la batería de igualdad estructural.
+pub fn fmt_module_trivia(m: &Module, notas: &[Nota]) -> String {
+    let mut em = Emisor::new(notas);
+    em.antes(m.span.line, "");
+    em.push_str(&format!("module {};\n", m.name));
     if !m.imports.is_empty() {
-        out.push('\n');
+        em.push_str("\n");
         for im in &m.imports {
-            out.push_str(&format!("import {}.*;\n", im));
+            em.push_str(&format!("import {}.*;\n", im));
         }
     }
     if !m.units.is_empty() {
-        out.push('\n');
+        em.push_str("\n");
         for u in &m.units {
-            out.push_str(&fmt_unit(u));
+            em.antes(u.span.line, "");
+            let tr = em.trailing(u.span.line);
+            em.push_str(&format!("{}{}\n", fmt_unit(u).trim_end_matches('\n'), tr));
         }
     }
     if !m.types.is_empty() {
-        out.push('\n');
+        em.push_str("\n");
         for t in &m.types {
-            out.push_str(&fmt_type_decl(t));
+            em.antes(t.span.line, "");
+            let tr = em.trailing(t.span.line);
+            em.push_str(&format!("{}{}\n", fmt_type_decl(t).trim_end_matches('\n'), tr));
         }
     }
     if !m.consts.is_empty() {
-        out.push('\n');
+        em.push_str("\n");
         for c in &m.consts {
-            out.push_str(&fmt_const(c));
+            em.antes(c.span.line, "");
+            let tr = em.trailing(c.span.line);
+            em.push_str(&format!("{}{}\n", fmt_const(c).trim_end_matches('\n'), tr));
         }
     }
     if !m.properties.is_empty() {
-        out.push('\n');
+        em.push_str("\n");
         for p in &m.properties {
-            out.push_str(&fmt_property(p));
+            em.antes(p.span.line, "");
+            let tr = em.trailing(p.span.line);
+            em.push_str(&format!("{}{}\n", fmt_property(p).trim_end_matches('\n'), tr));
         }
     }
     for f in &m.functions {
-        out.push('\n');
-        out.push_str(&fmt_function(f));
+        em.push_str("\n");
+        em.antes(f.span.line, "");
+        fmt_function_t(f, &mut em);
     }
-    out
+    em.flush();
+    em.out
 }
 
 fn fmt_unit(u: &UnitDecl) -> String {
@@ -195,36 +279,37 @@ fn fmt_generics(gs: &[GenericParam]) -> String {
     format!("<{}>", parts.join(", "))
 }
 
-fn fmt_function(f: &FunctionDecl) -> String {
-    let mut out = String::new();
+fn fmt_function_t(f: &FunctionDecl, em: &mut Emisor) {
+    let mut header = String::new();
     if f.export {
-        out.push_str("export ");
+        header.push_str("export ");
     }
-    out.push_str("function");
-    out.push_str(&format!(" {}{}", f.name, fmt_generics(&f.generics)));
+    header.push_str("function");
+    header.push_str(&format!(" {}{}", f.name, fmt_generics(&f.generics)));
     let params: Vec<String> = f
         .params
         .iter()
         .map(|(n, t)| format!("{} : {}", n, fmt_type(t)))
         .collect();
     if f.ensures.is_empty() {
-        out.push_str(&format!("({}) -> {} is\n", params.join(", "), fmt_type(&f.ret)));
+        header.push_str(&format!("({}) -> {} is\n", params.join(", "), fmt_type(&f.ret)));
     } else {
         // M34: con contratos, `is` baja a su propia línea tras las cláusulas
         // (la forma sin ensures conserva la canónica histórica byte a byte).
-        out.push_str(&format!("({}) -> {}\n", params.join(", "), fmt_type(&f.ret)));
+        header.push_str(&format!("({}) -> {}\n", params.join(", "), fmt_type(&f.ret)));
         for c in &f.ensures {
             let args = c.args.iter().map(|a| emit(a, 0)).collect::<Vec<_>>().join(", ");
-            out.push_str(&format!("    ensures {}({});\n", c.prop, args));
+            header.push_str(&format!("    ensures {}({});\n", c.prop, args));
         }
-        out.push_str("is\n");
+        header.push_str("is\n");
     }
-    out.push_str("begin\n");
+    em.push_str(&header);
+    em.push_str("begin\n");
     for s in &f.body {
-        out.push_str(&fmt_stmt(s, 1));
+        em.antes(s.span.line, "    ");
+        fmt_stmt_t(s, 1, em);
     }
-    out.push_str(&format!("end {};\n", f.name));
-    out
+    em.push_str(&format!("end {};\n", f.name));
 }
 
 /// M34: `property NAME(params) : comparación;` — forma canónica en una línea.
@@ -238,95 +323,118 @@ fn fmt_property(p: &PropertyDecl) -> String {
     format!("property {}({}) : {};\n", p.name, params, emit(&p.body, 0))
 }
 
-fn fmt_stmt(s: &Stmt, depth: usize) -> String {
+/// M48: la sentencia con su trivia — notas completas de línea ANTES (con el
+/// indent del nivel) y trailing en la MISMA línea para las de una línea.
+/// M48: TODA la sentencia se escribe DIRECTAMENTE en el emisor (el orden de
+/// los comentarios queda garantizado: los de un cuerpo multi-línea caen
+/// DENTRO del bloque, no antes de su cabecera). Los comentarios al final de
+/// la línea de la cabecera (for/while/case/if) viajan INLINE.
+fn fmt_stmt_t(s: &Stmt, depth: usize, em: &mut Emisor) {
     let ind = "    ".repeat(depth);
+    let tr = em.trailing(s.span.line);
     match &s.kind {
         StmtKind::Let { name, ann, init } => match ann {
-            None => format!("{}let {} = {};\n", ind, name, emit(&init, 1)),
-            Some(t) => format!(
-                "{}let {} : {} = {};\n",
-                ind, name, fmt_type(t), emit(&init, 1)
-            ),
+            None => em.push_str(&format!("{}let {} = {};{}\n", ind, name, emit(&init, 1), tr)),
+            Some(t) => em.push_str(&format!(
+                "{}let {} : {} = {};{}\n",
+                ind,
+                name,
+                fmt_type(t),
+                emit(&init, 1),
+                tr
+            )),
         },
-        StmtKind::Var { name, ty, init } => format!(
-            "{}var {} : {} = {};\n",
-            ind, name, fmt_type(ty), emit(&init, 1)
-        ),
+        StmtKind::Var { name, ty, init } => em.push_str(&format!(
+            "{}var {} : {} = {};{}\n",
+            ind,
+            name,
+            fmt_type(ty),
+            emit(&init, 1),
+            tr
+        )),
         StmtKind::Assign { name, expr } => {
-            format!("{}{} := {};\n", ind, name, emit(&expr, 1))
+            em.push_str(&format!("{}{} := {};{}\n", ind, name, emit(&expr, 1), tr))
         }
-        StmtKind::SetIndex { name, row, col, expr } => format!(
-            "{}{}[{}, {}] := {};\n",
-            ind, name, emit(&row, 1), emit(&col, 1), emit(&expr, 1)
-        ),
+        StmtKind::SetIndex { name, row, col, expr } => em.push_str(&format!(
+            "{}{}[{}, {}] := {};{}\n",
+            ind,
+            name,
+            emit(&row, 1),
+            emit(&col, 1),
+            emit(&expr, 1),
+            tr
+        )),
         StmtKind::For { var, from, to, body } => {
             let to_s = match to {
                 ForBound::Num(n) => n.to_string(),
                 ForBound::Param(p) => p.clone(),
             };
-            let mut out = format!("{}for {} in {}..{} loop\n", ind, var, from, to_s);
+            em.push_str(&format!(
+                "{}for {} in {}..{} loop{}\n",
+                ind, var, from, to_s, tr
+            ));
             for b in body {
-                out.push_str(&fmt_stmt(b, depth + 1));
+                em.antes(b.span.line, &"    ".repeat(depth + 1));
+                fmt_stmt_t(b, depth + 1, em);
             }
-            out.push_str(&format!("{}end loop;\n", ind));
-            out
+            em.push_str(&format!("{}end loop;\n", ind));
         }
         StmtKind::While { cond, body } => {
-            let mut out = format!("{}while {} loop\n", ind, emit(&cond, 1));
+            em.push_str(&format!("{}while {} loop{}\n", ind, emit(&cond, 1), tr));
             for b in body {
-                out.push_str(&fmt_stmt(b, depth + 1));
+                em.antes(b.span.line, &"    ".repeat(depth + 1));
+                fmt_stmt_t(b, depth + 1, em);
             }
-            out.push_str(&format!("{}end loop;\n", ind));
-            out
+            em.push_str(&format!("{}end loop;\n", ind));
         }
         StmtKind::Case { scrutinee, alts } => {
-            let mut out = format!("{}case {} is\n", ind, emit(&scrutinee, 1));
+            em.push_str(&format!("{}case {} is{}\n", ind, emit(&scrutinee, 1), tr));
             for a in alts {
-                out.push_str(&fmt_alt(a, depth));
+                fmt_alt_t(a, depth, em);
             }
-            out.push_str(&format!("{}end case;\n", ind));
-            out
+            em.push_str(&format!("{}end case;\n", ind));
         }
         StmtKind::Return(e) => match e {
-            None => format!("{}return;\n", ind),
-            Some(e) => format!("{}return {};\n", ind, emit(&e, 1)),
+            None => em.push_str(&format!("{}return;{}\n", ind, tr)),
+            Some(e) => em.push_str(&format!("{}return {};{}\n", ind, emit(&e, 1), tr)),
         },
         StmtKind::Assume { cond } => {
-            format!("{}assume({});\n", ind, emit(&cond, 1))
+            em.push_str(&format!("{}assume({});{}\n", ind, emit(&cond, 1), tr))
         }
         StmtKind::Print { args } => {
             let parts: Vec<String> = args.iter().map(|a| emit(a, 1)).collect();
-            format!("{}print({});\n", ind, parts.join(", "))
+            em.push_str(&format!("{}print({});{}\n", ind, parts.join(", "), tr));
         }
         StmtKind::If { cond, then_body, else_body } => {
-            let mut out = format!("{}if {} then\n", ind, emit(&cond, 1));
+            em.push_str(&format!("{}if {} then{}\n", ind, emit(&cond, 1), tr));
             for b in then_body {
-                out.push_str(&fmt_stmt(b, depth + 1));
+                em.antes(b.span.line, &"    ".repeat(depth + 1));
+                fmt_stmt_t(b, depth + 1, em);
             }
             if !else_body.is_empty() {
-                out.push_str(&format!("{}else\n", ind));
+                em.push_str(&format!("{}else\n", ind));
                 for b in else_body {
-                    out.push_str(&fmt_stmt(b, depth + 1));
+                    em.antes(b.span.line, &"    ".repeat(depth + 1));
+                    fmt_stmt_t(b, depth + 1, em);
                 }
             }
-            out.push_str(&format!("{}end if;\n", ind));
-            out
+            em.push_str(&format!("{}end if;\n", ind));
         }
     }
 }
 
-fn fmt_alt(a: &CaseAlt, depth: usize) -> String {
+fn fmt_alt_t(a: &CaseAlt, depth: usize, em: &mut Emisor) {
     let ind = "    ".repeat(depth);
     let tag = if a.is_ok {
         format!("Ok({})", a.binding)
     } else {
         format!("Err({})", a.binding)
     };
-    let mut out = format!("{}when {} =>\n", ind, tag);
+    em.push_str(&format!("{}when {} =>\n", ind, tag));
     for b in &a.body {
-        out.push_str(&fmt_stmt(b, depth + 1));
+        em.antes(b.span.line, &"    ".repeat(depth + 1));
+        fmt_stmt_t(b, depth + 1, em);
     }
-    out
 }
 
 // ─── emisor de expresiones con paréntesis por precedencia ───────────────────
@@ -492,6 +600,17 @@ fn emit2(e: &Expr) -> (String, i32) {
 }
 
 pub fn strip_spans(m: &mut Module) {
+    // M48: el módulo y las decls de module-scope también portan span.
+    m.span = Span::synthetic();
+    for u in &mut m.units {
+        u.span = Span::synthetic();
+    }
+    for t in &mut m.types {
+        t.span = Span::synthetic();
+    }
+    for c in &mut m.consts {
+        c.span = Span::synthetic();
+    }
     // M34: propiedades — span propio + cuerpo.
     for p in &mut m.properties {
         p.span = Span::synthetic();
@@ -565,6 +684,12 @@ fn strip_stmt(s: &mut Stmt) {
 fn strip_expr(e: &mut Expr) {
     e.span = Span::synthetic();
     match &mut e.kind {
+        // M48: el literal de intervalo porta spans internos (lo/hi) — la
+        // trivia que mueve líneas los reveló; el strip los sintetiza TAMBIÉN.
+        ExprKind::Iv { lo, hi } => {
+            strip_expr(lo);
+            strip_expr(hi);
+        }
         ExprKind::Neg(x) | ExprKind::Not(x) | ExprKind::Checked(x) | ExprKind::Saturate(x)
         | ExprKind::Assume(x) | ExprKind::Propagate(x) => strip_expr(x),
         ExprKind::And(a, b) | ExprKind::Or(a, b) => {

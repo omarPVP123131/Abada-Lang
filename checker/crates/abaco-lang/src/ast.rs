@@ -27,6 +27,9 @@ pub type UnitTerms = Vec<(String, i32)>;
 /// Declaración `unit` (base sin definición, derivada con ella).
 #[derive(Debug)]
 pub struct UnitDecl {
+    /// M48: span de la declaración (el keyword `unit`) — trivia del lexer
+    /// y símbolos de documento del LSP.
+    pub span: Span,
     pub name: String,
     pub def: Option<UnitTerms>,
 }
@@ -59,12 +62,16 @@ pub enum TypeExpr {
 
 #[derive(Debug)]
 pub struct TypeDecl {
+    /// M48: span de la declaración (el keyword `type`).
+    pub span: Span,
     pub name: String,
     pub ty: TypeExpr,
 }
 
 #[derive(Debug)]
 pub struct ConstDecl {
+    /// M48: span de la declaración (el keyword `const`).
+    pub span: Span,
     pub name: String,
     pub ty: String,
     pub value: LitNum,
@@ -266,6 +273,9 @@ pub enum ExprKind {
 /// Módulo `.aba` completo.
 #[derive(Debug)]
 pub struct Module {
+    /// M48: span del keyword `module` (las notas anteriores al módulo —
+    /// la cabecera de banner — se emiten ANTES de la línea del módulo).
+    pub span: Span,
     pub name: String,
     /// Módulos importados, camino punteado (`import std.money;` →
     /// "std.money"; `import statslib.*;` → "statslib"). Solo `std.*` es

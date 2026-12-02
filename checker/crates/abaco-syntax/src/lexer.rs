@@ -224,7 +224,28 @@ pub struct Token {
 
 /// Lexea el fuente completo. Error → E0900 con span del carácter offending
 /// (o E0102 si un literal excede la mantisa `i128`).
+/// M48: una línea de comentario `-- …` preservada como TRIVIA del lexer —
+/// posición 1-based (la misma convención de Span) y el texto tras `--`
+/// (recortado en los bordes; el formatter lo re-emite como `-- {text}`).
+#[derive(Debug, Clone)]
+pub struct Comentario {
+    pub line: u32,
+    pub col: u32,
+    pub text: String,
+}
+
 pub fn lex(src: &str) -> Result<Vec<Token>, Diagnostic> {
+    lex_inner(src).map(|(t, _)| t)
+}
+
+/// M48: lex + la trivia de comentarios en el ORDEN del fuente — la materia
+/// prima del formateador que conserva comentarios (fmt_file) y del LSP.
+pub fn lex_trivia(src: &str) -> Result<(Vec<Token>, Vec<Comentario>), Diagnostic> {
+    lex_inner(src)
+}
+
+fn lex_inner(src: &str) -> Result<(Vec<Token>, Vec<Comentario>), Diagnostic> {
+    let mut coms: Vec<Comentario> = Vec::new();
     let chars: Vec<char> = src.chars().collect();
     let mut toks = Vec::new();
     let mut i = 0usize;
@@ -252,12 +273,16 @@ pub fn lex(src: &str) -> Result<Vec<Token>, Diagnostic> {
             continue;
         }
 
-        // Comentario `--` hasta fin de línea.
+        // Comentario `--` hasta fin de línea — preservado como trivia (M48).
         if c == '-' && chars.get(i + 1) == Some(&'-') {
+            let (cl, ccol) = (line, col);
+            let start = i + 2;
             while i < chars.len() && chars[i] != '\n' {
                 i += 1;
                 col += 1;
             }
+            let text: String = chars[start..i].iter().collect();
+            coms.push(Comentario { line: cl, col: ccol, text: text.trim().to_string() });
             continue;
         }
 
@@ -463,7 +488,7 @@ pub fn lex(src: &str) -> Result<Vec<Token>, Diagnostic> {
     }
 
     toks.push(Token { tok: Tok::Eof, span: Span::new(line, col) });
-    Ok(toks)
+    Ok((toks, coms))
 }
 
 #[cfg(test)]

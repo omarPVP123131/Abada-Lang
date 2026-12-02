@@ -141,8 +141,10 @@ fn fmt_mode(path: &str) {
             std::process::exit(1);
         }
     };
-    match abaco_checker::syntax::parse_module(&src) {
-        Ok(m) => print!("{}", abaco_checker::lang::fmt::fmt_module(&m)),
+    // M48: el formatter conserva la trivia (comentarios `--`) — fmt_file
+    // parsea Y re-emite los comentarios en su posición relativa.
+    match abaco_checker::tools::fmt::fmt_file(&src) {
+        Ok(s) => print!("{}", s),
         Err(d) => {
             eprintln!("{}", d.render());
             std::process::exit(1);

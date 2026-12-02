@@ -1484,3 +1484,25 @@ MEDIDOS — la incertidumbre del instrumento es un intervalo unitado.
 | `a()+a()` (sonda M43) | `4.0` | statics kind-only intactos + kind de llamada reparado |
 
 Suite: 627 tests verdes --workspace (m47 añade 18); 0 warnings; humo 28/28.
+
+## M48 — LAS TRES FRONTERAS: TRIVIA + LSP-SCOPES + TEXTO() (post-MVP, 2026-11-27)
+
+Las tres fronteras de arquitectura §6 caen a la vez. La trivia del lexer
+(`--` comentarios) llega al AST y al formatter; el LSP resuelve por SCOPE;
+`texto()` compone cadenas EXACTAS de frontera.
+
+| Vector | Valor | Fuente |
+|---|---|---|
+| fmt con comentarios | idempotente BYTE A BYTE | `fmt(fmt(x)) == fmt(x)` sobre TODO el corpus (28 clientes + 9 ROM) — m48 |
+| banner + trailing | conservados | `-- cabecera` antes de `module`, `unit m; -- metro` en línea — m48 |
+| round-trip | estructura idéntica | `parse(fmt(x)) == parse(x)` (strip_spans) — la trivia es trivia |
+| strip_expr Iv | gap latente CERRADO | los spans internos lo..hi del intervalo se sintetizan (la trivia que mueve líneas los reveló) |
+| documentSymbol | TODAS las decls | unit→Struct(23), type→Interface(11), const→Constant(14), function→Function(12) — E2E m48 |
+| semanticTokens | leyenda completa | keyword 14 / type 1 / function 9 / variable 8 / parameter 7 / number 13 / string 12 / **comment 16** — la trivia es código |
+| documentHighlight | POR SCOPE | el param `x` de f: 3 ocurrencias (no 5); el `let x` de g: 2 — no cruza funciones |
+| definition ROM | archivo REAL | `mediana` → `checker/stdlib/stat.aba:70` (ya no null) |
+| `texto("g = ", g, " m/s2")` | `g = 9.81 m/s2` | composición EXACTA con el render de M44 |
+| `texto` compuesto/anidado | espejo gcc BYTE A BYTE | informe/matriz/canal/anidada — el anillo 256×1 KB mantiene vivo el texto anidado |
+| `texto(2.0f64)` | E9990 | el flotante Approx no tiene render canónico EXACTO — la familia honesta |
+
+Suite: 637 tests verdes --workspace (m48 añade 10); 0 warnings; humo 28/28.

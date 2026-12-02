@@ -566,6 +566,16 @@ impl Interp {
                 }
                 println!("{}", line);
             }
+            Ins::Texto { dst, args } => {
+                // M48: composición de texto EXACTA — el MISMO render de M44
+                // (Val::show por argumento), concatenado; el resultado es
+                // una cadena de frontera (Val::Str).
+                let mut s = String::new();
+                for a in args {
+                    s.push_str(&get(*a)?.show());
+                }
+                regs[*dst as usize] = Some(Val::Str(std::rc::Rc::from(s.as_str())));
+            }
             Ins::FDiv { dst, lhs, rhs } => {
                 let (a, wa) = get(*lhs)?.as_real("'/'")?;
                 let (b, wb) = get(*rhs)?.as_real("'/'")?;

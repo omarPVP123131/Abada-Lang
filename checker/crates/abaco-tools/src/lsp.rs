@@ -30,9 +30,8 @@ use abaco_app::infer::{declared_interval, fmt_val, Local};
 use abaco_app::link;
 use abaco_domain::diag::Diagnostic;
 use abaco_domain::json::{jescape, jparse, jrender, Jv};
-use abaco_lang::fmt::fmt_module;
 use abaco_lang::ast::StmtKind;
-use abaco_syntax::lexer::{lex, Kw, Op, Tok};
+use abaco_syntax::lexer::{lex, lex_trivia, Kw, Op, Tok};
 use abaco_syntax::parse_module;
 
 // ─── Framing LSP: encabezados Content-Length + cuerpo ────────────────────────
@@ -146,14 +145,16 @@ pub fn run() -> ! {
                 let u = uri(&params);
                 match docs.get(&u) {
                     None => send(&resp_err(&id, -32602, "documento no abierto")),
-                    Some((text, _)) => match parse_module(text) {
-                        Ok(m) => {
+                    Some((text, _)) => match crate::fmt::fmt_file(text) {
+                        // M48: la forma canónica CONSERVA los comentarios
+                        // (trivia del lexer) — fmt_file parsea y re-emite.
+                        Ok(canon) => {
                             let (l, c) = pos_fin(text);
                             let edit = format!(
                                 "{{\"range\":{{\"start\":{{\"line\":0,\"character\":0}},\"end\":{{\"line\":{},\"character\":{}}}}},\"newText\":\"{}\"}}",
                                 l,
                                 c,
-                                jescape(&fmt_module(&m))
+                                jescape(&canon)
                             );
                             send(&resp(&id, &format!("[{}]", edit)));
                         }
@@ -227,26 +228,58 @@ pub fn run() -> ! {
                         Err(_) => send(&resp(&id, "[]")),
                         Ok(m) => {
                             let lines: Vec<&str> = text.split('\n').collect();
-                            let syms: Vec<String> = m
-                                .functions
-                                .iter()
-                                .map(|f| {
-                                    let r = if f.span.is_real() {
-                                        rango(f.span, &lines)
-                                    } else {
-                                        rango_vacio()
-                                    };
-                                    format!(
-                                        "{{\"name\":\"{}\",\"kind\":12,\"range\":{},\"selectionRange\":{}}}",
-                                        jescape(&f.name),
-                                        r,
-                                        r
-                                    )
-                                })
-                                .collect();
+                            // M48: units/types/consts/properties TAMBIÉN son
+                            // símbolos — el AST porta su span desde ahora.
+                            let mut syms: Vec<String> = Vec::new();
+                            for u in &m.units {
+                                let r = rango(u.span, &lines);
+                                syms.push(format!(
+                                    "{{\"name\":\"{}\",\"kind\":23,\"range\":{},\"selectionRange\":{}}}",
+                                    jescape(&u.name), r, r
+                                ));
+                            }
+                            for t in &m.types {
+                                let r = rango(t.span, &lines);
+                                syms.push(format!(
+                                    "{{\"name\":\"{}\",\"kind\":11,\"range\":{},\"selectionRange\":{}}}",
+                                    jescape(&t.name), r, r
+                                ));
+                            }
+                            for c in &m.consts {
+                                let r = rango(c.span, &lines);
+                                syms.push(format!(
+                                    "{{\"name\":\"{}\",\"kind\":14,\"range\":{},\"selectionRange\":{}}}",
+                                    jescape(&c.name), r, r
+                                ));
+                            }
+                            for p in &m.properties {
+                                let r = rango(p.span, &lines);
+                                syms.push(format!(
+                                    "{{\"name\":\"{}\",\"kind\":7,\"range\":{},\"selectionRange\":{}}}",
+                                    jescape(&p.name), r, r
+                                ));
+                            }
+                            for f in &m.functions {
+                                let r = if f.span.is_real() {
+                                    rango(f.span, &lines)
+                                } else {
+                                    rango_vacio()
+                                };
+                                syms.push(format!(
+                                    "{{\"name\":\"{}\",\"kind\":12,\"range\":{},\"selectionRange\":{}}}",
+                                    jescape(&f.name), r, r
+                                ));
+                            }
                             send(&resp(&id, &format!("[{}]", syms.join(","))));
                         }
                     },
+                }
+            }
+            (Some("textDocument/semanticTokens/full"), Some(id)) => {
+                let u = uri(&params);
+                match docs.get(&u) {
+                    None => send(&resp_err(&id, -32602, "documento no abierto")),
+                    Some((text, _)) => send(&resp(&id, &semantico(text))),
                 }
             }
             (Some(m), Some(id)) => send(&resp_err(
@@ -262,7 +295,7 @@ pub fn run() -> ! {
 }
 
 fn initialize(id: &Jv) -> String {
-    let caps = "{\"positionEncoding\":\"utf-16\",\"textDocumentSync\":1,\"documentFormattingProvider\":true,\"documentSymbolProvider\":true,\"hoverProvider\":true,\"definitionProvider\":true,\"documentHighlightProvider\":true,\"completionProvider\":{\"resolveProvider\":false}}";
+    let caps = "{\"positionEncoding\":\"utf-16\",\"textDocumentSync\":1,\"documentFormattingProvider\":true,\"documentSymbolProvider\":true,\"hoverProvider\":true,\"definitionProvider\":true,\"documentHighlightProvider\":true,\"semanticTokensProvider\":{\"legend\":{\"tokenTypes\":[\"namespace\",\"type\",\"class\",\"enum\",\"interface\",\"struct\",\"event\",\"parameter\",\"variable\",\"function\",\"method\",\"property\",\"string\",\"number\",\"keyword\",\"modifier\",\"comment\"],\"tokenModifiers\":[]},\"full\":true},\"completionProvider\":{\"resolveProvider\":false}}";
     let result = format!(
         "{{\"capabilities\":{},\"serverInfo\":{{\"name\":\"abaco_checker\",\"version\":\"{}\"}}}}",
         caps,
@@ -803,12 +836,55 @@ fn definicion(text: &str, uri: &str, line0: u32, char0: u32) -> Option<String> {
             _ => {}
         }
     }
+    // (5) M48: la ROM — la función vive en un módulo std.* EMBEBIDO, pero su
+    // fuente `.aba` existe como archivo REAL en disco (checker/stdlib/): la
+    // Location apunta AL ARCHIVO REAL (go-to-def de std.* ya no es null).
+    for seg in abaco_app::stdlib::names() {
+        if let Some(src) = abaco_app::stdlib::lookup(seg) {
+            if let Ok(sm) = parse_module(src) {
+                if let Some(f) = sm.functions.iter().find(|f| f.name == name) {
+                    for cand in rutas_rom(seg) {
+                        if let Ok(rsrc) = std::fs::read_to_string(&cand) {
+                            let ls: Vec<&str> = rsrc.split('\n').collect();
+                            if let Ok(dtoks) = lex(&rsrc) {
+                                if let Some(r) = rango_decl(&dtoks, &name, f.span.line, &ls) {
+                                    return Some(loc(&ruta_a_uri(&cand.to_string_lossy()), &r));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
     None
 }
 
-/// textDocument/documentHighlight → TODAS las ocurrencias del identificador
-/// bajo el cursor. Resaltado LÉXICO, kind 1 = Text — honesto: el checker no
-/// construye un mapa de referencias (eso es v0.5 con scopes reales).
+/// Rutas candidatas del archivo REAL de un módulo ROM `std.X` → `stdlib/X.aba`
+/// (relativa al CARGO_MANIFEST_DIR de abaco-tools: checker/crates → checker/).
+fn rutas_rom(seg: &str) -> Vec<std::path::PathBuf> {
+    let archivo = format!("{}.aba", seg.trim_start_matches("std."));
+    let mut v = Vec::new();
+    if let Ok(mfd) = std::env::var("CARGO_MANIFEST_DIR") {
+        let p = std::path::Path::new(&mfd);
+        if let Some(b) = p.parent().and_then(|x| x.parent()) {
+            v.push(b.join("stdlib").join(&archivo));
+        }
+    }
+    v.push(std::path::PathBuf::from(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../stdlib"
+    ))
+    .join(&archivo));
+    v
+}
+
+/// textDocument/documentHighlight → TODAS las ocurrencias del SÍMBOLO bajo
+/// el cursor resuelto POR SCOPE (M48 — ya no léxico): (1) parámetro o
+/// (2) binding let/var DENTRO de la función que encierra (un `let` resalta
+/// desde su decl; un param, todo el cuerpo); (3) decl de módulo
+/// (function/unit/type/const/property) en TODO el archivo. kind 1 = Text.
+/// Un nombre sin decl resolvible en el archivo → vacío (honesto).
 fn resaltar(text: &str, line0: u32, char0: u32) -> String {
     let name = match token_en(text, line0, char0) {
         Some(TokenHit::Ident(n)) => n,
@@ -819,16 +895,81 @@ fn resaltar(text: &str, line0: u32, char0: u32) -> String {
         Ok(t) => t,
         Err(_) => return "[]".to_string(),
     };
-    let items: Vec<String> = toks
-        .iter()
-        .filter_map(|t| match &t.tok {
-            Tok::Ident(n) if n.as_str() == name => {
-                Some(format!("{{\"range\":{},\"kind\":1}}", rango(t.span, &lines)))
+    let m = match parse_module(text) {
+        Ok(m) => m,
+        Err(_) => return "[]".to_string(),
+    };
+    let l = line0 + 1;
+    let mut items: Vec<String> = Vec::new();
+    // ¿la función que encierra la línea del cursor? (las funciones no anidan:
+    // cada una vive de su línea de decl hasta la línea de la siguiente)
+    let fs: Vec<&abaco_lang::ast::FunctionDecl> = m.functions.iter().collect();
+    let mut f_actual: Option<&abaco_lang::ast::FunctionDecl> = None;
+    let mut fin_actual = u32::MAX;
+    for (i, f) in fs.iter().enumerate() {
+        let fin = fs.get(i + 1).map(|g| g.span.line).unwrap_or(u32::MAX);
+        if f.span.line <= l && l < fin {
+            f_actual = Some(f);
+            fin_actual = fin;
+        }
+    }
+    if let Some(f) = f_actual {
+        // (1) parámetro: TODO el cuerpo de la función (decl + usos)
+        if f.params.iter().any(|(pn, _)| *pn == name) {
+            for t in &toks {
+                if let Tok::Ident(n) = &t.tok {
+                    if n.as_str() == name && t.span.line >= f.span.line && t.span.line < fin_actual {
+                        items.push(format!("{{\"range\":{},\"kind\":1}}", rango(t.span, &lines)));
+                    }
+                }
             }
-            _ => None,
-        })
-        .collect();
-    format!("[{}]", items.join(","))
+            return format!("[{}]", items.join(","));
+        }
+        // (2) let/var: la ÚLTIMA decl antes del cursor (scope real con
+        // re-declaración: el binding activo en el cursor)
+        let mut desde: Option<u32> = None;
+        for st in &f.body {
+            if st.span.line > l {
+                break;
+            }
+            let es = match &st.kind {
+                StmtKind::Let { name: ln, .. } => ln == &name,
+                StmtKind::Var { name: vn, .. } => vn == &name,
+                _ => false,
+            };
+            if es {
+                desde = Some(st.span.line);
+            }
+        }
+        if let Some(d) = desde {
+            for t in &toks {
+                if let Tok::Ident(n) = &t.tok {
+                    if n.as_str() == name && t.span.line >= d && t.span.line < fin_actual {
+                        items.push(format!("{{\"range\":{},\"kind\":1}}", rango(t.span, &lines)));
+                    }
+                }
+            }
+            return format!("[{}]", items.join(","));
+        }
+    }
+    // (3) decl de módulo: la función (también hacia adelante) o la decl de
+    // unit/type/const/property — TODAS las ocurrencias del archivo
+    let es_modulo = m.functions.iter().any(|f| f.name == name)
+        || m.units.iter().any(|u| u.name == name)
+        || m.types.iter().any(|t| t.name == name)
+        || m.consts.iter().any(|c| c.name == name)
+        || m.properties.iter().any(|p| p.name == name);
+    if es_modulo {
+        for t in &toks {
+            if let Tok::Ident(n) = &t.tok {
+                if n.as_str() == name {
+                    items.push(format!("{{\"range\":{},\"kind\":1}}", rango(t.span, &lines)));
+                }
+            }
+        }
+        return format!("[{}]", items.join(","));
+    }
+    "[]".to_string()
 }
 
 /// `file:///a/b%20c.aba` → `/a/b c.aba` (decodificación %XX mínima).
@@ -867,4 +1008,81 @@ fn publish(uri: &str, version: Option<i64>, diags: &str) {
         diags
     );
     send(&notify("textDocument/publishDiagnostics", &params));
+}
+
+// ─── M48 Fase B: semanticTokens (highlight semántico, full) ─────────────────
+
+/// Leyenda de tipos de token — ÍNDICES ESTABLES de la propuesta M48
+/// (la copia viva vive en `initialize`; esta es la referencia documental):
+/// 1=type, 7=parameter, 8=variable, 9=function, 11=property, 12=string,
+/// 13=number, 14=keyword, 16=comment (los slots restantes son relleno).
+#[allow(dead_code)]
+const SEM_TT: [&str; 17] = [
+    "namespace", "type", "class", "enum", "interface", "struct", "event",
+    "parameter", "variable", "function", "method", "property", "string",
+    "number", "keyword", "modifier", "comment",
+];
+
+/// Longitud (en chars) del token — el campo `length` de semanticTokens.
+fn tok_len(t: &Tok) -> u32 {
+    match t {
+        Tok::Ident(s) => s.chars().count() as u32,
+        Tok::Str(s) => s.chars().count() as u32 + 2, // las comillas
+        Tok::Num(n) => abaco_domain::decimal::fmt_val(n.m, n.s).chars().count() as u32,
+        Tok::FNum(v, w) => format!("{}f{}", v, w).chars().count() as u32,
+        Tok::Kw(k) => k.display().chars().count() as u32 - 2, // display añade backticks
+        Tok::Op(o) => o.display().chars().count() as u32,
+        Tok::Eof => 0,
+    }
+}
+
+/// textDocument/semanticTokens/full — clasificación LÉXICA CON CONTEXTO:
+/// keywords/numbers/strings directos; idents por vecinos (`function X(` y
+/// `X(` → function, `unit|type X` → type, `const|property X` → variable,
+/// `n : ` tras `(`|`,` → parameter, `p.q` → property, resto → variable);
+/// los comentarios `--` de la trivia como comment. Delta-encoding estándar.
+fn semantico(text: &str) -> String {
+    let (toks, coms) = match lex_trivia(text) {
+        Ok(p) => p,
+        Err(_) => return "{\"data\":[]}".to_string(),
+    };
+    let mut hits: Vec<(u32, u32, u32, u32)> = Vec::new();
+    for (i, t) in toks.iter().enumerate() {
+        let tipo: u32 = match &t.tok {
+            Tok::Kw(_) => 14,
+            Tok::Num(_) | Tok::FNum(..) => 13,
+            Tok::Str(_) => 12,
+            Tok::Ident(_) => {
+                let prev = if i > 0 { Some(&toks[i - 1].tok) } else { None };
+                let next = toks.get(i + 1).map(|x| &x.tok);
+                match (prev, next) {
+                    (Some(Tok::Kw(Kw::Function)), _) => 9,
+                    (Some(Tok::Kw(Kw::Unit)) | Some(Tok::Kw(Kw::Type)), _) => 1,
+                    (Some(Tok::Kw(Kw::Const)) | Some(Tok::Kw(Kw::Property)), _) => 8,
+                    (
+                        Some(Tok::Op(Op::LParen)) | Some(Tok::Op(Op::Comma)),
+                        Some(Tok::Op(Op::Colon)),
+                    ) => 7,
+                    (Some(Tok::Op(Op::Dot)), _) => 11,
+                    (_, Some(Tok::Op(Op::LParen))) => 9,
+                    _ => 8,
+                }
+            }
+            _ => continue,
+        };
+        hits.push((t.span.line - 1, t.span.col - 1, tok_len(&t.tok), tipo));
+    }
+    for c in &coms {
+        hits.push((c.line - 1, c.col - 1, c.text.chars().count() as u32 + 2, 16));
+    }
+    hits.sort_by_key(|h| (h.0, h.1));
+    let mut data: Vec<String> = Vec::new();
+    let (mut pl, mut pc) = (0u32, 0u32);
+    for (l, c, len, tt) in &hits {
+        let dl = l - pl;
+        let dc = if dl == 0 { c - pc } else { *c };
+        data.push(format!("{},{},{},{},0", dl, dc, len, tt));
+        (pl, pc) = (*l, *c);
+    }
+    format!("{{\"data\":[{}]}}", data.join(","))
 }

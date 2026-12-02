@@ -342,3 +342,15 @@ roadmap M15+.
   respeta el contrato. Statics M43 kind-only intactos. Cliente caida.aba
   (28º): d = ½·g·t² exacto [19.5800000, 30.6562500] m. Sin pendientes
   técnicas marquee.
+- **M48 ✓ — las TRES fronteras de arquitectura §6 (v0.7.0)** (entregada):
+  (1) la trivia del lexer en el AST — el formatter canónico CONSERVA los
+  comentarios `--` (banner, notas antes de cada decl, trailing de línea)
+  y es idempotente byte a byte sobre TODO el corpus; el AST porta spans de
+  module/unit/type/const; (2) el LSP con scopes de referencia reales —
+  documentSymbol completo, semanticTokens/full con la leyenda estable que
+  INCLUYE comment (16), documentHighlight por scope (no cruza funciones),
+  go-to-def de la ROM al archivo real `stdlib/*.aba`; (3) `texto(e1, …)`
+  — composición de texto EXACTA de frontera (CStr) con el render de M44,
+  espejo Rust/C byte a byte (anillo de buffers 256×1 KB para el texto
+  anidado), flotante Approx → E9990 honesto. 637 tests (m48 añade 10),
+  humo 28/28. Las fronteras §6 de ARQUITECTURA quedan TODAS cerradas.

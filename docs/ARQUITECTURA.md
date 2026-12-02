@@ -146,8 +146,8 @@ exhibió tres fugas históricas que se corrigieron en el momento:
 
 ## 5. Testing
 
-* **627 tests** en el workspace: unittests inline por crate (50) + las
-  baterías de aceptación `tests/m0.rs … m47.rs` (577) contra el binario
+* **637 tests** en el workspace: unittests inline por crate (50) + las
+  baterías de aceptación `tests/m0.rs … m48.rs` (587) contra el binario
   real y la lib.
 * **Humo:** los 28 clientes de `examples/` deben verificar (`[OK]`) en
   cada cierre de hito.
@@ -159,9 +159,33 @@ exhibió tres fugas históricas que se corrigieron en el momento:
 
 ## 6. Fronteras de extensión (v0.5+)
 
-* Trivia del lexer (comentarios en el AST/formatter y spans de decl).
-* Scopes de referencia reales en el LSP (highlight semántico, go-to-def de
-  la ROM).
-* Salida de texto estructurada más allá de `CStr`.
+* (TODAS CERRADAS en M48: la trivia del lexer en el AST — comentarios `--`
+  en el formatter canónico idempotente byte a byte + spans de
+  module/unit/type/const; los scopes de referencia reales en el LSP —
+  documentSymbol completo, semanticTokens con leyenda que INCLUYE comment,
+  documentHighlight por scope, go-to-def de la ROM al archivo real
+  `stdlib/*.aba`; y `texto(e1, …)` — composición de texto EXACTA de
+  frontera con espejo Rust/C byte a byte.)
 * (Cerradas en M43/M46/M47: el intervalo de primera clase — hoy CON
   unidades y como parámetro — y el registro remoto de paquetes.)
+
+### La trivia es primera clase (M48)
+
+* **El lexer produce `(tokens, comentarios)`** — `lex_trivia` es la
+  materia prima del formatter (`abaco-tools::fmt::fmt_file`) y del LSP
+  (`semanticTokens` pinta los comentarios). El AST porta el span de
+  module/unit/type/const; las notas se emiten ANTES de la línea de su decl
+  y los trailing en la MISMA línea.
+* **El formatter canónico conserva los comentarios** y es IDEMPOTENTE
+  byte a byte: fmt(fmt(x)) == fmt(x) sobre TODO el corpus (probado). El
+  round-trip parse(fmt(x)) == parse(x) — la trivia es trivia.
+* **El LSP resuelve por SCOPE**: documentSymbol con TODAS las decls,
+  semanticTokens/full delta-encoded con la leyenda estable
+  (1=type, 7=parameter, 8=variable, 9=function, 11=property, 12=string,
+  13=number, 14=keyword, 16=comment), documentHighlight que no cruza
+  funciones, definition de la ROM → `stdlib/*.aba` REAL en disco.
+* **`texto(e1, e2, …) -> CStr`** — composición EXACTA: cada argumento se
+  verifica COMPLETO (el texto no relaja el checker), el render es el MISMO
+  de print (Val::show / aba_txt_*), el C emite con un anillo de buffers
+  (256 × 1 KB: un texto anidado sobrevive en su slot) y el diferencial
+  gcc es byte a byte. Flotante Approx dentro del texto → E9990.

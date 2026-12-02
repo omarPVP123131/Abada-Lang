@@ -125,6 +125,7 @@ impl Parser {
     // ===== programa =====
 
     pub fn parse_module(&mut self) -> Result<Module, Diagnostic> {
+        let sp_mod = self.peek().span;
         self.expect_kw(Kw::Module)?;
         let (first, _) = self.expect_ident()?;
         // M7: nombre punteado para el namespace de la stdlib (`std.money`).
@@ -168,7 +169,7 @@ impl Parser {
             }
         }
 
-        Ok(Module { name, imports, units, types, consts, properties, functions })
+        Ok(Module { span: sp_mod, name, imports, units, types, consts, properties, functions })
     }
 
     /// `import a.b.*;` → `["a"]` (primer segmento: el nombre de módulo
@@ -203,6 +204,7 @@ impl Parser {
     // ===== unidades =====
 
     fn unit_decl(&mut self) -> Result<UnitDecl, Diagnostic> {
+        let sp = self.peek().span;
         self.expect_kw(Kw::Unit)?;
         let (name, _) = self.expect_ident()?;
         let def = if self.at_op(Op::Eq) {
@@ -212,7 +214,7 @@ impl Parser {
             None
         };
         self.expect_op(Op::Semi)?;
-        Ok(UnitDecl { name, def })
+        Ok(UnitDecl { span: sp, name, def })
     }
 
     /// `unit_expr`: términos con `*` y `/`; `/` invierte el signo de los exponentes
@@ -254,12 +256,13 @@ impl Parser {
     // ===== tipos =====
 
     fn type_decl(&mut self) -> Result<TypeDecl, Diagnostic> {
+        let sp = self.peek().span;
         self.expect_kw(Kw::Type)?;
         let (name, _) = self.expect_ident()?;
         self.expect_op(Op::Eq)?;
         let ty = self.type_expr()?;
         self.expect_op(Op::Semi)?;
-        Ok(TypeDecl { name, ty })
+        Ok(TypeDecl { span: sp, name, ty })
     }
 
     fn type_expr(&mut self) -> Result<TypeExpr, Diagnostic> {
@@ -406,6 +409,7 @@ impl Parser {
     }
 
     fn const_decl(&mut self) -> Result<ConstDecl, Diagnostic> {
+        let sp = self.peek().span;
         self.expect_kw(Kw::Const)?;
         let (name, _) = self.expect_ident()?;
         self.expect_op(Op::Colon)?;
@@ -413,7 +417,7 @@ impl Parser {
         self.expect_op(Op::Eq)?;
         let (value, _) = self.signed_num()?;
         self.expect_op(Op::Semi)?;
-        Ok(ConstDecl { name, ty, value })
+        Ok(ConstDecl { span: sp, name, ty, value })
     }
 
     // ===== funciones =====

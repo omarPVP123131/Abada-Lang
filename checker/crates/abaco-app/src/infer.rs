@@ -1315,6 +1315,8 @@ impl<'a> FnCtx<'a> {
             "sqrt" | "exp" | "ln" | "sin" | "cos" | "tan" | "asin" | "acos" => {
                 return self.infer_math(func, args)
             }
+            // M48: composición de texto EXACTA → CStr compuesta.
+            "texto" => return self.infer_texto(args),
             // M18 — matemática de DOS argumentos: atan2/pow exigen los
             // argumentos dimensionless (las unidades no atraviesan la
             // transcedental); hypot exige unidades IGUALES — la hipotenusa
@@ -1628,6 +1630,28 @@ impl<'a> FnCtx<'a> {
             }
         }
         Ok(substitute_sig(&ret_tpl, &bindings))
+    }
+
+    /// M48: `texto(e1, e2, …) -> CStr` — composición de texto EXACTA.
+    /// Cada argumento se verifica COMPLETO (el texto no relaja el checker:
+    /// un 5..2 dentro del texto sigue siendo E0803 estático) y se renderiza
+    /// con el MISMO renderer de M44 (Val::show / aba_txt_*): no hay un
+    /// «valor de display» distinto del valor calculado. Los flotantes
+    /// Approx NO tienen render canónico EXACTO → E9990, la misma familia
+    /// honesta que print. El contenido es RUNTIME (el CStr compuesto cruza
+    /// la frontera); la firma sigue siendo la única frontera (M12).
+    fn infer_texto(&mut self, args: &[Expr]) -> Result<Sig, Diagnostic> {
+        for a in args {
+            let sig = self.infer(a)?;
+            if matches!(sig, Sig::FVal(_)) {
+                return Err(Diagnostic::new(
+                    DiagCode::E9990,
+                    "`texto` no acepta flotantes Approx: no tienen render canónico EXACTO (usa exact_checked para traerlos al universo Exact)",
+                )
+                .with_span(a.span.clone()));
+            }
+        }
+        Ok(Sig::Str(String::new()))
     }
 
     fn check_call_arg(

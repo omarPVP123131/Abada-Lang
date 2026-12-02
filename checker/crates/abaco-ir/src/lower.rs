@@ -1182,6 +1182,17 @@ impl<'a> Lower<'a> {
                     generics[1] as u8,
                 ))
             }
+            "texto" => {
+                // M48: composición de texto EXACTA — los args se bajan
+                // COMPLETOS (ya verificados por el checker) y el resultado
+                // es una cadena de frontera (Kind::Str).
+                let mut ts = Vec::new();
+                for a in args {
+                    ts.push(self.expr(a)?);
+                }
+                let d = self.fresh();
+                Ok(self.push_ins(Ins::Texto { dst: d, args: ts }, Kind::Str, 0))
+            }
             _ => {
                 if self.env.fns.get(func).is_none() {
                     return Err(format!("función desconocida en la bajada: {}", func));
@@ -1204,6 +1215,7 @@ impl<'a> Lower<'a> {
                         Kind::Res
                     }
                     RetKind::ScalarIv => Kind::Iv,
+                    RetKind::ScalarStr => Kind::Str,
                     RetKind::ScalarF64 => Kind::F64,
                     RetKind::ScalarF32 => Kind::F32,
                     _ => Kind::Dec,

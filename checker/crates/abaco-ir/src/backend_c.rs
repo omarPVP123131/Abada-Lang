@@ -270,6 +270,60 @@ pub fn preamble(module: &str) -> String {
     let _ = writeln!(s, "static void aba_print_bool(int v) {{ fputs(v ? \"true\" : \"false\", stdout); }}");
     let _ = writeln!(s, "static void aba_print_iv(aba_iv v) {{ aba_print_dec(v.lo, v.s); fputs(\"..\", stdout); aba_print_dec(v.hi, v.s); }}");
     let _ = writeln!(s);
+    let _ = writeln!(s, "/* M48: constructores de texto — el MISMO render de aba_print_* pero");
+    let _ = writeln!(s, " * anexando a un buffer estático (la composición texto(…) es");
+    let _ = writeln!(s, " * secuencial: el resultado vale hasta la siguiente llamada). */");
+    let _ = writeln!(s, "static char aba_txt_buf[256][1024];");
+    let _ = writeln!(s, "static int aba_txt_len[256];");
+    let _ = writeln!(s, "static int aba_txt_slot = 0;");
+    let _ = writeln!(s, "/* el reset AVANZA el anillo: el resultado de un texto() anidado");
+    let _ = writeln!(s, " * (256 llamadas de profundidad de margen) sigue vivo en su slot */");
+    let _ = writeln!(s, "static void aba_txt_reset(void) {{ aba_txt_slot = (aba_txt_slot + 1) % 256; aba_txt_len[aba_txt_slot] = 0; aba_txt_buf[aba_txt_slot][0] = 0; }}");
+    let _ = writeln!(s, "static const char *aba_txt_take(void) {{ return aba_txt_buf[aba_txt_slot]; }}");
+    let _ = writeln!(s, "static void aba_txt_putc(char c) {{ char *b = aba_txt_buf[aba_txt_slot]; if (aba_txt_len[aba_txt_slot] < 1023) {{ b[aba_txt_len[aba_txt_slot]++] = c; b[aba_txt_len[aba_txt_slot]] = 0; }} }}");
+    let _ = writeln!(s, "static void aba_txt_put(const char *x) {{ while (*x) aba_txt_putc(*x++); }}");
+    let _ = writeln!(s, "static void aba_txt_str(const char *x) {{ aba_txt_put(x); }}");
+    let _ = writeln!(s, "static void aba_txt_bool(int v) {{ aba_txt_put(v ? \"true\" : \"false\"); }}");
+    let _ = writeln!(s, "static void aba_txt_i128(aba_i128 v) {{");
+    let _ = writeln!(s, "    if (v < 0) aba_txt_putc('-');");
+    let _ = writeln!(s, "    aba_u128 u = v < 0 ? (aba_u128)(-(v + 1)) + 1 : (aba_u128)v;");
+    let _ = writeln!(s, "    char buf[64]; int i = 0;");
+    let _ = writeln!(s, "    if (u == 0) buf[i++] = '0';");
+    let _ = writeln!(s, "    while (u > 0) {{ buf[i++] = (char)('0' + (int)(u % 10)); u /= 10; }}");
+    let _ = writeln!(s, "    while (i > 0) aba_txt_putc(buf[--i]);");
+    let _ = writeln!(s, "}}");
+    let _ = writeln!(s, "static void aba_txt_int(int64_t v) {{ aba_txt_i128((aba_i128)v); }}");
+    let _ = writeln!(s, "static void aba_txt_dec(aba_i128 m, int s) {{");
+    let _ = writeln!(s, "    if (s == 0) {{ aba_txt_i128(m); return; }}");
+    let _ = writeln!(s, "    if (m < 0) aba_txt_putc('-');");
+    let _ = writeln!(s, "    aba_u128 u = m < 0 ? (aba_u128)(-(m + 1)) + 1 : (aba_u128)m;");
+    let _ = writeln!(s, "    char buf[64]; int i = 0;");
+    let _ = writeln!(s, "    if (u == 0) buf[i++] = '0';");
+    let _ = writeln!(s, "    while (u > 0) {{ buf[i++] = (char)('0' + (int)(u % 10)); u /= 10; }}");
+    let _ = writeln!(s, "    int total = i > s + 1 ? i : s + 1;");
+    let _ = writeln!(s, "    while (i < total) buf[i++] = '0';");
+    let _ = writeln!(s, "    int k;");
+    let _ = writeln!(s, "    for (k = i - 1; k >= s; k--) aba_txt_putc(buf[k]);");
+    let _ = writeln!(s, "    aba_txt_putc('.');");
+    let _ = writeln!(s, "    for (k = s - 1; k >= 0; k--) aba_txt_putc(buf[k]);");
+    let _ = writeln!(s, "}}");
+    let _ = writeln!(s, "static void aba_txt_mat(aba_mat m, int s) {{");
+    let _ = writeln!(s, "    aba_txt_putc('[');");
+    let _ = writeln!(s, "    for (int64_t r = 0; r < m.rows; r++) {{");
+    let _ = writeln!(s, "        for (int64_t c = 0; c < m.cols; c++) {{");
+    let _ = writeln!(s, "            if (c > 0) aba_txt_put(\", \");");
+    let _ = writeln!(s, "            aba_txt_dec(m.d[r * m.cols + c], s);");
+    let _ = writeln!(s, "        }}");
+    let _ = writeln!(s, "        if (r + 1 < m.rows) aba_txt_put(\"; \");");
+    let _ = writeln!(s, "    }}");
+    let _ = writeln!(s, "    aba_txt_putc(']');");
+    let _ = writeln!(s, "}}");
+    let _ = writeln!(s, "static void aba_txt_res(const aba_res *r, int s) {{");
+    let _ = writeln!(s, "    if (r->ok) {{ aba_txt_put(\"Ok(\"); aba_txt_dec(r->m, s); aba_txt_putc(')'); }}");
+    let _ = writeln!(s, "    else {{ char tmp[16]; snprintf(tmp, sizeof(tmp), \"Err(E%04d)\", r->err); aba_txt_put(tmp); }}");
+    let _ = writeln!(s, "}}");
+    let _ = writeln!(s, "static void aba_txt_iv(aba_iv v) {{ aba_txt_dec(v.lo, v.s); aba_txt_put(\"..\"); aba_txt_dec(v.hi, v.s); }}");
+    let _ = writeln!(s);
     /* M12 (O-5): la frontera HABLA el catálogo — error_message traduce el
      * número de E-code de aba_res al título canónico en español (misma
      * fuente que el checker: RFC-0002 Apéndice B). El nombre va CALIFICADO
@@ -1401,6 +1455,30 @@ fn emit_ins(m: &IrModule, f: &IrFn, ins: &Ins) -> R<String> {
                 });
             }
             parts.push("putchar('\\n');".to_string());
+            Ok(parts.join(" "))
+        }
+        Ins::Texto { dst, args } => {
+            // M48: composición de texto EXACTA — el MISMO render de print
+            // por kind del temporal, anexado al buffer aba_txt_* (espejo
+            // del intérprete byte a byte).
+            let mut parts: Vec<String> = vec!["aba_txt_reset();".to_string()];
+            for a in args {
+                parts.push(match f.kind_of(*a) {
+                    Kind::Str => format!("aba_txt_str({});", t(*a)),
+                    Kind::Bool => format!("aba_txt_bool({});", t(*a)),
+                    Kind::Int => format!("aba_txt_int({});", t(*a)),
+                    Kind::Dec => format!("aba_txt_dec({}, {});", t(*a), f.scale_of(*a)),
+                    Kind::Mat => format!("aba_txt_mat({}, {});", t(*a), f.scale_of(*a)),
+                    Kind::Res => format!("aba_txt_res(&{}, {});", t(*a), f.scale_of(*a)),
+                    Kind::Iv => format!("aba_txt_iv({});", t(*a)),
+                    Kind::F64 | Kind::F32 | Kind::MatF64 => {
+                        return Err(
+                            "texto de flotante: el checker debió rechazarlo (E9990)".to_string()
+                        )
+                    }
+                });
+            }
+            parts.push(format!("{} = aba_txt_take();", t(*dst)));
             Ok(parts.join(" "))
         }
         Ins::FDiv { dst, lhs, rhs } => Ok(format!("{} = {} / {};", t(*dst), t(*lhs), t(*rhs))),

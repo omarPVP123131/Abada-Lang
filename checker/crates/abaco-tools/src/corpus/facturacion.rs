@@ -27,6 +27,7 @@ pub fn build(m: Mut) -> Module {
     ];
 
     let consts = vec![ConstDecl {
+        span: abaco_domain::diag::Span::synthetic(),
         name: "IVA_FRONTERA".to_string(),
         ty: "Impuesto".to_string(),
         value: lnum(16, 2),

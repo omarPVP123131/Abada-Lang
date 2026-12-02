@@ -208,8 +208,10 @@ fn m26_los_formateados_verifican() {
 
 #[test]
 fn m26_cli_fmt() {
+    // M48: el CLI conserva la trivia — el esperado sale de fmt_file (que
+    // parsea Y re-emite los comentarios en su posición relativa).
     let src = std::fs::read_to_string(format!("{}/estadistica.aba", EX)).expect("leer");
-    let esperado = fmt_module(&parse_module(&src).expect("parse"));
+    let esperado = abaco_checker::tools::fmt::fmt_file(&src).expect("fmt_file");
     let out = std::process::Command::new(BIN)
         .arg("--fmt")
         .arg(format!("{}/estadistica.aba", EX))

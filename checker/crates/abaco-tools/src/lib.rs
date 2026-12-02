@@ -11,5 +11,6 @@
 //!   a mano + mutaciones esperadas (M0).
 
 pub mod corpus;
+pub mod fmt;
 pub mod lsp;
 pub mod pkg;

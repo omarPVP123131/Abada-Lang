@@ -137,6 +137,10 @@ pub enum Ins {
     /// lista blanca del DCE), y el render del intérprete y del C emitido
     /// son ESPEJO del valor exacto.
     Print { args: Vec<Tmp> },
+    /// M48: `texto(e1, e2, …)` — composición de texto EXACTA que produce
+    /// una cadena de frontera (Kind::Str): el render de cada argumento es
+    /// el MISMO de Print (espejo intérprete/C byte a byte).
+    Texto { dst: Tmp, args: Vec<Tmp> },
     /// División flotante (solo universo Approx; en Exact está prohibida, R3).
     FDiv { dst: Tmp, lhs: Tmp, rhs: Tmp },
     Abs { dst: Tmp, src: Tmp },
@@ -240,7 +244,8 @@ impl Ins {
             | Ins::IvProj { dst, .. }
             | Ins::IvWidth { dst, .. }
             | Ins::IvIn { dst, .. }
-            | Ins::CopyMat { dst, .. } => Some(dst),
+            | Ins::CopyMat { dst, .. }
+            | Ins::Texto { dst, .. } => Some(dst),
             Ins::Call { dst, .. } => dst,
             Ins::Assert { .. } => None,
             Ins::Print { .. } => None,
@@ -268,6 +273,7 @@ impl Ins {
             IvBin { lhs, rhs, .. } | IvDiv { lhs, rhs, .. } | IvIn { lhs, rhs, .. } => vec![*lhs, *rhs],
             IvNeg { src, .. } | IvProj { src, .. } | IvWidth { src, .. } => vec![*src],
             Print { args } => args.clone(),
+            Texto { args, .. } => args.clone(),
             Neg { src, .. }
             | Pow { base: src, .. }
             | Widen { src, .. }
@@ -601,6 +607,11 @@ pub(crate) fn fmt_ins(f: &IrFn, i: &Ins) -> String {
         Assert { cond } => format!("assert v{}", cond),
         Print { args } => format!(
             "print {}",
+            args.iter().map(|a| format!("v{}", a)).collect::<Vec<_>>().join(", ")
+        ),
+        Texto { dst, args } => format!(
+            "v{} = texto {}",
+            dst,
             args.iter().map(|a| format!("v{}", a)).collect::<Vec<_>>().join(", ")
         ),
         FDiv { dst, lhs, rhs } => format!("v{} = {} / {}", dst, v(f, *lhs), v(f, *rhs)),

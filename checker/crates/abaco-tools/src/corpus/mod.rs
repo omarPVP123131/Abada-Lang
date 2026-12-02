@@ -222,17 +222,17 @@ pub(crate) fn fndecl(
 }
 
 pub(crate) fn unit_base(name: &str) -> UnitDecl {
-    UnitDecl { name: name.to_string(), def: None }
+    UnitDecl { span: abaco_domain::diag::Span::synthetic(), name: name.to_string(), def: None }
 }
 
 pub(crate) fn unit_def(name: &str, def: UnitTerms) -> UnitDecl {
-    UnitDecl { name: name.to_string(), def: Some(def) }
+    UnitDecl { span: abaco_domain::diag::Span::synthetic(), name: name.to_string(), def: Some(def) }
 }
 
 pub(crate) fn module(name: &str, units: Vec<UnitDecl>, types: Vec<TypeDecl>, consts: Vec<ConstDecl>, functions: Vec<FunctionDecl>) -> Module {
-    Module { name: name.to_string(), imports: Vec::new(), units, types, consts, properties: Vec::new(), functions }
+    Module { span: abaco_domain::diag::Span::synthetic(), name: name.to_string(), imports: Vec::new(), units, types, consts, properties: Vec::new(), functions }
 }
 
 pub(crate) fn tdecl(name: &str, ty: TypeExpr) -> TypeDecl {
-    TypeDecl { name: name.to_string(), ty }
+    TypeDecl { span: abaco_domain::diag::Span::synthetic(), name: name.to_string(), ty }
 }

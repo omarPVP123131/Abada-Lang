@@ -258,14 +258,21 @@ fn m29_definition_salta_al_hermano() {
 }
 
 #[test]
-fn m29_definition_rom_es_null() {
+fn m29_definition_rom_apunta_al_archivo_real() {
+    // M48: la ROM ya no es null — el fuente std.* existe como ARCHIVO REAL
+    // en disco (checker/stdlib/*.aba): la Location apunta a ese archivo.
     let mut ed = Editor::arrancar();
     ed.inicializar();
     ed.abrir("file:///tmp/m29_rom.aba", FUENTE);
     let _ = ed.recibir_hasta("publishDiagnostics");
     let (l, c) = pos_de(FUENTE, "mediana", 0);
     let resp = ed.definition(4, "file:///tmp/m29_rom.aba", l, c);
-    assert!(resp.contains("\"result\":null"), "std.* vive en la ROM, no en disco: {}", resp);
+    assert!(
+        resp.contains("stdlib/stat.aba"),
+        "la ROM debe saltar al archivo real stdlib/stat.aba: {}",
+        resp
+    );
+    assert!(!resp.contains("\"result\":null"), "la ROM ya no es null: {}", resp);
 }
 
 #[test]

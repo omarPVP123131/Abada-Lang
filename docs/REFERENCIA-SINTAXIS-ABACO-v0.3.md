@@ -103,6 +103,8 @@ checked(x)?                             -- propagación de Result al retorno
 - **Rangos**: intervalos propagados (aritmética afín); cotas `where` consumidas como demostraciones (`E0501` si no caben); **intervalos de primera clase CON unidades — el contrato `intervalo[u]` se verifica en retorno, parámetros y call-site (`E0301`), las proyecciones `'lo`/`'hi`/`'width` portan la unidad y la aritmética la compone (M47)**
 - **Escalas**: promoción exacta `Decimal<D1,F1>·Decimal<D2,F2> → Decimal<D1+D2, F1+F2>` (`E0203` si falta `'round`)
 - **Anotaciones**: una anotación de `let` que difiera de la inferencia es error `E0205` — la spec nunca diverge del código
+- **`texto(e1, e2, …)` (M48)**: composición de texto EXACTA — devuelve una cadena de frontera `CStr` con el MISMO render verificado de `print` (decimales a su escala, intervalos `lo..hi`, matrices `[a, b; c, d]`, `Ok(x)`/`Err(E…)`, booleanos, enteros); se anida (el resultado de un `texto` entra como argumento de otro) y un flotante Approx dentro es `E9990` — el texto exacto no improvisa
+- **La trivia es código (M48)**: los comentarios `--` sobreviven al formateador canónico (`--fmt` conserva el banner, las notas antes de cada decl y los trailing de línea) y el formatter es IDEMPOTENTE byte a byte — `--fmt --fmt x` == `--fmt x`
 
 ## Códigos de error (catálogo completo: RFC-0002 Apéndice B)
 
