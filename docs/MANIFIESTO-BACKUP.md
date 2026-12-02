@@ -3,7 +3,7 @@
 El respaldo del proyecto es **auditable**: cada artefacto tiene ID de Drive
 y procedimiento de recuperación probado. Política: cada cierre de hito sube
 (a) tarball ⭐ con `.git` incluido y (b) los docs que cambian como archivos
-individuales ⭐. La historia completa es **23/23 tarballs** en Drive.
+individuales ⭐. La historia completa es **24/24 tarballs** en Drive.
 
 ## 1. Tarballs (histórico completo, todos ⭐)
 
@@ -32,14 +32,23 @@ individuales ⭐. La historia completa es **23/23 tarballs** en Drive.
 | abaco-v0.5.6-m39.tar.gz | `1JwpxzVUxljnGC6Anqacvl2SqASD7ORDg` | M39 (std.ode + RK4 exacto) |
 | abaco-v0.5.7-m40.tar.gz | `1J70S7jNIYVsBoHIWg5KHpBlLWRjA6q-5` | M40 (frontera Exact↔Approx) |
 | abaco-v0.5.8-m41.tar.gz | `1sN489Tcbx9fenE0pGzfzhkJJka7AqtVX` | M41 (mensajes-sugerencia §5) |
+| abaco-v0.6.0-m42.tar.gz | `1wwDF6hkVaDrgDK6_mKYKSC4peiV7NtLd` | M42 (demo maestro v0.6.0 — las 6 robos) |
 
-**Estado actual (M41):** commit `52f1bb7`, tag `v0.5.8-m41`, suite 546/546
-`--workspace`, 0 warnings, humo 23/23.
+**Estado actual (M42, LA RELEASE v0.6.0):** commit `2987a08`, tag
+`v0.6.0-m42`, suite 555/555 `--workspace`, 0 warnings, humo 24/24 — el demo
+maestro `examples/fisico.aba` compone las seis robos del destilado de Lean
+en un solo programa; recovery 9ª PROBADA desde este tarball (árbol limpio,
+555/555, humo 24/24).
 
 ## 2. Docs individuales ⭐ (además del tarball)
 
 | Documento | ID de Drive |
 |---|---|
+| README-v0.6.0-m42.md | `1YDO55bVMTrUtEXRD970Hwto0UlvMNWTx` |
+| ARQUITECTURA-v0.6.0-m42.md | `1Bn6TjCglKcgfy_blVyEHhWIvr0Uzbml7` |
+| GOLDEN-CORPUS-v1-m42.md | `1Db7WGdZOLvly6rezuhwA3DIDyvizP6kC` |
+| EVALUACION-MADUREZ-v0.4-m42.md | `1QxkE7XqOOQquG0NFaHh0Uwx3vNDk4PUS` |
+| MANIFIESTO-BACKUP-v0.6.0-m42.md | `1QpuvPhArdYrXzDWE7E_gTWrDsw1s96_6` |
 | README-v0.5.8-m41.md | `1LWjtLsx8UD6w5uJjR7e-hYBzKjmD9IBa` |
 | ARQUITECTURA-v0.5.8-m41.md | `1WpiasdOvSeZxRqcm7e67h17jCjsHO9ph` |
 | GOLDEN-CORPUS-v1-m41.md | `1SzZIz1gGUWSyTnHXZa3W9y8YaLulqwMw` |
@@ -75,10 +84,10 @@ individuales ⭐. La historia completa es **23/23 tarballs** en Drive.
 
 | Doc | ID | Estado |
 |---|---|---|
-| RFC-0002 (reglas de tipado) | `1wWsyoblfX2E5YBAuUyqlkGH0JNLRU3WEM1lZvmXvmcg` | v0.3.38 · M41 |
-| RFC-0003 (sintaxis y gramática) | `1clE27PpyHW8tQsBQYNdvkFCJ0kVD6O4wVZ33S7jbQ-s` | v0.4.33 · M41 |
+| RFC-0002 (reglas de tipado) | `1wWsyoblfX2E5YBAuUyqlkGH0JNLRU3WEM1lZvmXvmcg` | v0.3.39 · M42 |
+| RFC-0003 (sintaxis y gramática) | `1clE27PpyHW8tQsBQYNdvkFCJ0kVD6O4wVZ33S7jbQ-s` | v0.4.34 · M42 |
 
-## 4. Procedimiento de recuperación (PROBADO en M33, M35, M36, M37, M38, M39, M40 y M41)
+## 4. Procedimiento de recuperación (PROBADO en M33, M35, M36–M41 y M42)
 
 El sandbox puede perder `.git`, `~/.cargo` y `target/` — la recuperación es
 determinista:
@@ -89,12 +98,12 @@ curl -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable --profil
 source ~/.cargo/env
 
 # 2. historial completo desde el ÚLTIMO tarball (incluye .git)
-tar xzf abaco-v0.5.8-m41.tar.gz -C /home/user .git
-git log --oneline -1   # 52f1bb7 M41
+tar xzf abaco-v0.6.0-m42.tar.gz -C /home/user .git
+git log --oneline -1   # 2987a08 M42 (v0.6.0)
 
 # 3. rebuild y verificación
 cd checker && cargo build --release --workspace
-cargo test --release --workspace   # 546/546
+cargo test --release --workspace   # 555/555
 ```
 
 Probado: el árbol restaurado coincide **byte a byte** con el commit
@@ -103,7 +112,14 @@ persisten en el workspace local — la historia tiene redundancia doble
 (local + Drive) y los docs viven en TRES capas: workspace, tarball y
 archivo individual ⭐.
 
-**Actualizado hasta M41 (v0.5.8):** docs individuales m41 en Drive ⭐ —
+**Actualizado hasta M42 (v0.6.0, LA RELEASE):** docs individuales m42 en
+Drive ⭐ — README-v0.6.0-m42.md `1YDO55bVMTrUtEXRD970Hwto0UlvMNWTx` ·
+ARQUITECTURA-v0.6.0-m42.md `1Bn6TjCglKcgfy_blVyEHhWIvr0Uzbml7` ·
+GOLDEN-CORPUS-v1-m42.md `1Db7WGdZOLvly6rezuhwA3DIDyvizP6kC` ·
+EVALUACION-MADUREZ-v0.4-m42.md `1QxkE7XqOOQquG0NFaHh0Uwx3vNDk4PUS` ·
+MANIFIESTO-BACKUP-v0.6.0-m42.md `1QpuvPhArdYrXzDWE7E_gTWrDsw1s96_6` (este archivo).
+
+**Hasta M41 (v0.5.8):** docs individuales m41 en Drive ⭐ —
 README-v0.5.8-m41.md `1LWjtLsx8UD6w5uJjR7e-hYBzKjmD9IBa` ·
 ARQUITECTURA-v0.5.8-m41.md `1WpiasdOvSeZxRqcm7e67h17jCjsHO9ph` ·
 GOLDEN-CORPUS-v1-m41.md `1SzZIz1gGUWSyTnHXZa3W9y8YaLulqwMw` ·
