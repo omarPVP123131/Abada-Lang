@@ -51,7 +51,7 @@ recovery 10ª PROBADA desde este tarball (árbol limpio, 570/570, humo 25/25).
 | ARQUITECTURA-v0.6.1-m43.md | `12l-oUoVSaqCN89_RU22Xuoz45qQjZGms` |
 | GOLDEN-CORPUS-v1-m43.md | `1q5oEKu-ZI5tl5-94E7SAit8hQ-KQAaDh` |
 | EVALUACION-MADUREZ-v0.4-m43.md | `1pmJ_wVCXWnvMCtyv1y9vT6UoRokQDiyp` |
-| MANIFIESTO-BACKUP-v0.6.1-m43.md | `PLACEHOLDER-MANIFIESTO-M43` |
+| MANIFIESTO-BACKUP-v0.6.1-m43.md | `12JS2OPzfUuGB1leUETZalMR4QxE3PQHm` |
 | README-v0.6.0-m42.md | `1YDO55bVMTrUtEXRD970Hwto0UlvMNWTx` |
 | ARQUITECTURA-v0.6.0-m42.md | `1Bn6TjCglKcgfy_blVyEHhWIvr0Uzbml7` |
 | GOLDEN-CORPUS-v1-m42.md | `1Db7WGdZOLvly6rezuhwA3DIDyvizP6kC` |
@@ -125,7 +125,7 @@ README-v0.6.1-m43.md `1uCAqbGwU_2_4UEfORxkNjL_xgTzlE9BR` ·
 ARQUITECTURA-v0.6.1-m43.md `12l-oUoVSaqCN89_RU22Xuoz45qQjZGms` ·
 GOLDEN-CORPUS-v1-m43.md `1q5oEKu-ZI5tl5-94E7SAit8hQ-KQAaDh` ·
 EVALUACION-MADUREZ-v0.4-m43.md `1pmJ_wVCXWnvMCtyv1y9vT6UoRokQDiyp` ·
-MANIFIESTO-BACKUP-v0.6.1-m43.md `PLACEHOLDER-MANIFIESTO-M43` (este archivo).
+MANIFIESTO-BACKUP-v0.6.1-m43.md `12JS2OPzfUuGB1leUETZalMR4QxE3PQHm` (este archivo).
 
 **Hasta M42 (v0.6.0, LA RELEASE):** docs individuales m42 en Drive ⭐ —
 README-v0.6.0-m42.md `1YDO55bVMTrUtEXRD970Hwto0UlvMNWTx` ·
