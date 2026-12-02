@@ -3,7 +3,7 @@
 El respaldo del proyecto es **auditable**: cada artefacto tiene ID de Drive
 y procedimiento de recuperación probado. Política: cada cierre de hito sube
 (a) tarball ⭐ con `.git` incluido y (b) los docs que cambian como archivos
-individuales ⭐. La historia completa es **24/24 tarballs** en Drive.
+individuales ⭐. La historia completa es **25/25 tarballs** en Drive.
 
 ## 1. Tarballs (histórico completo, todos ⭐)
 
@@ -33,17 +33,25 @@ individuales ⭐. La historia completa es **24/24 tarballs** en Drive.
 | abaco-v0.5.7-m40.tar.gz | `1J70S7jNIYVsBoHIWg5KHpBlLWRjA6q-5` | M40 (frontera Exact↔Approx) |
 | abaco-v0.5.8-m41.tar.gz | `1sN489Tcbx9fenE0pGzfzhkJJka7AqtVX` | M41 (mensajes-sugerencia §5) |
 | abaco-v0.6.0-m42.tar.gz | `1wwDF6hkVaDrgDK6_mKYKSC4peiV7NtLd` | M42 (demo maestro v0.6.0 — las 6 robos) |
+| abaco-v0.6.1-m43.tar.gz | `1MAJoG2WzHCtMkeOFaDIoN43Z36UejhHY` | M43 (intervalos de 1ª clase v0.6.1) |
 
-**Estado actual (M42, LA RELEASE v0.6.0):** commit `2987a08`, tag
-`v0.6.0-m42`, suite 555/555 `--workspace`, 0 warnings, humo 24/24 — el demo
-maestro `examples/fisico.aba` compone las seis robos del destilado de Lean
-en un solo programa; recovery 9ª PROBADA desde este tarball (árbol limpio,
-555/555, humo 24/24).
+**Estado actual (M43, v0.6.1):** commit `51039fa`, tag `v0.6.1-m43`, suite
+570/570 `--workspace`, 0 warnings, humo 25/25 — los intervalos de primera
+clase (`a..b` es un valor: aritmética hacia afuera, `in`, 'lo/'hi/'width,
+división explícita `r1'div(r2, F)`, retorno `-> intervalo` con ABI `aba_iv`);
+recovery 10ª PROBADA desde este tarball (árbol limpio, 570/570, humo 25/25).
+**M42 (v0.6.0, LA RELEASE):** commit `2987a08` — el demo maestro
+`examples/fisico.aba` compone las seis robos del destilado de Lean.
 
 ## 2. Docs individuales ⭐ (además del tarball)
 
 | Documento | ID de Drive |
 |---|---|
+| README-v0.6.1-m43.md | `1uCAqbGwU_2_4UEfORxkNjL_xgTzlE9BR` |
+| ARQUITECTURA-v0.6.1-m43.md | `12l-oUoVSaqCN89_RU22Xuoz45qQjZGms` |
+| GOLDEN-CORPUS-v1-m43.md | `1q5oEKu-ZI5tl5-94E7SAit8hQ-KQAaDh` |
+| EVALUACION-MADUREZ-v0.4-m43.md | `1pmJ_wVCXWnvMCtyv1y9vT6UoRokQDiyp` |
+| MANIFIESTO-BACKUP-v0.6.1-m43.md | `PLACEHOLDER-MANIFIESTO-M43` |
 | README-v0.6.0-m42.md | `1YDO55bVMTrUtEXRD970Hwto0UlvMNWTx` |
 | ARQUITECTURA-v0.6.0-m42.md | `1Bn6TjCglKcgfy_blVyEHhWIvr0Uzbml7` |
 | GOLDEN-CORPUS-v1-m42.md | `1Db7WGdZOLvly6rezuhwA3DIDyvizP6kC` |
@@ -84,10 +92,10 @@ en un solo programa; recovery 9ª PROBADA desde este tarball (árbol limpio,
 
 | Doc | ID | Estado |
 |---|---|---|
-| RFC-0002 (reglas de tipado) | `1wWsyoblfX2E5YBAuUyqlkGH0JNLRU3WEM1lZvmXvmcg` | v0.3.39 · M42 |
-| RFC-0003 (sintaxis y gramática) | `1clE27PpyHW8tQsBQYNdvkFCJ0kVD6O4wVZ33S7jbQ-s` | v0.4.34 · M42 |
+| RFC-0002 (reglas de tipado) | `1wWsyoblfX2E5YBAuUyqlkGH0JNLRU3WEM1lZvmXvmcg` | v0.3.40 · M43 |
+| RFC-0003 (sintaxis y gramática) | `1clE27PpyHW8tQsBQYNdvkFCJ0kVD6O4wVZ33S7jbQ-s` | v0.4.35 · M43 |
 
-## 4. Procedimiento de recuperación (PROBADO en M33, M35, M36–M41 y M42)
+## 4. Procedimiento de recuperación (PROBADO en M33, M35, M36–M42 y M43)
 
 El sandbox puede perder `.git`, `~/.cargo` y `target/` — la recuperación es
 determinista:
@@ -98,12 +106,12 @@ curl -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable --profil
 source ~/.cargo/env
 
 # 2. historial completo desde el ÚLTIMO tarball (incluye .git)
-tar xzf abaco-v0.6.0-m42.tar.gz -C /home/user .git
-git log --oneline -1   # 2987a08 M42 (v0.6.0)
+tar xzf abaco-v0.6.1-m43.tar.gz -C /home/user .git
+git log --oneline -1   # 51039fa M43 (v0.6.1)
 
 # 3. rebuild y verificación
 cd checker && cargo build --release --workspace
-cargo test --release --workspace   # 555/555
+cargo test --release --workspace   # 570/570
 ```
 
 Probado: el árbol restaurado coincide **byte a byte** con el commit
@@ -112,8 +120,15 @@ persisten en el workspace local — la historia tiene redundancia doble
 (local + Drive) y los docs viven en TRES capas: workspace, tarball y
 archivo individual ⭐.
 
-**Actualizado hasta M42 (v0.6.0, LA RELEASE):** docs individuales m42 en
-Drive ⭐ — README-v0.6.0-m42.md `1YDO55bVMTrUtEXRD970Hwto0UlvMNWTx` ·
+**Actualizado hasta M43 (v0.6.1):** docs individuales m43 en Drive ⭐ —
+README-v0.6.1-m43.md `1uCAqbGwU_2_4UEfORxkNjL_xgTzlE9BR` ·
+ARQUITECTURA-v0.6.1-m43.md `12l-oUoVSaqCN89_RU22Xuoz45qQjZGms` ·
+GOLDEN-CORPUS-v1-m43.md `1q5oEKu-ZI5tl5-94E7SAit8hQ-KQAaDh` ·
+EVALUACION-MADUREZ-v0.4-m43.md `1pmJ_wVCXWnvMCtyv1y9vT6UoRokQDiyp` ·
+MANIFIESTO-BACKUP-v0.6.1-m43.md `PLACEHOLDER-MANIFIESTO-M43` (este archivo).
+
+**Hasta M42 (v0.6.0, LA RELEASE):** docs individuales m42 en Drive ⭐ —
+README-v0.6.0-m42.md `1YDO55bVMTrUtEXRD970Hwto0UlvMNWTx` ·
 ARQUITECTURA-v0.6.0-m42.md `1Bn6TjCglKcgfy_blVyEHhWIvr0Uzbml7` ·
 GOLDEN-CORPUS-v1-m42.md `1Db7WGdZOLvly6rezuhwA3DIDyvizP6kC` ·
 EVALUACION-MADUREZ-v0.4-m42.md `1QxkE7XqOOQquG0NFaHh0Uwx3vNDk4PUS` ·
