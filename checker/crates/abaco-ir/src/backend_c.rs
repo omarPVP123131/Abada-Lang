@@ -267,6 +267,8 @@ pub fn preamble(module: &str) -> String {
     let _ = writeln!(s, "    if (r->ok) {{ fputs(\"Ok(\", stdout); aba_print_dec(r->m, s); putchar(')'); }}");
     let _ = writeln!(s, "    else {{ printf(\"Err(E%04d)\", r->err); }}");
     let _ = writeln!(s, "}}");
+    let _ = writeln!(s, "static void aba_print_bool(int v) {{ fputs(v ? \"true\" : \"false\", stdout); }}");
+    let _ = writeln!(s, "static void aba_print_iv(aba_iv v) {{ aba_print_dec(v.lo, v.s); fputs(\"..\", stdout); aba_print_dec(v.hi, v.s); }}");
     let _ = writeln!(s);
     /* M12 (O-5): la frontera HABLA el catálogo — error_message traduce el
      * número de E-code de aba_res al título canónico en español (misma
@@ -969,7 +971,7 @@ fn emit_ins(m: &IrModule, f: &IrFn, ins: &Ins) -> R<String> {
         Ins::StrLit { dst, text } => Ok(format!("{} = \"{}\";", t(*dst), c_escape(text))),
         Ins::BoolConst { dst, v } => Ok(format!("{} = {};", t(*dst), if *v { 1 } else { 0 })),
         Ins::IvNew { dst, lo, hi, s } => Ok(format!(
-            "aba_iv v{dst} = aba_ivmk(aba_align(v{lo}, {0}, {s}), aba_align(v{hi}, {1}, {s}), {s}); if (v{dst}.lo > v{dst}.hi) aba_abort(\"E0803: intervalo imposible (lo > hi)\");",
+            "v{dst} = aba_ivmk(aba_align(v{lo}, {0}, {s}), aba_align(v{hi}, {1}, {s}), {s}); if (v{dst}.lo > v{dst}.hi) aba_abort(\"E0803: intervalo imposible (lo > hi)\");",
             f.scale_of(*lo),
             f.scale_of(*hi)
         )),
@@ -979,21 +981,21 @@ fn emit_ins(m: &IrModule, f: &IrFn, ins: &Ins) -> R<String> {
                 IvOp::Sub => "sub",
                 IvOp::Mul => "mul",
             };
-            Ok(format!("aba_iv v{dst} = aba_iv{name}(v{lhs}, v{rhs});"))
+            Ok(format!("v{dst} = aba_iv{name}(v{lhs}, v{rhs});"))
         }
-        Ins::IvNeg { dst, src } => Ok(format!("aba_iv v{dst} = aba_ivneg(v{src});")),
-        Ins::IvDiv { dst, lhs, rhs, f } => Ok(format!("aba_iv v{dst} = aba_ivdiv(v{lhs}, v{rhs}, {f});")),
+        Ins::IvNeg { dst, src } => Ok(format!("v{dst} = aba_ivneg(v{src});")),
+        Ins::IvDiv { dst, lhs, rhs, f } => Ok(format!("v{dst} = aba_ivdiv(v{lhs}, v{rhs}, {f});")),
         Ins::IvProj { dst, src, hi_bound } => Ok(format!(
-            "aba_i128 v{dst} = v{src}.{bnd};",
+            "v{dst} = v{src}.{bnd};",
             bnd = if *hi_bound { "hi" } else { "lo" }
         )),
-        Ins::IvWidth { dst, src } => Ok(format!("aba_i128 v{dst} = aba_ivwidth(v{src});")),
+        Ins::IvWidth { dst, src } => Ok(format!("v{dst} = aba_ivwidth(v{src});")),
         Ins::IvIn { dst, lhs, rhs } => {
             if f.kind_of(*lhs) == Kind::Iv {
-                Ok(format!("int v{dst} = aba_ivin(v{lhs}, v{rhs});"))
+                Ok(format!("v{dst} = aba_ivin(v{lhs}, v{rhs});"))
             } else {
                 Ok(format!(
-                    "int v{dst} = aba_ivin_dec(v{lhs}, {0}, v{rhs});",
+                    "v{dst} = aba_ivin_dec(v{lhs}, {0}, v{rhs});",
                     f.scale_of(*lhs)
                 ))
             }
@@ -1374,6 +1376,32 @@ fn emit_ins(m: &IrModule, f: &IrFn, ins: &Ins) -> R<String> {
             "if (!v{}) aba_abort(\"assume: obligación incumplida en runtime\");",
             cond
         )),
+        Ins::Print { args } => {
+            // M44: render EXACTO espejo del intérprete, por kind del temporal.
+            let mut parts: Vec<String> = Vec::new();
+            for a in args {
+                parts.push(match f.kind_of(*a) {
+                    Kind::Str => format!("fputs({}, stdout);", t(*a)),
+                    Kind::Bool => format!("aba_print_bool({});", t(*a)),
+                    Kind::Int => format!("aba_print_i128((aba_i128){});", t(*a)),
+                    Kind::Dec => format!("aba_print_dec({}, {});", t(*a), f.scale_of(*a)),
+                    Kind::Mat => format!(
+                        "aba_print_mat({0}.rows, {0}.cols, {0}.d, {1});",
+                        t(*a),
+                        f.scale_of(*a)
+                    ),
+                    Kind::Res => format!("aba_print_res(&{}, {});", t(*a), f.scale_of(*a)),
+                    Kind::Iv => format!("aba_print_iv({});", t(*a)),
+                    Kind::F64 | Kind::F32 | Kind::MatF64 => {
+                        return Err(
+                            "print de flotante: el checker debió rechazarlo (E9990)".to_string()
+                        )
+                    }
+                });
+            }
+            parts.push("putchar('\\n');".to_string());
+            Ok(parts.join(" "))
+        }
         Ins::FDiv { dst, lhs, rhs } => Ok(format!("{} = {} / {};", t(*dst), t(*lhs), t(*rhs))),
         Ins::DimParam { dst, name } => Ok(format!("{} = {};", t(*dst), dim_param(name))),
         Ins::RowsOf { dst, src } => Ok(format!("{} = {}.rows;", t(*dst), t(*src))),

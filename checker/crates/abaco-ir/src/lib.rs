@@ -132,6 +132,11 @@ pub enum Ins {
     ToExact { dst: Tmp, src: Tmp, p: u8, f: u8 },
     /// `assume(cond);` — assert en runtime (perfil dev, RFC-0002 §4.4).
     Assert { cond: Tmp },
+    /// M44: `print(e1, e2, …);` — salida de texto. Efecto puro de I/O:
+    /// sin dst (no alimenta cálculos), conservada SIEMPRE (fuera de la
+    /// lista blanca del DCE), y el render del intérprete y del C emitido
+    /// son ESPEJO del valor exacto.
+    Print { args: Vec<Tmp> },
     /// División flotante (solo universo Approx; en Exact está prohibida, R3).
     FDiv { dst: Tmp, lhs: Tmp, rhs: Tmp },
     Abs { dst: Tmp, src: Tmp },
@@ -238,6 +243,7 @@ impl Ins {
             | Ins::CopyMat { dst, .. } => Some(dst),
             Ins::Call { dst, .. } => dst,
             Ins::Assert { .. } => None,
+            Ins::Print { .. } => None,
             Ins::SetIndex { .. } => None,
         }
     }
@@ -261,6 +267,7 @@ impl Ins {
             IvNew { lo, hi, .. } => vec![*lo, *hi],
             IvBin { lhs, rhs, .. } | IvDiv { lhs, rhs, .. } | IvIn { lhs, rhs, .. } => vec![*lhs, *rhs],
             IvNeg { src, .. } | IvProj { src, .. } | IvWidth { src, .. } => vec![*src],
+            Print { args } => args.clone(),
             Neg { src, .. }
             | Pow { base: src, .. }
             | Widen { src, .. }
@@ -588,6 +595,10 @@ pub(crate) fn fmt_ins(f: &IrFn, i: &Ins) -> String {
         ToF { dst, src, width } => format!("v{} = approx {} (f{})", dst, v(f, *src), width),
         ToExact { dst, src, p, f: ff } => format!("v{} = exact_checked<{}, {}>({})", dst, p, ff, v(f, *src)),
         Assert { cond } => format!("assert v{}", cond),
+        Print { args } => format!(
+            "print {}",
+            args.iter().map(|a| format!("v{}", a)).collect::<Vec<_>>().join(", ")
+        ),
         FDiv { dst, lhs, rhs } => format!("v{} = {} / {}", dst, v(f, *lhs), v(f, *rhs)),
         Abs { dst, src } => format!("v{} = {}'abs", dst, v(f, *src)),
         Cmp { dst, op, lhs, rhs } => format!("v{} = {} {} {}", dst, v(f, *lhs), op_str(*op), v(f, *rhs)),

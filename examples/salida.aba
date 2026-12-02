@@ -1,0 +1,104 @@
+-- ═══════════════════════════════════════════════════════════════════════════
+-- M44 (v0.6.2): SALIDA DE TEXTO — print(e1, e2, …); ES UNA SENTENCIA DE
+-- EFECTO (sin dst): concatena los renders canónicos de sus argumentos y
+-- cierra con \n (una sentencia print = una línea).
+--
+-- EL CONTRATO DEL TEXTO: no puede mentir, porque TODO render es EXACTO —
+--   0.10 + 0.20 imprime 0.30, nunca 0.30000000000000004;
+--   un Decimal imprime SUS dígitos a SU escala;
+--   un intervalo imprime lo..hi (hacia afuera, la semántica M43);
+--   una matriz imprime [a, b; c, d];
+--   un Result imprime Ok(x) o Err(E-code) — el canal habla;
+--   una cadena sale CRUDa (sin comillas), con \n y \t honrados.
+--
+-- Los separadores son EXPLÍCITOS: si quieres espacios, ponlos en la cadena.
+-- El intérprete y el C emitido son ESPEJO (prueba diferencial m44, gcc).
+-- Los flotantes Approx NO tienen render canónico exacto → E9990 (la misma
+-- familia honesta que while/case): el texto exacto no improvisa.
+--
+-- Oráculos EXACTOS (--exec): cada función imprime sus líneas y devuelve
+-- un valor — el stdout completo es el oráculo, línea por línea.
+-- ═══════════════════════════════════════════════════════════════════════════
+
+module salida;
+
+-- §1 LA FRASE FUNDACIONAL: el decimal exacto no acumula la suciedad del
+-- binario. Un double imprimiría 0.30000000000000004; Ábaco imprime 0.30.
+export function la_frase () -> Decimal<2, 2>
+is
+begin
+    print("0.10 + 0.20 = ", 0.10 + 0.20);
+    return 0.10 + 0.20;
+end la_frase;
+
+-- §2 EL CATÁLOGO DE RENDERS: un ejemplo por tipo canónico. Los enteros sin
+-- punto, los booleanos en español de máquina (true/false), el intervalo en
+-- notación lo..hi, la matriz exacta en [a, b; c, d].
+export function tipos () -> Decimal<0, 0>
+is
+begin
+    print("entero = ", 42);
+    print("bool = ", true, " / ", false);
+    let r = 1.50..3.00;
+    print("intervalo = ", r, " · ancho = ", r'width);
+    print("matriz = ", [1.00, 2.00; 3.00, 4.00]);
+    return 0;
+end tipos;
+
+-- §3 EL CANAL HABLA: un Result renderiza Ok(x) con su carga exacta — el
+-- mismo canal que en runtime convierte el veneno en Err(E-code).
+export function canal () -> Decimal<4, 2>
+is
+begin
+    print("canal ok = ", checked(2.50));
+    return 2.50;
+end canal;
+
+-- §4 ESCAPES: \n y \t de la cadena salen CRUDOS — el render no escapa ni
+-- decora; lo que escribiste es lo que sale.
+export function escapes () -> Decimal<0, 0>
+is
+begin
+    print("línea 1\nlínea 2\t(tab)");
+    return 0;
+end escapes;
+
+-- §5 ORDEN GARANTIZADO: dos prints = dos líneas, en el orden del programa.
+-- El efecto es secuencial y observable — nada de reordenamientos.
+export function orden () -> Decimal<0, 0>
+is
+begin
+    print("primero");
+    print("segundo");
+    return 0;
+end orden;
+
+-- §6 EL BÚCLE DEMOSTRABLE IMPRIME SU TABLA: for es el único bucle del
+-- lenguaje (while es E9990 — el conteo no demostrable no entra), y su
+-- variable imprime tal cual.
+export function tabla () -> Decimal<0, 0>
+is
+begin
+    print("── tabla de los primeros 3 naturales ──");
+    for i in 1..3 loop
+        print("fila ", i);
+    end loop;
+    return 0;
+end tabla;
+
+-- §7 EL INFORME: print dentro del flujo real del trabajo exacto — g en
+-- [9.79, 9.81] → g² hacia afuera [95.8441, 96.2361] (kernels M43), y el
+-- informe LEE las proyecciones del intervalo para construir su texto.
+-- El texto y el cálculo comparten UNA sola semántica: no hay un "valor de
+-- display" distinto del valor verificado.
+export function informe () -> Decimal<4, 2>
+is
+begin
+    print("== INFORME DE LABORATORIO ==");
+    print("muestra = ", 4.0000, " g/cm3 ± ", 0.0050);
+    let r = 9.79..9.81;
+    let g2 = r * r;
+    print("g ∈ ", r, " → g² ∈ ", g2);
+    print("ρ ∈ [", g2'lo, ", ", g2'hi, "]");
+    return 4.00;
+end informe;

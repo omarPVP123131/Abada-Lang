@@ -42,7 +42,7 @@ end quincena;
 ```bash
 cd checker
 cargo build --release            # cero dependencias externas — solo std
-cargo test --release --workspace # 570 tests: unit por crate + m0…m43 e2e
+cargo test --release --workspace # 584 tests: unit por crate + m0…m44 e2e
 ```
 
 El binario único `target/release/abaco_checker` hace todo:
@@ -118,7 +118,7 @@ notas con los valores que el solver conocía y ayuda de corrección.
 
 ## Estado
 
-**v0.6.1** — hitos M0…M43 cerrados: las 6 robos ENTREGADAS (M42) + los intervalos de primera clase (M43): `a..b` es un valor con aritmética hacia afuera, `in`, 'lo/'hi/'width y la división explícita `r1'div(r2, F)`: núcleo exacto (M0–M2), pruebas y linking
+**v0.6.2** — hitos M0…M44 cerrados: las 6 robos ENTREGADAS (M42) + los intervalos de primera clase (M43) + la salida de texto exacta (M44): `print(e1, e2, …)` renderiza el valor verificado — no hay un «valor de display» distinto del valor calculado: núcleo exacto (M0–M2), pruebas y linking
 (M3–M6), stdlib ROM (M7–M9), universos Exact/Approx (M4/M14), raíces y mod
 (M13/M22–M24), RNG determinista (M24), identidad de intervalos (M25),
 formateador canónico (M26), LSP completo (M27–M29), I/O de datos (M30),
@@ -131,5 +131,5 @@ superficie de confianza a lo `#print axioms` + watermark de assumes en
 físico: constantes SI exactas por definición + propagación GUM exacta
 (M36)**, **`std.errprop` — propagación GUM por el modelo de medición: las sensibilidades de los modelos comunes en cuadratura exacta; ρ = 4.0000 ± 0.0050 g/cm³ todo exacto (M37)**, **`std.fit` — mínimos cuadrados EXACTO sobre Decimal: la recta de calibración sobre las sumas suficientes con s por la identidad de las sumas y u_m/u_b por errprop; el ajuste recupera R₀ = 100 Ω y 0.4 Ω/°C todo exacto (M38)**, **`std.ode` — RK4 con paso EXACTO sobre Decimal: cuatro redondeos declarados por paso, decaimiento con P(z) exacto, proyectil con cinemática exacta y armónico con el error del método documentado (M39)**, **la frontera única Exact↔Approx — `approx()` y `exact_checked<P,F>` con unidades cruzando el puente, Err(E0702) honesto para NaN y prueba diferencial Rust/C bit a bit (M40)**, **mensajes-sugerencia — cada E0xxx sugiere la corrección: el registro canónico por código respalda al render, la ayuda específica manda y ningún error llega sin su corrección (M41)**.
 
-**570 tests verdes** (`cargo test --release --workspace`), 0 warnings,
-humo 25/25 clientes, prueba diferencial Rust/C bit a bit con gcc.
+**584 tests verdes** (`cargo test --release --workspace`), 0 warnings,
+humo 26/26 clientes, prueba diferencial Rust/C bit a bit con gcc.

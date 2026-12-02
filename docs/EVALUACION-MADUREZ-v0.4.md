@@ -302,6 +302,12 @@ roadmap M15+.
   contención con `in`, proyecciones 'lo/'hi/'width, la división con escala
   explícita `r1'div(r2, F)` (la hermana intervalar de 'div: la pérdida
   NUNCA es implícita) y el retorno `-> intervalo` con ABI C `aba_iv`.
-  Kernels compartidos entre checker, intérprete y C emitido. Pendiente
-  (marquee técnico): salida de texto, errprop simbólico puro, intervalos
-  CON unidades y como parámetro, registro remoto de paquetes.
+  Kernels compartidos entre checker, intérprete y C emitido.
+- **M44 ✓ — salida de texto (v0.6.2)** (entregada): `print(e1, e2, …);` es
+  una sentencia de efecto con render EXACTO — el texto no puede mentir
+  porque comparte UNA sola semántica con el cálculo (intérprete y C
+  emitido son espejo, probado bit a bit con gcc). El formatter re-escapa
+  cadenas y fmt∘fmt es idempotente; la prueba diferencial corrigió un bug
+  latente M43 en la emisión C de intervalos. Pendiente (marquee técnico):
+  errprop simbólico puro, intervalos CON unidades y como parámetro,
+  registro remoto de paquetes.

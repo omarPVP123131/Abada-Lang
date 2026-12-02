@@ -1374,3 +1374,26 @@ mundos.
 | E0301 | `error` | los intervalos M43 son adimensionales |
 
 Suite: 570 tests verdes --workspace (m43 añade 15); 0 warnings; humo 25/25.
+
+## M44 — SALIDA DE TEXTO (post-MVP, 2026-12-01)
+
+Workbench `examples/salida.aba` (26º cliente): `print(e1, e2, …);` —
+sentencia de EFECTO (sin dst). El texto comparte UNA sola semántica con el
+cálculo: kernel::fmt_dec (intérprete) y aba_print_dec/mat/res/iv (C emitido)
+son ESPEJO — probado bit a bit con gcc (m44 §D). Los separadores son
+explícitos; una sentencia print = una línea (cierra con \n).
+
+| Vector | Valor | Fuente |
+|---|---|---|
+| `la_frase` | `0.10 + 0.20 = 0.30` | el decimal EXACTO no acumula la suciedad del binario |
+| `tipos` | `42` · `true / false` · `1.50..3.00` · `[1.00, 2.00; 3.00, 4.00]` | un render canónico por tipo |
+| `canal` | `Ok(2.50)` | el Result habla su carga exacta |
+| `escapes` | `línea 1` ⏎ `línea 2 →(tab)` | la cadena sale CRUDA y el formatter la RE-ESCAPA |
+| `orden` | `primero` ⏎ `segundo` | el efecto es secuencial, sin reordenamientos |
+| `tabla` | `fila 1` ⏎ `fila 2` ⏎ `fila 3` | el bucle DEMOSTRABLE imprime su tabla |
+| `informe` | `g ∈ 9.79..9.81 → g² ∈ 95.8441..96.2361` | print lee las proyecciones M43 — texto y cálculo, UNA semántica |
+| E9990 | `print(1.5f64)` | los flotantes Approx no tienen render canónico exacto |
+| E0900 | `print();` | sin argumentos, la gramática lo rechaza |
+| E0803 | `print((5..2)'hi)` | los argumentos se verifican COMPLETOS |
+
+Suite: 584 tests verdes --workspace (m44 añade 14); 0 warnings; humo 26/26.

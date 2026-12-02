@@ -614,6 +614,20 @@ impl Parser {
                     self.expect_op(Op::Semi)?;
                     return Ok(Stmt { span, kind: StmtKind::Assume { cond } });
                 }
+                if name == "print" && self.at_op(Op::LParen) {
+                    // M44: print(e1, e2, …); — salida de texto (efecto, sin
+                    // valor). Los separadores son EXPLÍCITOS (cadenas):
+                    // print concatena los renders y cierra con \n.
+                    self.bump();
+                    let mut args = vec![self.expr()?];
+                    while self.at_op(Op::Comma) {
+                        self.bump();
+                        args.push(self.expr()?);
+                    }
+                    self.expect_op(Op::RParen)?;
+                    self.expect_op(Op::Semi)?;
+                    return Ok(Stmt { span, kind: StmtKind::Print { args } });
+                }
                 if self.at_op(Op::LBracket) {
                     // M15: `M[fila, col] := expr;` — escritura a elemento.
                     self.bump();

@@ -153,6 +153,12 @@ pub enum StmtKind {
     Assume { cond: Expr },
     /// `if c then … else … end if` (elsif se anida en el parser).
     If { cond: Expr, then_body: Vec<Stmt>, else_body: Vec<Stmt> },
+    /// M44: `print(e1, e2, …);` — salida de texto: CONCATENA los renders
+    /// canónicos de los argumentos (Str crudo, Dec a su escala exacta,
+    /// Bool, Int, Iv lo..hi, Mat [a, b; c, d], Result Ok/Err) y cierra con
+    /// `\n`. Es una SENTENCIA de efecto (sin dst): nunca alimenta un
+    /// cálculo; el texto no puede mentir porque todo render es EXACTO.
+    Print { args: Vec<Expr> },
 }
 
 /// Expresión con span.

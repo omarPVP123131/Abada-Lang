@@ -290,6 +290,10 @@ fn fmt_stmt(s: &Stmt, depth: usize) -> String {
         StmtKind::Assume { cond } => {
             format!("{}assume({});\n", ind, emit(&cond, 1))
         }
+        StmtKind::Print { args } => {
+            let parts: Vec<String> = args.iter().map(|a| emit(a, 1)).collect();
+            format!("{}print({});\n", ind, parts.join(", "))
+        }
         StmtKind::If { cond, then_body, else_body } => {
             let mut out = format!("{}if {} then\n", ind, emit(&cond, 1));
             for b in then_body {
@@ -399,7 +403,7 @@ fn emit2(e: &Expr) -> (String, i32) {
             };
             (s, lvl)
         }
-        ExprKind::StrLit(s) => (format!("\"{}\"", s), lvl),
+        ExprKind::StrLit(s) => (format!("\"{}\"", escape_str(s)), lvl),
         // M43: el intervalo se emite sin paréntesis externos; los extremos
         // exigen al menos nivel de suma (.. liga más débil que +).
         ExprKind::Iv { lo, hi } => (format!("{}..{}", emit(lo, P_ADD + 1), emit(hi, P_ADD + 1)), P_CMP),
@@ -536,6 +540,11 @@ fn strip_stmt(s: &mut Stmt) {
         StmtKind::Return(Some(e)) => strip_expr(e),
         StmtKind::Return(None) => {}
         StmtKind::Assume { cond } => strip_expr(cond),
+        StmtKind::Print { args } => {
+            for a in args {
+                strip_expr(a);
+            }
+        }
         StmtKind::If { cond, then_body, else_body } => {
             strip_expr(cond);
             for b in then_body {
@@ -599,3 +608,20 @@ fn strip_expr(e: &mut Expr) {
     }
 }
 
+
+/// M44: re-escape de cadenas para la forma canónica — el ESPEJO exacto del
+/// lexer (que acepta `\"`, `\\`, `\n`, `\t`). Sin esto, una cadena con
+/// salto de línea se re-emite CRUDO y la forma canónica se rompe.
+fn escape_str(s: &str) -> String {
+    let mut out = String::with_capacity(s.len() + 8);
+    for c in s.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\t' => out.push_str("\\t"),
+            other => out.push(other),
+        }
+    }
+    out
+}

@@ -57,6 +57,7 @@ fn stmt(s: &Stmt) -> usize {
         StmtKind::Return(Some(e)) => expr(e),
         StmtKind::Return(None) => 0,
         StmtKind::Assume { cond } => expr(cond),
+        StmtKind::Print { args } => args.iter().map(|a| expr(a)).sum(),
         StmtKind::If { cond, then_body, else_body } => expr(cond) + stmts(then_body) + stmts(else_body),
     }
 }

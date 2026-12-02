@@ -498,6 +498,24 @@ impl<'a> FnCtx<'a> {
                 self.exec_assume(cond)?;
                 Ok(())
             }
+            StmtKind::Print { args } => {
+                // M44: print(e1, e2, …) — salida de texto. Cada argumento
+                // se verifica COMPLETO (el texto no relaja el checker: un
+                // 5..2 dentro del print sigue siendo E0803 estático). Los
+                // flotantes Approx NO tienen render canónico EXACTO →
+                // E9990, la misma familia honesta que while/case.
+                for a in args {
+                    let sig = self.infer(a)?;
+                    if matches!(sig, crate::infer::Sig::FVal(_)) {
+                        return Err(Diagnostic::new(
+                            abaco_domain::diag::DiagCode::E9990,
+                            "`print` no acepta flotantes Approx: no tienen render canónico EXACTO (usa exact_checked para traerlos al universo Exact)",
+                        )
+                        .with_span(a.span.clone()));
+                    }
+                }
+                Ok(())
+            }
 
             StmtKind::While { cond, body } => {
                 // M15 — iteración honesta: `while` con presupuesto de

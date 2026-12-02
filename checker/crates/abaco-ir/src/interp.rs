@@ -553,6 +553,16 @@ impl Interp {
                     ));
                 }
             }
+            Ins::Print { args } => {
+                // M44: salida de texto — render EXACTO espejo del C emitido
+                // (aba_print_dec/mat/res/iv + fputs). Concatena y cierra con
+                // \n: una sentencia print = una línea.
+                let mut line = String::new();
+                for a in args {
+                    line.push_str(&get(*a)?.show());
+                }
+                println!("{}", line);
+            }
             Ins::FDiv { dst, lhs, rhs } => {
                 let (a, wa) = get(*lhs)?.as_real("'/'")?;
                 let (b, wb) = get(*rhs)?.as_real("'/'")?;

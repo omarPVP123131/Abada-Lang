@@ -396,6 +396,17 @@ impl<'a> Lower<'a> {
                 self.blocks[self.cur as usize].ins.push(Ins::Assert { cond: c });
                 Ok(())
             }
+            StmtKind::Print { args } => {
+                // M44: los args se bajan COMPLETOS (ya verificados por el
+                // checker); Print es efecto puro: sin dst y conservado por
+                // el DCE (no está en la lista blanca).
+                let mut ts = Vec::new();
+                for a in args {
+                    ts.push(self.expr(a)?);
+                }
+                self.blocks[self.cur as usize].ins.push(Ins::Print { args: ts });
+                Ok(())
+            }
             StmtKind::SetIndex { name, row, col, expr } => {
                 // M15: escritura EN SITIO a elemento — el valor se alinea a
                 // la escala del ELEMENTO (scales[t] de una Mat).

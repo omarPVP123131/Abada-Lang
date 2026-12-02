@@ -1,7 +1,7 @@
 # RFC-0002: Reglas de Tipado Precisas, Semántica Operacional y Cierre de Decisiones Abiertas
 
 **Autor:** Omar Palomares Velasco (`@omarPVP123131`)
-**Estado:** Borrador v0.3.40 para revisión de ingeniería (M0–M43 implementados y verdes; v0.6.1 — intervalos de primera clase)
+**Estado:** Borrador v0.3.41 para revisión de ingeniería (M0–M44 implementados y verdes; v0.6.2 — salida de texto)
 **Depende de:** RFC-0001
 **Implementación de referencia:** Rust (Semantic Analyzer & Constraint Solver)
 **Fecha:** 2026-11-27
@@ -462,6 +462,21 @@ contiene al cero, estático), E0805 (división sin escala), E0301 (los
 intervalos M43 son adimensionales). Suite: 570/570 --workspace (m43 añade
 15), 0 warnings, humo 25/25.
 
+**M44 (v0.6.2, 2026-12-01):** SALIDA DE TEXTO — `print(e1, e2, …);` es una
+SENTENCIA de efecto (sin dst): concatena los renders canónicos de sus
+argumentos y cierra con `\n`. El texto no puede mentir: todo render es
+EXACTO y COMPARTIDO con el cálculo (kernel::fmt_dec / Val::show en el
+intérprete; aba_print_dec/mat/res/iv en el C emitido — espejo probado con
+gcc, m44 §D). Los separadores son explícitos (cadenas). Los flotantes
+Approx NO tienen render canónico → E9990 (misma familia honesta que
+while/case); los argumentos se verifican COMPLETOS (un 5..2 dentro del
+print sigue siendo E0803 estático). El formatter RE-ESCAPA cadenas
+(escape_str, espejo del lexer) y fmt∘fmt es idempotente. La prueba
+diferencial destapó y corrigió un bug latente M43: los brazos Iv del C
+emitido DECLARABAN sus temporales (colisión con la decl preliminar) —
+asignación pura ahora. Suite: 584/584 --workspace (m44 añade 14), 0
+warnings, humo 26/26.
+
 **Criterio de éxito de M0:** el solver tipa el ejemplo del RFC-0001 con sus cuatro álgebras y produce diagnósticos de calidad — si eso funciona, el resto del pipeline es trabajo conocido.
 
 ---
@@ -581,3 +596,4 @@ Notas de la corrección:
 | 0.3.38 | 2026-12-01 | M41 (post-MVP): MENSAJES-SUGERENCIA (§5 del destilado de Lean): el registro canónico DiagCode::sugerencia() da una corrección CONCRETA a cada código; el render la usa como respaldo cuando el sitio no aportó .help (la específica manda, la canónica entra siempre, también en --diag=json); corpus negativo ×21 familias con código + ayuda afirmados; 546/546 --workspace |
 | 0.3.39 | 2026-12-01 | M42 (v0.6.0): EL DEMO MAESTRO — las seis lecciones del destilado en un solo programa (fisico.aba): ensures en la firma, E = m·c² exacto, ρ = 4.0000 ± 0.0050, la recta completa, RK4 por el lazo demostrable y el péndulo cruzando la frontera; la regla de §5 demostrada en vivo (la específica manda); 555/555 --workspace |
 | 0.3.40 | 2026-12-01 | M43 (v0.6.1): INTERVALOS DE PRIMERA CLASE — a..b es un valor con aritmética hacia afuera, in de punto y de rangos, 'lo/'hi/'width y la división con escala explícita r1'div(r2, F); kernels compartidos checker/interp/C y familia negativa E0803/E0804/E0805 con código, span y ayuda; retorno -> intervalo con ABI aba_iv; 570/570 --workspace |
+| 0.3.41 | 2026-12-01 | M44 (v0.6.2): SALIDA DE TEXTO — print(e1, e2, …) como sentencia de efecto con render EXACTO compartido entre cálculo y texto (intérprete y C emitido son espejo, probado con gcc); argumentos verificados completos y flotantes Approx rechazados con E9990; formatter re-escapa cadenas (fmt∘fmt idempotente); 584/584 --workspace |
