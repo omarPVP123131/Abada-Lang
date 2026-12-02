@@ -6,6 +6,7 @@
 //! pasos y de profundidad para garantizar terminación del oráculo.
 
 use std::collections::BTreeMap;
+use crate::IvOp;
 use std::rc::Rc;
 
 use super::kernel::{self, DVal, RtErr};
@@ -27,6 +28,8 @@ pub enum Val {
     Fuente(Rc<Val>),
     /// Cadena de frontera (M12, O-5).
     Str(Rc<str>),
+    /// M43: intervalo de primera clase — extremos a la escala común `s`.
+    Iv { lo: i128, hi: i128, s: u8 },
 }
 
 impl Val {
@@ -64,6 +67,9 @@ impl Val {
             Self::ResErr(c) => format!("Err({})", c),
             Self::Fuente(v) => format!("Fuente({})", v.show()),
             Self::Str(s) => s.to_string(),
+            Self::Iv { lo, hi, s } => {
+                format!("{}..{}", kernel::fmt_dec(*lo, *s), kernel::fmt_dec(*hi, *s))
+            }
         }
     }
 
@@ -431,6 +437,87 @@ impl Interp {
                     }
                     _ => return Err(RtErr::new("E9990", "'div: operandos no soportados en M2")),
                 });
+            }
+            // ─── M43: intervalos de primera clase ───
+            Ins::IvNew { dst, lo, hi, s } => {
+                let a = dec_of(&get(*lo)?)
+                    .ok_or_else(|| RtErr::new("E9990", "extremo izquierdo del intervalo no escalar"))?;
+                let b = dec_of(&get(*hi)?)
+                    .ok_or_else(|| RtErr::new("E9990", "extremo derecho del intervalo no escalar"))?;
+                let s0 = (*s).max(a.s).max(b.s);
+                let iv = abaco_domain::interval::Interval { lo: a.m, hi: a.m }
+                    .align(a.s, s0)
+                    .ok_or_else(|| RtErr::new("E0102", "overflow alineando el extremo izquierdo"))?;
+                let jv = abaco_domain::interval::Interval { lo: b.m, hi: b.m }
+                    .align(b.s, s0)
+                    .ok_or_else(|| RtErr::new("E0102", "overflow alineando el extremo derecho"))?;
+                if iv.lo > jv.hi {
+                    return Err(RtErr::new(
+                        "E0803",
+                        "intervalo imposible: el extremo izquierdo excede al derecho",
+                    ));
+                }
+                regs[*dst as usize] = Some(Val::Iv { lo: iv.lo, hi: jv.hi, s: s0 });
+            }
+            Ins::IvBin { dst, op, lhs, rhs } => {
+                use abaco_domain::interval as aiv;
+                let (ia, sa) = iv_of(&get(*lhs)?)?;
+                let (ib, sb) = iv_of(&get(*rhs)?)?;
+                let (iv, s0) = match op {
+                    IvOp::Add => aiv::iv_add(ia, sa, ib, sb),
+                    IvOp::Sub => aiv::iv_sub(ia, sa, ib, sb),
+                    IvOp::Mul => aiv::iv_mul(ia, sa, ib, sb),
+                }
+                .ok_or_else(|| RtErr::new("E0102", "presupuesto excedido en aritmética de intervalos"))?;
+                regs[*dst as usize] = Some(Val::Iv { lo: iv.lo, hi: iv.hi, s: s0 });
+            }
+            Ins::IvNeg { dst, src } => {
+                use abaco_domain::interval as aiv;
+                let (ia, sa) = iv_of(&get(*src)?)?;
+                let (iv, s0) = aiv::iv_neg(ia, sa)
+                    .ok_or_else(|| RtErr::new("E0102", "overflow en la negación del intervalo"))?;
+                regs[*dst as usize] = Some(Val::Iv { lo: iv.lo, hi: iv.hi, s: s0 });
+            }
+            Ins::IvDiv { dst, lhs, rhs, f } => {
+                use abaco_domain::interval as aiv;
+                let (ia, sa) = iv_of(&get(*lhs)?)?;
+                let (ib, sb) = iv_of(&get(*rhs)?)?;
+                match aiv::iv_div_out(ia, sa, ib, sb, *f) {
+                    Some(iv) => regs[*dst as usize] = Some(Val::Iv { lo: iv.lo, hi: iv.hi, s: *f }),
+                    None => {
+                        return Err(RtErr::new(
+                            "E0804",
+                            "el denominador del intervalo contiene al cero",
+                        ))
+                    }
+                }
+            }
+            Ins::IvProj { dst, src, hi_bound } => {
+                let (iv, s) = iv_of(&get(*src)?)?;
+                let m = if *hi_bound { iv.hi } else { iv.lo };
+                regs[*dst as usize] = Some(Val::from_dec(kernel::DVal { m, s }));
+            }
+            Ins::IvWidth { dst, src } => {
+                use abaco_domain::interval as aiv;
+                let (iv, s) = iv_of(&get(*src)?)?;
+                let w = aiv::iv_width(iv, s)
+                    .ok_or_else(|| RtErr::new("E0102", "overflow en el ancho del intervalo"))?;
+                regs[*dst as usize] = Some(Val::from_dec(kernel::DVal { m: w, s }));
+            }
+            Ins::IvIn { dst, lhs, rhs } => {
+                use abaco_domain::interval as aiv;
+                let a = get(*lhs)?;
+                let b = get(*rhs)?;
+                let (ib, sb) = iv_of(&b)?;
+                let r = match dec_of(&a) {
+                    Some(d) => aiv::iv_contains_point(d.m, d.s, ib, sb),
+                    None => {
+                        let (ia, sa) = iv_of(&a)?;
+                        aiv::iv_subset(ia, sa, ib, sb)
+                    }
+                }
+                .ok_or_else(|| RtErr::new("E0102", "overflow alineando en la membresía"))?;
+                regs[*dst as usize] = Some(Val::Bool(r));
             }
             Ins::Mod { dst, lhs, rhs } => {
                 // M22: mezcla Int↔Dec — el entero se promueve a Decimal<0, 0>.
@@ -995,6 +1082,7 @@ fn apply_cmp(op: abaco_lang::ast::CmpOp, o: std::cmp::Ordering) -> bool {
         Le => o != Greater,
         Gt => o == Greater,
         Ge => o != Less,
+        In => unreachable!("`in` se evalúa como IvIn (M43), nunca por orden"),
     }
 }
 
@@ -1015,6 +1103,16 @@ fn bin(regs: &mut Vec<Option<Val>>, dst: u32, lhs: u32, rhs: u32, op: ArithFn) -
 /// M22: vista Decimal de un escalar exacto — el entero se promueve a
 /// Decimal<0, 0> (subconjunto; el unificador del checker ya acepta la
 /// mezcla Int↔Dec y el runtime la ejecuta en lugar de explotar).
+/// M43: intervalo de un valor — el escalar se promueve a intervalo punto.
+fn iv_of(v: &Val) -> Result<(abaco_domain::interval::Interval, u8), RtErr> {
+    match v {
+        Val::Iv { lo, hi, s } => Ok((abaco_domain::interval::Interval { lo: *lo, hi: *hi }, *s)),
+        _ => dec_of(v)
+            .map(|d| (abaco_domain::interval::Interval { lo: d.m, hi: d.m }, d.s))
+            .ok_or_else(|| RtErr::new("E9990", "se esperaba un intervalo o escalar")),
+    }
+}
+
 fn dec_of(v: &Val) -> Option<DVal> {
     match v {
         Val::Dec(d) => Some(*d),

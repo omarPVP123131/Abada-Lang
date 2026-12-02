@@ -70,6 +70,7 @@ fn expr(e: &Expr) -> usize {
         | ExprKind::True
         | ExprKind::False => vec![],
         ExprKind::Neg(x) => vec![x.as_ref()],
+        ExprKind::Iv { lo: a, hi: b } => vec![a.as_ref(), b.as_ref()],
         ExprKind::And(a, b) | ExprKind::Or(a, b) => vec![a.as_ref(), b.as_ref()],
         ExprKind::Bin { lhs: a, rhs: b, .. } => vec![a.as_ref(), b.as_ref()],
         ExprKind::Not(x)

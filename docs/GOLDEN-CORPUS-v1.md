@@ -1346,3 +1346,31 @@ con unidades. Todo con oráculos de sus hitos:
 | error E0301 del propio corpus | `ayuda:` SIEMPRE | §5 demostrado en vivo: la ayuda específica del sitio manda sobre la canónica |
 
 Suite: 555 tests verdes --workspace (m42 añade 9); 0 warnings; humo 24/24.
+
+## M43 — INTERVALOS DE PRIMERA CLASE (post-MVP, 2026-12-01)
+
+Workbench `examples/intervalo.aba` (25º cliente): `a..b` es un VALOR del
+universo Exact. Kernels compartidos infer/interp/C (abaco-domain::interval,
+bloque M43): iv_add/iv_sub/iv_mul/iv_neg/iv_div_out/iv_width/
+iv_contains_point/iv_subset — UNA sola semántica hacia afuera en los tres
+mundos.
+
+| Vector | Valor | Fuente |
+|---|---|---|
+| `suma_hi` | `22` | [1,2]+[10,20] = [11,22] |
+| `resta_lo` | `8` | [10,20]−[1,2] = [8,19] |
+| `mul_width` | `40` | [2,3]·[10,20] = [20,60] |
+| `mul_neg_lo` | `-10` | [−2,−1]·[3,5] = [−10,−3] (min/max de 4 productos) |
+| `div_lo` / `div_hi` | `0.05` / `0.20` | [1,2]'div(10..20, 2) — EXACTO por construcción |
+| `mixto_width` | `1.50` | [1,2]+[0.50,1.00] = [1.50,3.00] (escala común = máx) |
+| `escalar_hi` | `6` | 2·[1,3] — el escalar se promueve a intervalo punto |
+| `g2_width` | `0.3920` | g ∈ [9.79,9.81] → g² = [95.8441,96.2361] |
+| `dentro` / `fuera` | `true` / `false` | 5 ∈ [1,10] · 0.5 ∉ [1,10] |
+| `contenido` | `true` | [2,3] ⊆ [1,4] |
+| `rango` | `11..22` | `-> intervalo`: el retorno CRUZA la firma (ABI C `aba_iv`) |
+| `ancho_dinamico(1,4)` | `3` | construcción con valores validada en runtime |
+| `ancho_dinamico(5,2)` | `E0803` | runtime: intervalo imposible |
+| E0803/E0804/E0805 estáticos | `código + span + ayuda` | 5..2 · 'div con 0 · `/` sin escala |
+| E0301 | `error` | los intervalos M43 son adimensionales |
+
+Suite: 570 tests verdes --workspace (m43 añade 15); 0 warnings; humo 25/25.

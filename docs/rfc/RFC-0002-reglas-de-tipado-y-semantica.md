@@ -1,7 +1,7 @@
 # RFC-0002: Reglas de Tipado Precisas, Semántica Operacional y Cierre de Decisiones Abiertas
 
 **Autor:** Omar Palomares Velasco (`@omarPVP123131`)
-**Estado:** Borrador v0.3.39 para revisión de ingeniería (M0–M42 implementados y verdes; v0.6.0 — las 6 robos del destilado entregadas)
+**Estado:** Borrador v0.3.40 para revisión de ingeniería (M0–M43 implementados y verdes; v0.6.1 — intervalos de primera clase)
 **Depende de:** RFC-0001
 **Implementación de referencia:** Rust (Semantic Analyzer & Constraint Solver)
 **Fecha:** 2026-11-27
@@ -449,6 +449,19 @@ error[E0301]: los vectores de unidades no coinciden en la suma
 
 **M42 (v0.6.0, 2026-12-01):** EL DEMO MAESTRO — las seis lecciones del destilado de Lean para el físico en UN solo programa (examples/fisico.aba, 24º cliente): §1 property/ensures en la firma (masa_no_negativa descargada por el solver de intervalos), §3a E = m·c² = 89875517873681764 J exacto con la constante definidora del SI (adosada por composición local — la ROM porta la cifra dimensionless), §3b ρ = 4.0000 ± 0.0050 g/cm³ por errprop (GUM §5.1.2 con cᵢ evaluadas y cuadratura exacta), §3c la recta de calibración 0.4000/100.0000/5.0000/0.1000/6.5000 sobre las sumas suficientes, §3d RK4 con paso exacto (97.628570982400 en 1 paso · 90.846401631470 en 4 por el lazo demostrable), §4 el péndulo T = 2.007089923 [s] con las unidades cruzando la única frontera Exact↔Approx, y §5 el error que SIEMPRE llega con su corrección — demostrado en vivo: la ayuda específica del sitio MANDA sobre la canónica del registro. Las 6 robos de la pregunta fundacional: ENTREGADAS. Suite: 555/555 --workspace (m42 añade 9), 0 warnings, humo 24/24.
 
+**M43 (v0.6.1, 2026-12-01):** INTERVALOS DE PRIMERA CLASE — `a..b` es un
+VALOR del universo Exact. Kernels compartidos checker/interp/C
+(abaco-domain::interval: iv_add/iv_sub/iv_mul/iv_neg/iv_div_out/iv_width/
+iv_contains_point/iv_subset — una sola semántica hacia afuera). Sintaxis:
+construcción `a..b` (liga entre cmp y suma), `in` como comparación
+(membresía de punto y contención de rangos), atributos 'lo/'hi/'width,
+división con escala explícita `r1'div(r2, F)` (E0805 si falta), retorno
+`-> intervalo` con ABI C `aba_iv`. Familia negativa nueva: E0803 (lo > hi,
+estático con literales y runtime con valores), E0804 (el denominador
+contiene al cero, estático), E0805 (división sin escala), E0301 (los
+intervalos M43 son adimensionales). Suite: 570/570 --workspace (m43 añade
+15), 0 warnings, humo 25/25.
+
 **Criterio de éxito de M0:** el solver tipa el ejemplo del RFC-0001 con sus cuatro álgebras y produce diagnósticos de calidad — si eso funciona, el resto del pipeline es trabajo conocido.
 
 ---
@@ -567,3 +580,4 @@ Notas de la corrección:
 | 0.3.37 | 2026-12-01 | M40 (post-MVP): LA FRONTERA ÚNICA Exact↔Approx — approx(e) con la unidad intacta, exact_checked<P, F> con un redondeo half_even y Err(E0702) para NaN/∞/desborde, mezcla implícita = E0701; oráculos IEEE deterministas (π por atan2, sin(π/6) → 0.500000000, péndulo 2.007089923 [s] con unidades cruzando); prueba diferencial Rust/C bit a bit (gcc −lm) para las 8 funciones del puente; 521/521 --workspace |
 | 0.3.38 | 2026-12-01 | M41 (post-MVP): MENSAJES-SUGERENCIA (§5 del destilado de Lean): el registro canónico DiagCode::sugerencia() da una corrección CONCRETA a cada código; el render la usa como respaldo cuando el sitio no aportó .help (la específica manda, la canónica entra siempre, también en --diag=json); corpus negativo ×21 familias con código + ayuda afirmados; 546/546 --workspace |
 | 0.3.39 | 2026-12-01 | M42 (v0.6.0): EL DEMO MAESTRO — las seis lecciones del destilado en un solo programa (fisico.aba): ensures en la firma, E = m·c² exacto, ρ = 4.0000 ± 0.0050, la recta completa, RK4 por el lazo demostrable y el péndulo cruzando la frontera; la regla de §5 demostrada en vivo (la específica manda); 555/555 --workspace |
+| 0.3.40 | 2026-12-01 | M43 (v0.6.1): INTERVALOS DE PRIMERA CLASE — a..b es un valor con aritmética hacia afuera, in de punto y de rangos, 'lo/'hi/'width y la división con escala explícita r1'div(r2, F); kernels compartidos checker/interp/C y familia negativa E0803/E0804/E0805 con código, span y ayuda; retorno -> intervalo con ABI aba_iv; 570/570 --workspace |

@@ -12,6 +12,7 @@
 //!   predecesor (SSA → goto estándar).
 
 use std::collections::BTreeMap;
+use crate::IvOp;
 use std::fmt::Write;
 
 use abaco_domain::diag::DiagCode;
@@ -99,6 +100,7 @@ fn k_of_ret(f: &IrFn) -> &'static str {
         RetKind::ScalarF64 => "double",
         RetKind::ScalarF32 => "float",
         RetKind::ScalarStr => "const char *",
+        RetKind::ScalarIv => "aba_iv",
     }
 }
 
@@ -113,6 +115,7 @@ fn k_of(f: &IrFn, t: u32) -> &'static str {
         Kind::F32 => "float",
         Kind::MatF64 => "aba_fmat",
         Kind::Str => "const char *",
+        Kind::Iv => "aba_iv",
     }
 }
 
@@ -139,6 +142,7 @@ pub fn preamble(module: &str) -> String {
     let _ = writeln!(s, "typedef struct {{ int64_t rows, cols; const aba_i128 *d; }} aba_mat;");
     let _ = writeln!(s, "typedef struct {{ int64_t rows, cols; const double *d; }} aba_fmat; /* matriz Approx f64 */");
     let _ = writeln!(s, "typedef struct {{ int ok; int err; aba_i128 m; }} aba_res; /* Result escalar */");
+    let _ = writeln!(s, "typedef struct {{ aba_i128 lo, hi; int s; }} aba_iv; /* M43: intervalo exacto */");
     let _ = writeln!(s);
     let _ = writeln!(s, "enum {{ ABA_HALF_EVEN = 0, ABA_HALF_AWAY = 1, ABA_FLOOR = 2, ABA_CEILING = 3, ABA_TRUNCATE = 4 }};");
     let _ = writeln!(s);
@@ -318,6 +322,29 @@ static void aba_copy_buf(aba_i128 *restrict out, const aba_i128 *src, int64_t n)
     let _ = writeln!(s, "/* Universo Approx (M4): conversiones en la frontera Exact↔Approx. */");
     let _ = writeln!(s, "/* Espejo EXACTO de interp::exact_checked — no cambiar sin cambiar ambos. */");
     let _ = writeln!(s, "static double aba_p10f(int k) {{ double r = 1.0; while (k-- > 0) r *= 10.0; return r; }}");
+    /* M43 — aritmética de intervalos hacia afuera (espejo de interval.rs). */
+    let _ = writeln!(s, "static aba_iv aba_ivmk(aba_i128 lo, aba_i128 hi, int s) {{ aba_iv r; r.lo = lo; r.hi = hi; r.s = s; return r; }}");
+    let _ = writeln!(s, "static aba_i128 aba_fdiv(aba_i128 a, aba_i128 b) {{ aba_i128 q = a / b; if ((a % b != 0) && ((a < 0) != (b < 0))) q -= 1; return q; }}");
+    let _ = writeln!(s, "static aba_i128 aba_cdiv(aba_i128 a, aba_i128 b) {{ return -aba_fdiv(-a, b); }}");
+    let _ = writeln!(s, "static aba_iv aba_ivadd(aba_iv a, aba_iv b) {{ if (a.s < b.s) {{ a.lo = aba_align(a.lo, a.s, b.s); a.hi = aba_align(a.hi, a.s, b.s); a.s = b.s; }} else if (b.s < a.s) {{ b.lo = aba_align(b.lo, b.s, a.s); b.hi = aba_align(b.hi, b.s, a.s); b.s = a.s; }} return aba_ivmk(a.lo + b.lo, a.hi + b.hi, a.s); }}");
+    let _ = writeln!(s, "static aba_iv aba_ivsub(aba_iv a, aba_iv b) {{ if (a.s < b.s) {{ a.lo = aba_align(a.lo, a.s, b.s); a.hi = aba_align(a.hi, a.s, b.s); a.s = b.s; }} else if (b.s < a.s) {{ b.lo = aba_align(b.lo, b.s, a.s); b.hi = aba_align(b.hi, b.s, a.s); b.s = a.s; }} return aba_ivmk(a.lo - b.hi, a.hi - b.lo, a.s); }}");
+    let _ = writeln!(s, "static aba_iv aba_ivmul(aba_iv a, aba_iv b) {{ aba_i128 c[4] = {{ a.lo * b.lo, a.lo * b.hi, a.hi * b.lo, a.hi * b.hi }}; aba_i128 lo = c[0], hi = c[0]; for (int i = 1; i < 4; i++) {{ if (c[i] < lo) lo = c[i]; if (c[i] > hi) hi = c[i]; }} return aba_ivmk(lo, hi, a.s + b.s); }}");
+    let _ = writeln!(s, "static aba_iv aba_ivneg(aba_iv a) {{ return aba_ivmk(-a.hi, -a.lo, a.s); }}");
+    let _ = writeln!(s, "static aba_iv aba_ivdiv(aba_iv a, aba_iv b, int f) {{");
+    let _ = writeln!(s, "    if (b.lo <= 0 && 0 <= b.hi) aba_abort(\"E0804: el denominador del intervalo contiene al cero\");");
+    let _ = writeln!(s, "    int shift = b.s - a.s + f;");
+    let _ = writeln!(s, "    aba_i128 as_[2] = {{ a.lo, a.hi }}, bs[2] = {{ b.lo, b.hi }};");
+    let _ = writeln!(s, "    aba_i128 lo = 0, hi = 0; int first = 1;");
+    let _ = writeln!(s, "    for (int i = 0; i < 2; i++) for (int j = 0; j < 2; j++) {{");
+    let _ = writeln!(s, "        aba_i128 qf, qc;");
+    let _ = writeln!(s, "        if (shift >= 0) {{ aba_i128 num = as_[i] * aba_p10(shift); qf = aba_fdiv(num, bs[j]); qc = aba_cdiv(num, bs[j]); }}");
+    let _ = writeln!(s, "        else {{ aba_i128 den = bs[j] * aba_p10(-shift); qf = aba_fdiv(as_[i], den); qc = aba_cdiv(as_[i], den); }}");
+    let _ = writeln!(s, "        if (first) {{ lo = qf; hi = qc; first = 0; }} else {{ if (qf < lo) lo = qf; if (qc > hi) hi = qc; }}");
+    let _ = writeln!(s, "    }}");
+    let _ = writeln!(s, "    return aba_ivmk(lo, hi, f); }}");
+    let _ = writeln!(s, "static aba_i128 aba_ivwidth(aba_iv a) {{ return a.hi - a.lo; }}");
+    let _ = writeln!(s, "static int aba_ivin_dec(aba_i128 m, int ms, aba_iv a) {{ if (a.s < ms) {{ a.lo = aba_align(a.lo, a.s, ms); a.hi = aba_align(a.hi, a.s, ms); a.s = ms; }} else {{ m = aba_align(m, ms, a.s); }} return (a.lo <= m) && (m <= a.hi); }}");
+    let _ = writeln!(s, "static int aba_ivin(aba_iv a, aba_iv b) {{ if (a.s < b.s) {{ a.lo = aba_align(a.lo, a.s, b.s); a.hi = aba_align(a.hi, a.s, b.s); a.s = b.s; }} else if (b.s < a.s) {{ b.lo = aba_align(b.lo, b.s, a.s); b.hi = aba_align(b.hi, b.s, a.s); b.s = a.s; }} return (b.lo <= a.lo) && (a.hi <= b.hi); }}");
     let _ = writeln!(s, "static double aba_dec_to_double(aba_i128 m, int s) {{");
     let _ = writeln!(s, "    /* decimal exacto → double: redondeo AL MÁS CERCANO del decimal (§2.6). */");
     let _ = writeln!(s, "    /* Se construye la cadena decimal y la parsea strtod (correctamente redondeado). */");
@@ -504,6 +531,7 @@ fn c_op(op: abaco_lang::ast::CmpOp) -> &'static str {
         Le => "<=",
         Gt => ">",
         Ge => ">=",
+        In => unreachable!("`in` se emite como IvIn (M43), nunca como comparación C"),
     }
 }
 
@@ -594,6 +622,7 @@ fn emit_fn(m: &IrModule, f: &IrFn) -> R<String> {
         RetKind::ScalarF64 => ("double".to_string(), ""),
         RetKind::ScalarF32 => ("float".to_string(), ""),
         RetKind::ScalarStr => ("const char *".to_string(), ""),
+        RetKind::ScalarIv => ("aba_iv".to_string(), ""),
     };
     let mut full_sig = sig.join(", ");
     if full_sig.is_empty() {
@@ -939,6 +968,36 @@ fn emit_ins(m: &IrModule, f: &IrFn, ins: &Ins) -> R<String> {
         Ins::IntConst { dst, v } => Ok(format!("{} = (int64_t){};", t(*dst), v)),
         Ins::StrLit { dst, text } => Ok(format!("{} = \"{}\";", t(*dst), c_escape(text))),
         Ins::BoolConst { dst, v } => Ok(format!("{} = {};", t(*dst), if *v { 1 } else { 0 })),
+        Ins::IvNew { dst, lo, hi, s } => Ok(format!(
+            "aba_iv v{dst} = aba_ivmk(aba_align(v{lo}, {0}, {s}), aba_align(v{hi}, {1}, {s}), {s}); if (v{dst}.lo > v{dst}.hi) aba_abort(\"E0803: intervalo imposible (lo > hi)\");",
+            f.scale_of(*lo),
+            f.scale_of(*hi)
+        )),
+        Ins::IvBin { dst, op, lhs, rhs } => {
+            let name = match op {
+                IvOp::Add => "add",
+                IvOp::Sub => "sub",
+                IvOp::Mul => "mul",
+            };
+            Ok(format!("aba_iv v{dst} = aba_iv{name}(v{lhs}, v{rhs});"))
+        }
+        Ins::IvNeg { dst, src } => Ok(format!("aba_iv v{dst} = aba_ivneg(v{src});")),
+        Ins::IvDiv { dst, lhs, rhs, f } => Ok(format!("aba_iv v{dst} = aba_ivdiv(v{lhs}, v{rhs}, {f});")),
+        Ins::IvProj { dst, src, hi_bound } => Ok(format!(
+            "aba_i128 v{dst} = v{src}.{bnd};",
+            bnd = if *hi_bound { "hi" } else { "lo" }
+        )),
+        Ins::IvWidth { dst, src } => Ok(format!("aba_i128 v{dst} = aba_ivwidth(v{src});")),
+        Ins::IvIn { dst, lhs, rhs } => {
+            if f.kind_of(*lhs) == Kind::Iv {
+                Ok(format!("int v{dst} = aba_ivin(v{lhs}, v{rhs});"))
+            } else {
+                Ok(format!(
+                    "int v{dst} = aba_ivin_dec(v{lhs}, {0}, v{rhs});",
+                    f.scale_of(*lhs)
+                ))
+            }
+        }
         Ins::Add { dst, lhs, rhs } => {
             if f.kind_of(*lhs) == Kind::MatF64 {
                 Ok(format!("aba_matadd_f(b{}, {}, {});", dst, mat_c(f, *lhs), mat_c(f, *rhs)))
@@ -1422,6 +1481,7 @@ fn abi_ret_ty(f: &IrFn) -> &'static str {
         RetKind::ScalarF64 => "double",
         RetKind::ScalarF32 => "float",
         RetKind::ScalarStr => "const char *",
+        RetKind::ScalarIv => "aba_iv",
     }
 }
 
@@ -1691,6 +1751,13 @@ pub fn emit_harness(m: &IrModule, fn_name: &str, args: &[HArg]) -> R<String> {
         RetKind::ResScalar => {
             let _ = writeln!(s, "    aba_res r = {}({});", c_name(m, f), call_args);
             let _ = writeln!(s, "    aba_print_res(&r, {}); putchar('\\n');", f.ret_scale);
+        }
+        RetKind::ScalarIv => {
+            let _ = writeln!(s, "    aba_iv r = {}({});", c_name(m, f), call_args);
+            let _ = writeln!(
+                s,
+                "    aba_print_dec(r.lo, r.s); fputs(\"..\", stdout); aba_print_dec(r.hi, r.s); putchar('\\n');"
+            );
         }
         RetKind::ScalarF64 => {
             let _ = writeln!(s, "    double r = {}({});", c_name(m, f), call_args);

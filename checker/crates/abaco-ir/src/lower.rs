@@ -17,7 +17,7 @@ use std::collections::BTreeMap;
 use abaco_app::env::{Env, ResolvedType};
 use abaco_lang::ast::{BinOp, CmpOp, Expr, ExprKind, ForBound, FunctionDecl, LitNum, Module, Stmt, StmtKind};
 
-use super::{Block, BlockId, DimSource, Ins, IrFn, IrModule, Kind, Phi, RetKind, Shape, Side, Term, Tmp};
+use super::{Block, BlockId, DimSource, Ins, IvOp, IrFn, IrModule, Kind, Phi, RetKind, Shape, Side, Term, Tmp};
 
 struct Slot {
     tmp: Tmp,
@@ -109,6 +109,7 @@ fn align_lit(l: &LitNum, scale: u8) -> Result<super::DVal, String> {
 fn ret_info(rt: &ResolvedType) -> Result<(RetKind, u8), String> {
     match rt {
         ResolvedType::Dec(i) => Ok((RetKind::ScalarDec, i.ty.scale)),
+        ResolvedType::Iv => Ok((RetKind::ScalarIv, 0)),
         ResolvedType::FReal { width, .. } => Ok((
             if *width == 32 { RetKind::ScalarF32 } else { RetKind::ScalarF64 },
             0,
@@ -153,6 +154,7 @@ fn param_info(rt: &ResolvedType) -> Result<(Shape, Kind, u8), String> {
         },
         ResolvedType::Res(_) => Err("parámetro Result no soportado en el IR M2".into()),
         ResolvedType::CStr => Err("parámetro CStr no soportado en M12: solo retorno de literales de frontera".into()),
+        ResolvedType::Iv => Err("parámetro intervalo no soportado en el IR M43: los intervalos viven en el cuerpo de la función".into()),
     }
 }
 
@@ -792,11 +794,23 @@ impl<'a> Lower<'a> {
                 }
                 Err(format!("identificador desconocido en la bajada: {}", n))
             }
+            ExprKind::Iv { lo, hi } => {
+                let a = self.expr(lo)?;
+                let b = self.expr(hi)?;
+                // La escala del intervalo es la mayor de las escalas (el
+                // alineamiento es ensanchamiento exacto, §3.7).
+                let s = self.scale_of(a).max(self.scale_of(b));
+                let d = self.fresh();
+                Ok(self.push_ins(Ins::IvNew { dst: d, lo: a, hi: b, s }, Kind::Iv, s))
+            }
             ExprKind::Neg(x) => {
                 let a = self.expr(x)?;
                 let d = self.fresh();
                 let k = self.kind_of(a);
                 let s = self.scale_of(a);
+                if k == Kind::Iv {
+                    return Ok(self.push_ins(Ins::IvNeg { dst: d, src: a }, Kind::Iv, s));
+                }
                 let k = if k == Kind::F64 || k == Kind::F32 { k } else { Kind::Dec };
                 Ok(self.push_ins(Ins::Neg { dst: d, src: a }, k, s))
             }
@@ -809,6 +823,21 @@ impl<'a> Lower<'a> {
                 let d = self.fresh();
                 let ka = self.kind_of(a);
                 let kb = self.kind_of(b);
+                // M43: aritmética de intervalos hacia afuera (infer garantizó
+                // la forma y la adimensionalidad de los extremos).
+                if ka == Kind::Iv || kb == Kind::Iv {
+                    let ivop = match op {
+                        BinOp::Add => IvOp::Add,
+                        BinOp::Sub => IvOp::Sub,
+                        BinOp::Mul => IvOp::Mul,
+                        _ => return Err("operación no soportada sobre intervalos".into()),
+                    };
+                    let s = match ivop {
+                        IvOp::Mul => self.scale_of(a) + self.scale_of(b),
+                        _ => self.scale_of(a).max(self.scale_of(b)),
+                    };
+                    return Ok(self.push_ins(Ins::IvBin { dst: d, op: ivop, lhs: a, rhs: b }, Kind::Iv, s));
+                }
                 let mat = ka == Kind::Mat || kb == Kind::Mat;
                 let fmat = ka == Kind::MatF64 || kb == Kind::MatF64;
                 // Universo flotante (M4): la división `/` es FDiv (E0601 si
@@ -903,6 +932,9 @@ impl<'a> Lower<'a> {
                 let a = self.expr(lhs)?;
                 let b = self.expr(rhs)?;
                 let d = self.fresh();
+                if *op == CmpOp::In {
+                    return Ok(self.push_ins(Ins::IvIn { dst: d, lhs: a, rhs: b }, Kind::Bool, 0));
+                }
                 Ok(self.push_ins(Ins::Cmp { dst: d, op: *op, lhs: a, rhs: b }, Kind::Bool, 0))
             }
             ExprKind::MatrixLit(rows) => {
@@ -1260,6 +1292,15 @@ impl<'a> Lower<'a> {
                 Ok(self.push_ins(Ins::RoundMode { dst: d, src: a, f, mode }, k, f))
             }
             A::Div => {
+                // M43: división de intervalos con escala explícita (hacia afuera).
+                if self.kind_of(a) == Kind::Iv {
+                    if args.len() != 2 {
+                        return Err("'div(r2, F) sobre intervalos exige 2 argumentos".into());
+                    }
+                    let y = self.expr(&args[0])?;
+                    let f = self.attr_f(&args[1])?;
+                    return Ok(self.push_ins(Ins::IvDiv { dst: d, lhs: a, rhs: y, f }, Kind::Iv, f));
+                }
                 if args.len() != 3 {
                     return Err("'div(y, F, modo) exige 3 argumentos".into());
                 }
@@ -1326,6 +1367,18 @@ impl<'a> Lower<'a> {
                 }
                 let k = if self.kind_of(a) == Kind::MatF64 { Kind::MatF64 } else { Kind::Mat };
                 Ok(self.push_ins(Ins::Transpose { dst: d, src: a }, k, s0))
+            }
+            A::Lo | A::Hi => {
+                // M43: proyección de extremos — decimal a la escala común.
+                return Ok(self.push_ins(
+                    Ins::IvProj { dst: d, src: a, hi_bound: matches!(name, A::Hi) },
+                    Kind::Dec,
+                    s0,
+                ));
+            }
+            A::Width => {
+                // M43: ancho exacto hi − lo.
+                return Ok(self.push_ins(Ins::IvWidth { dst: d, src: a }, Kind::Dec, s0));
             }
         }
     }

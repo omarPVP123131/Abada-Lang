@@ -1,0 +1,139 @@
+module intervalo;
+
+-- ═══════════════════════════════════════════════════════════════════
+-- M43 · INTERVALOS DE PRIMERA CLASE (v0.6.1) — el físico de la medición
+-- ═══════════════════════════════════════════════════════════════════
+-- `a..b` es un VALOR del universo Exact (adimensional): la aritmética
+-- va hacia afuera con kernels exactos i128, `in` pregunta membresía y
+-- contención, 'lo/'hi/'width proyectan, y la división exige la escala
+-- explícita r1'div(r2, F) — el cociente nunca redondea sin contrato.
+-- Oráculos: TODOS exactos por construcción (kernels de interval.rs).
+
+-- suma hacia afuera: [1,2]+[10,20] = [11,22] → 'hi = 22
+export function suma_hi () -> Decimal<2, 0>
+is
+begin
+    let r = 1..2;
+    let s = 10..20;
+    return (r + s)'hi;
+end suma_hi;
+
+
+-- resta: [10,20]−[1,2] = [8,19] → 'lo = 8
+export function resta_lo () -> Decimal<2, 0>
+is
+begin
+    return ((10..20) - (1..2))'lo;
+end resta_lo;
+
+
+-- producto: [2,3]·[10,20] = [20,60] → ancho = 40
+export function mul_width () -> Decimal<2, 0>
+is
+begin
+    return ((2..3) * (10..20))'width;
+end mul_width;
+
+
+-- producto con negativos: [−2,−1]·[3,5] = [−10,−3] → 'lo = −10
+export function mul_neg_lo () -> Decimal<2, 0>
+is
+begin
+    return ((-2..-1) * (3..5))'lo;
+end mul_neg_lo;
+
+
+-- división con escala explícita: [1,2]/[10,20] = [0.05, 0.20] EXACTO
+export function div_lo () -> Decimal<5, 2>
+is
+begin
+    return ((1..2)'div(10..20, 2))'lo;
+end div_lo;
+
+
+export function div_hi () -> Decimal<5, 2>
+is
+begin
+    return ((1..2)'div(10..20, 2))'hi;
+end div_hi;
+
+
+-- escala mixta: [1,2]+[0.50,1.00] = [1.50,3.00] → ancho = 1.50
+export function mixto_width () -> Decimal<5, 2>
+is
+begin
+    return ((1..2) + (0.50..1.00))'width;
+end mixto_width;
+
+
+-- escalar × intervalo: 2·[1,3] = [2,6] → 'hi = 6
+export function escalar_hi () -> Decimal<1, 0>
+is
+begin
+    return (2 * (1..3))'hi;
+end escalar_hi;
+
+
+-- gravedad medida g ∈ [9.79, 9.81]: g² = [95.8441, 96.2361] → ancho 0.3920
+export function g2_width () -> Decimal<10, 4>
+is
+begin
+    let g = 9.79..9.81;
+    return (g * g)'width;
+end g2_width;
+
+
+-- membresía de punto: 5 ∈ [1,10] ✓ · 0.5 ∉ [1,10]
+export function dentro () -> Boolean
+is
+begin
+    return 5 in 1..10;
+end dentro;
+
+
+export function fuera () -> Boolean
+is
+begin
+    return 0.5 in 1..10;
+end fuera;
+
+
+-- contención de intervalo: [2,3] ⊆ [1,4] ✓
+export function contenido () -> Boolean
+is
+begin
+    return (2..3) in (1..4);
+end contenido;
+
+
+-- el intervalo COMO RETORNO: cruza la firma del programa
+export function rango () -> intervalo
+is
+begin
+    return (1..2) + (10..20);
+end rango;
+
+
+-- proyecciones directas de un literal intervalar
+export function lo_de () -> Decimal<1, 0>
+is
+begin
+    return (2..3)'lo;
+end lo_de;
+
+
+export function hi_de () -> Decimal<1, 0>
+is
+begin
+    return (2..3)'hi;
+end hi_de;
+
+
+-- ancho dinámico: el runtime valida lo ≤ hi con valores (E0803 si no)
+export function ancho_dinamico (a : Decimal<2, 0>, b : Decimal<2, 0>) -> Decimal<3, 0>
+is
+begin
+    let r = a..b;
+    return r'width;
+end ancho_dinamico;
+

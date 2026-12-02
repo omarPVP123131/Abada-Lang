@@ -771,7 +771,7 @@ impl Parser {
     /// Comparación NO asociativa: `a < b < c` es error (el `<` sobrante
     /// aborta en el nivel del llamador).
     fn cmp_expr(&mut self) -> Result<Expr, Diagnostic> {
-        let l = self.add_expr()?;
+        let l = self.range_expr()?;
         let op = match &self.peek().tok {
             Tok::Op(Op::Eq) => Some(CmpOp::Eq),
             Tok::Op(Op::Ne) => Some(CmpOp::Ne),
@@ -786,6 +786,26 @@ impl Parser {
             let r = self.add_expr()?;
             let sp = l.span;
             return Ok(Expr { span: sp, kind: ExprKind::Cmp { op, lhs: Box::new(l), rhs: Box::new(r) } });
+        }
+        // M43: membresía/contención — `x in r` / `r1 in r2`.
+        if self.at_kw(Kw::In) {
+            self.bump();
+            let r = self.range_expr()?;
+            let sp = l.span;
+            return Ok(Expr { span: sp, kind: ExprKind::Cmp { op: CmpOp::In, lhs: Box::new(l), rhs: Box::new(r) } });
+        }
+        Ok(l)
+    }
+
+    /// M43: construcción de intervalo `a..b` — se liga más fuerte que las
+    /// comparaciones (y que `in`) y más débil que la suma.
+    fn range_expr(&mut self) -> Result<Expr, Diagnostic> {
+        let l = self.add_expr()?;
+        if self.at_op(Op::DotDot) {
+            let sp = l.span;
+            self.bump();
+            let r = self.add_expr()?;
+            return Ok(Expr { span: sp, kind: ExprKind::Iv { lo: Box::new(l), hi: Box::new(r) } });
         }
         Ok(l)
     }
@@ -918,6 +938,9 @@ impl Parser {
                     "mod" => AttrName::Mod,
                     "sqrt" => AttrName::Sqrt,
                     "nroot" => AttrName::Nroot,
+                    "lo" => AttrName::Lo,
+                    "hi" => AttrName::Hi,
+                    "width" => AttrName::Width,
                     _ => return Err(self.err("atributo desconocido (round/div/abs/transpose/mod/sqrt/nroot)")),
                 };
                 let args = if self.at_op(Op::LParen) {

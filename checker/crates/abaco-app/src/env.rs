@@ -31,6 +31,8 @@ pub enum ResolvedType {
     FReal { width: u8, unit: UnitVector },
     /// Cadena de frontera (M12, O-5): literales inmutables; ABI `const char *`.
     CStr,
+    /// M43: intervalo de primera clase (`intervalo` — anotación de retorno).
+    Iv,
 }
 
 impl ResolvedType {
@@ -52,6 +54,7 @@ impl ResolvedType {
             Self::Fuente(t) => format!("Fuente<{}>", t.show()),
             Self::Boolean => "Boolean".to_string(),
             Self::CStr => "CStr".to_string(),
+            Self::Iv => "intervalo".to_string(),
             Self::FReal { width, unit } => {
                 if unit.is_dimensionless() {
                     format!("Approx{}", width)
@@ -363,9 +366,15 @@ impl Env {
                 };
                 Ok(ResolvedType::FReal { width: *width, unit: uv })
             }
-            TypeExpr::Named(n) => self.types.get(n).cloned().ok_or_else(|| {
-                Diagnostic::new(DiagCode::E9990, format!("tipo desconocido: {}", n))
-            }),
+            TypeExpr::Named(n) => match self.types.get(n) {
+                Some(t) => Ok(t.clone()),
+                // M43: el nombre builtin del intervalo de primera clase.
+                None if n == "intervalo" => Ok(ResolvedType::Iv),
+                None => Err(Diagnostic::new(
+                    DiagCode::E9990,
+                    format!("tipo desconocido: {}", n),
+                )),
+            },
         }
     }
 }
@@ -392,7 +401,9 @@ fn align_range(lo: LitNum, hi: LitNum, scale: u8) -> Result<Interval, Diagnostic
 fn sig_val_of(sig: &crate::infer::Sig) -> crate::infer::ValSig {
     match sig {
         crate::infer::Sig::Val(v) => v.clone(),
-        crate::infer::Sig::Str(_) => crate::infer::ValSig {
+        // M43: el intervalo no se materializa como ValSig (su firma vive en
+        // Sig::Iv); este helper solo consume valores asignables.
+        crate::infer::Sig::Iv(_) | crate::infer::Sig::Str(_) => crate::infer::ValSig {
             dims: None,
             num: abaco_domain::decimal::Num {
                 digits: 1,

@@ -448,6 +448,11 @@ fn ayuda_kw(k: abaco_syntax::lexer::Kw) -> Option<&'static str> {
 fn sig_show(sig: &abaco_app::infer::Sig) -> String {
     use abaco_app::infer::Sig;
     match sig {
+        Sig::Iv(x) => {
+            let lo = abaco_domain::interval::fmt_val_lit(x.iv.lo, x.scale);
+            let hi = abaco_domain::interval::fmt_val_lit(x.iv.hi, x.scale);
+            format!("intervalo<{}, {}> = {}..{}", x.digits, x.scale, lo, hi)
+        }
         Sig::Val(v) => {
             let n = &v.num;
             let mut base = format!("Decimal<{}, {}>", n.digits, n.scale);

@@ -63,6 +63,7 @@ pub fn emit_json(m: &IrModule) -> String {
             RetKind::ScalarF64 => "f64".to_string(),
             RetKind::ScalarF32 => "f32".to_string(),
             RetKind::ScalarStr => "cstr".to_string(),
+            RetKind::ScalarIv => format!("iv(s={})", f.ret_scale),
         };
         let _ = writeln!(out, "      \"ret\": \"{}\",", esc(&ret));
         let dims = f

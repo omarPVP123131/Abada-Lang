@@ -375,6 +375,9 @@ impl<'a> FnCtx<'a> {
             StmtKind::Return(Some(e)) => {
                 let sig = self.infer(e).map_err(|d| d.with_context(self.ctx("return")))?;
                 match (&sig, &self.ret) {
+                    // M43: retorno de intervalo de primera clase — el kind
+                    // basta (la escala es propiedad del valor).
+                    (Sig::Iv(_), crate::env::ResolvedType::Iv) => Ok(()),
                     (Sig::Res(inner), crate::env::ResolvedType::Res(t)) => {
                         let v = sig_val(inner);
                         let wrap = wrap_of(e);
@@ -784,6 +787,9 @@ impl<'a> FnCtx<'a> {
                 _ => None,
             }
         };
+        if matches!(op, C::In) {
+            return None; // M43: `in` no es una comparación lineal decidible aquí
+        }
         if let (Some(x), Some(y)) = (fl(lhs), fl(rhs)) {
             return Some(match op {
                 C::Ge => x >= y,
@@ -792,6 +798,7 @@ impl<'a> FnCtx<'a> {
                 C::Lt => x < y,
                 C::Eq => x == y,
                 C::Ne => x != y,
+                C::In => unreachable!("`in` descartado por el guard M43"),
             });
         }
         let a = match self.infer(lhs) {
@@ -806,6 +813,9 @@ impl<'a> FnCtx<'a> {
         let ia = a.interval.align(a.scale, s)?;
         let ib = b.interval.align(b.scale, s)?;
         let diff = ia.sub(ib)?;
+        if matches!(op, C::In) {
+            return None; // M43: idem — fuera del solver de propiedades
+        }
         Some(match op {
             C::Ge => diff.lo >= 0,
             C::Gt => diff.lo > 0,
@@ -813,6 +823,7 @@ impl<'a> FnCtx<'a> {
             C::Lt => diff.hi < 0,
             C::Eq => diff.lo == 0 && diff.hi == 0,
             C::Ne => diff.lo > 0 || diff.hi < 0,
+            C::In => unreachable!("`in` descartado por el guard M43"),
         })
     }
 }

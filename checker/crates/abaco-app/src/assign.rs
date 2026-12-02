@@ -64,6 +64,12 @@ pub fn assignable_str(t: &ResolvedType) -> Result<(), Diagnostic> {
 /// `wrap` indica la estrategia que envuelve a la expresión.
 pub fn assignable_val(v: &ValSig, t: &ResolvedType, wrap: Wrap) -> Result<AssignOutcome, Diagnostic> {
     match t {
+        // M43: la anotación `intervalo` es solo de retorno; los let/params
+        // inferen (el rango y la escala son propiedad del valor).
+        ResolvedType::Iv => Err(Diagnostic::new(
+            DiagCode::E9990,
+            "no se asigna a una anotación `intervalo`: usa la inferencia (let r = a..b;) o anota el retorno de la función",
+        )),
         ResolvedType::CStr => Err(Diagnostic::new(
             DiagCode::E0301,
             "un valor exacto no se asigna a CStr: la cadena de frontera solo recibe literales \"...\"",

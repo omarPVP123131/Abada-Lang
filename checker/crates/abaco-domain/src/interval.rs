@@ -423,3 +423,82 @@ pub fn fmt_val_lit(m: i128, s: u8) -> String {
     let (ip, fp) = padded.split_at(padded.len() - s as usize);
     format!("{}{}.{}", if neg { "-" } else { "" }, ip, fp)
 }
+
+// ─── M43: intervalos de PRIMERA CLASE ──────────────────────────────────────
+// Kernels compartidos por el checker (estático), el intérprete (runtime) y
+// el backend C (espejo): una sola definición de la semántica hacia afuera.
+
+/// Suma exacta con escalas distintas → `(intervalo, escala)`. La escala del
+/// resultado es `max(sa, sb)`; los operandos se alinean hacia arriba (§3.7,
+/// exacto). `None` = desborde del presupuesto i128.
+pub fn iv_add(a: Interval, sa: u8, b: Interval, sb: u8) -> Option<(Interval, u8)> {
+    let s = sa.max(sb);
+    Some((a.align(sa, s)?.add(b.align(sb, s)?)?, s))
+}
+
+/// Resta exacta: `[alo−bhi, ahi−blo]` a la escala común.
+pub fn iv_sub(a: Interval, sa: u8, b: Interval, sb: u8) -> Option<(Interval, u8)> {
+    let s = sa.max(sb);
+    Some((a.align(sa, s)?.sub(b.align(sb, s)?)?, s))
+}
+
+/// Producto exacto: min/max de las cuatro fronteras; escala `sa + sb` (§3.4).
+pub fn iv_mul(a: Interval, sa: u8, b: Interval, sb: u8) -> Option<(Interval, u8)> {
+    Some((a.mul(b)?, sa.saturating_add(sb)))
+}
+
+/// Negación exacta: `[-hi, -lo]` (scale_by intercambia con k negativo).
+pub fn iv_neg(a: Interval, sa: u8) -> Option<(Interval, u8)> {
+    Some((a.scale_by(-1)?, sa))
+}
+
+/// División con redondeo hacia afuera a escala EXPLÍCITA `f` — la hermana
+/// intervalar de `x'div(y, F, modo)`. `None` si el denominador contiene al
+/// cero o hay desborde del presupuesto.
+pub fn iv_div_out(a: Interval, sa: u8, b: Interval, sb: u8, f: u8) -> Option<Interval> {
+    if b.contains_zero() {
+        return None;
+    }
+    // q_m = a_m·10^(sb−sa+f) / b_m; si el turno es negativo, se escala el
+    // denominador (el cociente de mantisas a escala f es el valor exacto
+    // redondeado por piso/techo en cada combinación de fronteras).
+    let shift = sb as i32 - sa as i32 + f as i32;
+    let mut lo = i128::MAX;
+    let mut hi = i128::MIN;
+    for &ai in &[a.lo, a.hi] {
+        for &bj in &[b.lo, b.hi] {
+            let (qf, qc) = if shift >= 0 {
+                let num = ai.checked_mul(pow10(shift as u32)?)?;
+                (floor_div(num, bj)?, ceil_div(num, bj)?)
+            } else {
+                let den = bj.checked_mul(pow10((-shift) as u32)?)?;
+                (floor_div(ai, den)?, ceil_div(ai, den)?)
+            };
+            lo = lo.min(qf);
+            hi = hi.max(qc);
+        }
+    }
+    Some(Interval { lo, hi })
+}
+
+/// Ancho exacto `hi − lo` a la escala del intervalo.
+pub fn iv_width(a: Interval, sa: u8) -> Option<i128> {
+    let _ = sa;
+    a.hi.checked_sub(a.lo)
+}
+
+/// Membresía de un punto: `m` (mantisa a escala `ms`) ∈ `a`?
+pub fn iv_contains_point(m: i128, ms: u8, a: Interval, sa: u8) -> Option<bool> {
+    let s = sa.max(ms);
+    let p = Interval::point(m).align(ms, s)?;
+    let ia = a.align(sa, s)?;
+    Some(ia.lo <= p.lo && p.hi <= ia.hi)
+}
+
+/// Contención de intervalo en intervalo tras alinear escalas.
+pub fn iv_subset(a: Interval, sa: u8, b: Interval, sb: u8) -> Option<bool> {
+    let s = sa.max(sb);
+    let ia = a.align(sa, s)?;
+    let ib = b.align(sb, s)?;
+    Some(ib.lo <= ia.lo && ia.hi <= ib.hi)
+}

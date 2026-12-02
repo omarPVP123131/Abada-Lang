@@ -79,6 +79,13 @@ pub enum DiagCode {
     /// M30: I/O de datos estructurada — el archivo externo no cuadra
     /// (ausente, dims distintas, celda no ajustable o fuera de presupuesto).
     E0802,
+    /// M43: intervalo imposible — el extremo izquierdo excede al derecho
+    /// (`lo > hi`; estático con literales, runtime con valores).
+    E0803,
+    /// M43: división de intervalos con denominador que contiene al cero.
+    E0804,
+    /// M43: división de intervalos sin escala explícita (falta `r1'div(r2, F)`).
+    E0805,
     /// Error de sintaxis (familia E09xx, introducida con el parser de M1).
     E0900,
     /// Interno: operación definida en la spec pero no implementada en el prototipo.
@@ -111,6 +118,9 @@ impl DiagCode {
             Self::E0701 => "E0701",
             Self::E0801 => "E0801",
             Self::E0802 => "E0802",
+            Self::E0803 => "E0803",
+            Self::E0804 => "E0804",
+            Self::E0805 => "E0805",
             Self::E0900 => "E0900",
             Self::E9990 => "E9990",
         }
@@ -141,6 +151,9 @@ impl DiagCode {
             Self::E0701 => 701,
             Self::E0801 => 801,
             Self::E0802 => 802,
+            Self::E0803 => 803,
+            Self::E0804 => 804,
+            Self::E0805 => 805,
             Self::E0900 => 900,
             Self::E9990 => 9990,
         }
@@ -220,6 +233,9 @@ impl DiagCode {
             Self::E0701 => "la frontera es única: convierte con approx(e) o exact_checked<P, F>(e)",
             Self::E0801 => "reduce D de los tipos globales o mueve el dato al cuerpo de una función",
             Self::E0802 => "alinea el archivo externo con la firma: dims, escala y rango de las celdas",
+            Self::E0803 => "el extremo izquierdo debe ser \u{2264} al derecho: corrige o intercambia los límites (el intervalo 5..2 no describe ningún conjunto)",
+            Self::E0804 => "acota el denominador lejos del cero (la incertidumbre no puede cruzar el 0: el cociente se dispara)",
+            Self::E0805 => "usa la división explícita r1'div(r2, F) — la escala del cociente es parte del contrato exacto",
             Self::E0900 => "revisa la gramática v0.3 en la tarjeta de referencia (docs/REFERENCIA-SINTAXIS)",
             Self::E9990 => "la operación existe en la spec pero no en el prototipo: consulta el estado del hito en los RFC",
         }
@@ -250,6 +266,9 @@ impl DiagCode {
             Self::E0701 => "mezcla implícita de universos",
             Self::E0801 => "presupuesto de memoria estática excedido",
             Self::E0802 => "datos externos incompatibles",
+            Self::E0803 => "intervalo imposible (lo > hi)",
+            Self::E0804 => "el denominador del intervalo contiene al cero",
+            Self::E0805 => "división de intervalos sin escala explícita",
             Self::E0900 => "error de sintaxis",
             Self::E9990 => "no implementado en el prototipo",
         }

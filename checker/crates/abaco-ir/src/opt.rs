@@ -166,6 +166,7 @@ fn fold_ins(ins: Ins, env: &mut BTreeMap<u32, Known>) -> Option<Ins> {
                 CmpOp::Le => a <= b,
                 CmpOp::Gt => a > b,
                 CmpOp::Ge => a >= b,
+                CmpOp::In => unreachable!("`in` se baja a IvIn (M43)"),
             };
             match (known(&lhs), known(&rhs)) {
                 (Some(Known::Dec(a, sa)), Some(Known::Dec(b, sb))) => {
@@ -227,6 +228,7 @@ fn cmp_f(op: CmpOp, a: f64, b: f64) -> bool {
         CmpOp::Le => a <= b,
         CmpOp::Gt => a > b,
         CmpOp::Ge => a >= b,
+        CmpOp::In => unreachable!("`in` se baja a IvIn (M43)"),
     }
 }
 

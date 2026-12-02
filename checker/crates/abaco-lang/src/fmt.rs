@@ -336,6 +336,7 @@ fn bin_token(op: &BinOp) -> (&'static str, i32) {
 fn cmp_token(op: &CmpOp) -> &'static str {
     match op {
         CmpOp::Eq => " = ",
+        CmpOp::In => " in ",
         CmpOp::Ne => " /= ",
         CmpOp::Lt => " < ",
         CmpOp::Le => " <= ",
@@ -353,6 +354,9 @@ fn attr_token(a: &AttrName) -> &'static str {
         AttrName::Mod => "mod",
         AttrName::Sqrt => "sqrt",
         AttrName::Nroot => "nroot",
+        AttrName::Lo => "lo",
+        AttrName::Hi => "hi",
+        AttrName::Width => "width",
     }
 }
 
@@ -396,6 +400,9 @@ fn emit2(e: &Expr) -> (String, i32) {
             (s, lvl)
         }
         ExprKind::StrLit(s) => (format!("\"{}\"", s), lvl),
+        // M43: el intervalo se emite sin paréntesis externos; los extremos
+        // exigen al menos nivel de suma (.. liga más débil que +).
+        ExprKind::Iv { lo, hi } => (format!("{}..{}", emit(lo, P_ADD + 1), emit(hi, P_ADD + 1)), P_CMP),
         ExprKind::Ident(n) => (n.clone(), lvl),
         ExprKind::True => ("true".to_string(), lvl),
         ExprKind::False => ("false".to_string(), lvl),

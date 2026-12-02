@@ -181,6 +181,8 @@ pub enum CmpOp {
     Le,
     Gt,
     Ge,
+    /// M43: membresía/contención — `x in r` (punto) o `r1 in r2` (subconjunto).
+    In,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -194,6 +196,12 @@ pub enum AttrName {
     Sqrt,
     /// M19: raíz N-ésima exacta — x'nroot(n, F, modo).
     Nroot,
+    /// M43: extremo izquierdo del intervalo `r'lo`.
+    Lo,
+    /// M43: extremo derecho del intervalo `r'hi`.
+    Hi,
+    /// M43: ancho exacto del intervalo `r'width` = hi − lo.
+    Width,
 }
 
 #[derive(Clone, Debug)]
@@ -235,6 +243,8 @@ pub enum ExprKind {
     Cmp { op: CmpOp, lhs: Box<Expr>, rhs: Box<Expr> },
     /// Literal de matriz: filas con `;`, columnas con `,`.
     MatrixLit(Vec<Vec<Expr>>),
+    /// M43: intervalo de primera clase `a..b` (universo Exact, adimensional).
+    Iv { lo: Box<Expr>, hi: Box<Expr> },
     True,
     False,
 }
@@ -277,6 +287,7 @@ impl Expr {
                 }
             }
             ExprKind::Ident(n) => n.clone(),
+            ExprKind::Iv { lo, hi } => format!("{}..{}", lo.show(), hi.show()),
             ExprKind::Neg(x) => format!("-{}", x.show()),
             ExprKind::Bin { op, lhs, rhs } => {
                 let o = match op {
@@ -297,6 +308,7 @@ impl Expr {
                     CmpOp::Le => "≤",
                     CmpOp::Gt => ">",
                     CmpOp::Ge => "≥",
+                    CmpOp::In => "in",
                 };
                 format!("{} {} {}", lhs.show(), o, rhs.show())
             }
@@ -324,6 +336,9 @@ impl Expr {
                     AttrName::Mod => "mod",
                     AttrName::Sqrt => "sqrt",
                     AttrName::Nroot => "nroot",
+                    AttrName::Lo => "lo",
+                    AttrName::Hi => "hi",
+                    AttrName::Width => "width",
                 };
                 format!("{}'{}({})", recv.show(), n, args.iter().map(|a| a.show()).collect::<Vec<_>>().join(", "))
             }

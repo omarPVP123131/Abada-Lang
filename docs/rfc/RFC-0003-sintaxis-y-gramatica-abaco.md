@@ -1,7 +1,7 @@
 # RFC-0003: Especificación de Sintaxis y Gramática — Ábaco (`.aba`) v0.4
 
 **Autor:** Omar Palomares Velasco (`@omarPVP123131`)
-**Estado:** Borrador v0.4.34 para revisión de ingeniería (M0–M42 implementados y verdes; v0.6.0 — las 6 robos del destilado entregadas)
+**Estado:** Borrador v0.4.35 para revisión de ingeniería (M0–M43 implementados y verdes; v0.6.1 — intervalos de primera clase)
 **Depende de:** RFC-0001, RFC-0002
 **Cierra:** D5 y todas las decisiones de sintaxis (Rondas 1, 2 y 3)
 **Fecha:** 2026-11-27
@@ -402,6 +402,7 @@ Obsérvese lo que la v0.3 eliminó respecto a la v0.2: la anotación de `trabajo
 | 0.4.32 | 2026-12-01 | M40 — SIN cambios de gramática: la frontera exact_checked<P, F>(e) ya estaba en la EBNF desde M14 (llamada con genéricos explícitos) y el corpus puente.aba la ejercita: literales flotantes 0.0f64, atan2/sin/exp/ln/hypot/sqrt del universo Approx, genéricos <12, 11> y <10, 9> en la llamada, `?` en let — el puente completo cabe en la EBNF v0.3 |
 | 0.4.33 | 2026-12-01 | M41 — SIN cambios de gramática: el registro de sugerencias vive en el render de diagnósticos (abaco-domain) y el corpus negativo ejercita la sintaxis EXISTENTE por el lado del error — el mensaje de Ábaco es parte del producto desde RFC-0002 §10 y M41 lo completa: código estable + span + contexto + notas + AYUDA siempre |
 | 0.4.34 | 2026-12-01 | M42 — SIN cambios de gramática: el demo maestro compone CUATRO ROM (physics·errprop·fit·ode) en un solo módulo con la EBNF existente — la composición multi-import resuelve contra la ROM embebida, las unidades locales atan la física completa y la regla de la ayuda específica se demostró en vivo |
+| 0.4.35 | 2026-12-01 | M43 — CON cambios de gramática: `..` entra en posición de EXPRESIÓN (liga entre comparación y suma: `let r = 1..2;`), `in` se agrega como operador de comparación (membresía `x in r` y contención `r1 in r2`), tres atributos nuevos 'lo/'hi/'width, la forma `r1'div(r2, F)` de 2 argumentos sobre intervalos y el tipo builtin `intervalo` en anotaciones de retorno — el formatter canónico re-emite todo (invariante parse∘fmt∘parse) |
 | 0.4.3 | 2026-11-27 | M11 — builtins contextuales `rows(e)`/`cols(e)` (Dim→valor): retornan `Decimal` exacto con intervalo `[1,hi]` demostrado por la cota de la dimensión; la EBNF no cambia (son llamadas `ident(args)` reconocidas por el checker) |
 | 0.4.2 | 2026-11-27 | M10 — unidad comodín en tipos flotantes: `Approx64[*]` y `Approx64[*^2]` (solo en el bracket de `Approx`; el pseudo-unit `*` NO es declarable con `unit`); parámetros transparentes a unidades con ligadura por llamada (RFC-0002 v0.3.7) |
 | 0.4.1 | 2026-11-27 | M7 — encabezado de módulo punteado: `program = "module" ident { "." ident } ";"` para el namespace de la stdlib embebida (`std.money`, `std.si`); los módulos de usuario siguen siendo un identificador simple |

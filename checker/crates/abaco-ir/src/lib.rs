@@ -62,6 +62,17 @@ pub enum Kind {
     MatF64,
     /// Cadena de frontera (M12, O-5): `const char *` en C.
     Str,
+    /// M43: intervalo de primera clase (`scales[t]` = escala común de los
+    /// extremos; `aba_iv` en C).
+    Iv,
+}
+
+/// M43: operación binaria de intervalos (hacia afuera).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum IvOp {
+    Add,
+    Sub,
+    Mul,
 }
 
 /// Instrucción SSA. Los operandos son siempre temporales.
@@ -72,6 +83,19 @@ pub enum Ins {
     /// M12 (O-5): literal de cadena — `const char *` al valor escapeado.
     StrLit { dst: Tmp, text: String },
     BoolConst { dst: Tmp, v: bool },
+    /// M43: construcción `lo..hi` alineada a la escala `s`.
+    IvNew { dst: Tmp, lo: Tmp, hi: Tmp, s: u8 },
+    /// M43: suma/resta/producto de intervalos (hacia afuera).
+    IvBin { dst: Tmp, op: IvOp, lhs: Tmp, rhs: Tmp },
+    IvNeg { dst: Tmp, src: Tmp },
+    /// `r1'div(r2, F)` — cociente hacia afuera a escala explícita `f`.
+    IvDiv { dst: Tmp, lhs: Tmp, rhs: Tmp, f: u8 },
+    /// Proyección `'lo` / `'hi` → decimal a la escala del intervalo.
+    IvProj { dst: Tmp, src: Tmp, hi_bound: bool },
+    /// `'width` = hi − lo (exacto).
+    IvWidth { dst: Tmp, src: Tmp },
+    /// Membresía/contención `x in r` / `r1 in r2` → Boolean.
+    IvIn { dst: Tmp, lhs: Tmp, rhs: Tmp },
     Add { dst: Tmp, lhs: Tmp, rhs: Tmp },
     Sub { dst: Tmp, lhs: Tmp, rhs: Tmp },
     /// Escalar × escalar o matriz × matriz (matmul verificado en compila).
@@ -204,6 +228,13 @@ impl Ins {
             | Ins::FuenteVal { dst, .. }
             | Ins::StrLit { dst, .. }
             | Ins::LeerCsv { dst, .. }
+            | Ins::IvNew { dst, .. }
+            | Ins::IvBin { dst, .. }
+            | Ins::IvNeg { dst, .. }
+            | Ins::IvDiv { dst, .. }
+            | Ins::IvProj { dst, .. }
+            | Ins::IvWidth { dst, .. }
+            | Ins::IvIn { dst, .. }
             | Ins::CopyMat { dst, .. } => Some(dst),
             Ins::Call { dst, .. } => dst,
             Ins::Assert { .. } => None,
@@ -226,6 +257,10 @@ impl Ins {
             | Mod { lhs, rhs, .. }
             | FDiv { lhs, rhs, .. }
             | Cmp { lhs, rhs, .. } => vec![*lhs, *rhs],
+            // M43: intervalos de primera clase
+            IvNew { lo, hi, .. } => vec![*lo, *hi],
+            IvBin { lhs, rhs, .. } | IvDiv { lhs, rhs, .. } | IvIn { lhs, rhs, .. } => vec![*lhs, *rhs],
+            IvNeg { src, .. } | IvProj { src, .. } | IvWidth { src, .. } => vec![*src],
             Neg { src, .. }
             | Pow { base: src, .. }
             | Widen { src, .. }
@@ -305,6 +340,8 @@ pub enum RetKind {
     ScalarF32,
     /// Cadena de frontera (M12, O-5): `const char *` en el ABI.
     ScalarStr,
+    /// M43: intervalo de primera clase — el ABI C retorna `aba_iv`.
+    ScalarIv,
 }
 
 /// De dónde sale el valor de un genérico de dimensión en la entrada:
@@ -458,6 +495,7 @@ pub fn listing(m: &IrModule) -> String {
             RetKind::ScalarF64 => "f64".to_string(),
             RetKind::ScalarF32 => "f32".to_string(),
             RetKind::ScalarStr => "cstr".to_string(),
+            RetKind::ScalarIv => format!("iv(s={})", f.ret_scale),
         };
         let _ = writeln!(out, "fn {}({}) -> {} [{}]", f.name, params, ret, if f.export { "export" } else { "privada" });
         if !f.dim_sources.is_empty() {
@@ -561,6 +599,29 @@ pub(crate) fn fmt_ins(f: &IrFn, i: &Ins) -> String {
             "v{} = saturate {} → [{}, {}] s={}",
             dst, v(f, *src), kernel::fmt_dec(*lo, *s_t), kernel::fmt_dec(*hi, *s_t), s_t
         ),
+        // M43: intervalos de primera clase
+        IvNew { dst, lo, hi, s } => format!("v{} = intervalo v{}..v{} (s={})", dst, lo, hi, s),
+        IvBin { dst, op, lhs, rhs } => format!(
+            "v{} = {} {} {}",
+            dst,
+            v(f, *lhs),
+            match op {
+                IvOp::Add => "+",
+                IvOp::Sub => "−",
+                IvOp::Mul => "×",
+            },
+            v(f, *rhs)
+        ),
+        IvNeg { dst, src } => format!("v{} = −intervalo v{}", dst, v(f, *src)),
+        IvDiv { dst, lhs, rhs, f: ff } => format!("v{} = {}'div({}, {})", dst, v(f, *lhs), v(f, *rhs), ff),
+        IvProj { dst, src, hi_bound } => format!(
+            "v{} = v{}'{}",
+            dst,
+            v(f, *src),
+            if *hi_bound { "hi" } else { "lo" }
+        ),
+        IvWidth { dst, src } => format!("v{} = v{}'width", dst, v(f, *src)),
+        IvIn { dst, lhs, rhs } => format!("v{} = {} in {}", dst, v(f, *lhs), v(f, *rhs)),
         Propagate { dst, src } => format!("v{} = {}?", dst, v(f, *src)),
         MatLit { dst, rows, cols, .. } => format!("v{} = matlit {}×{}", dst, rows, cols),
         Transpose { dst, src } => format!("v{} = {}'transpose", dst, v(f, *src)),
@@ -643,5 +704,6 @@ fn op_str(op: abaco_lang::ast::CmpOp) -> &'static str {
         Le => "≤",
         Gt => ">",
         Ge => "≥",
+        In => "in",
     }
 }

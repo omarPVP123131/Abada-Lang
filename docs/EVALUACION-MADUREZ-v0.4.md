@@ -296,3 +296,12 @@ roadmap M15+.
 | §4 Exact↔Approx | M40 | la frontera única con Err honesto y diferencial bit a bit |
 | §5 mensajes-sugerencia | M41 | cada E0xxx llega con su corrección |
 | el físico completo | M42 | las seis en un solo programa |
+
+- **M43 ✓ — intervalos de primera clase (v0.6.1)** (entregada): `a..b` es
+  un valor del universo Exact — aritmética hacia afuera, membresía y
+  contención con `in`, proyecciones 'lo/'hi/'width, la división con escala
+  explícita `r1'div(r2, F)` (la hermana intervalar de 'div: la pérdida
+  NUNCA es implícita) y el retorno `-> intervalo` con ABI C `aba_iv`.
+  Kernels compartidos entre checker, intérprete y C emitido. Pendiente
+  (marquee técnico): salida de texto, errprop simbólico puro, intervalos
+  CON unidades y como parámetro, registro remoto de paquetes.

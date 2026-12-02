@@ -14,7 +14,7 @@ use abaco_domain::diag::{DiagCode, Diagnostic};
 use abaco_domain::dims::DimExpr;
 use abaco_domain::interval::{needed_digits, Interval};
 use abaco_domain::units::UnitVector;
-use abaco_lang::ast::{AttrName, BinOp, Expr, ExprKind, ForBound, LitNum, UnitTerms};
+use abaco_lang::ast::{AttrName, BinOp, CmpOp, Expr, ExprKind, ForBound, LitNum, UnitTerms};
 
 use super::assign;
 use super::check::{EnsuresModo, EnsuresVeredicto};
@@ -53,6 +53,18 @@ pub enum Sig {
     Bool,
     /// Cadena de frontera (M12, O-5): `CStr` — literales inmutables.
     Str(String),
+    /// M43: intervalo de primera clase — rango estático + escala común.
+    Iv(IvSig),
+}
+
+/// M43: firma de un intervalo de primera clase. `iv` es la aproximación
+/// estática EXTERNA del conjunto de valores posibles (sound); la escala es
+/// la escala común de los extremos.
+#[derive(Clone, Debug)]
+pub struct IvSig {
+    pub iv: Interval,
+    pub scale: u8,
+    pub digits: u8,
 }
 
 /// Entrada del scope local.
@@ -131,6 +143,141 @@ impl<'a> FnCtx<'a> {
             )
             .with_context(self.ctx(at))),
         }
+    }
+
+    /// M43: firma intervalar de un operando — el escalar Exact se promueve a
+    /// intervalo punto (sound: el intervalo estático del escalar es su rango).
+    fn as_iv_sig(&self, s: &Sig, at: &str) -> Result<IvSig, Diagnostic> {
+        match s {
+            Sig::Iv(x) => Ok(x.clone()),
+            Sig::Val(v) => {
+                if v.dims.is_some() || !v.num.unit.is_dimensionless() {
+                    return Err(Diagnostic::new(
+                        DiagCode::E0301,
+                        "los intervalos M43 son adimensionales: el escalar no puede portar unidades aquí",
+                    )
+                    .with_context(self.ctx(at)));
+                }
+                let iv = v.num.interval;
+                let scale = v.num.scale;
+                let digits = abaco_domain::interval::needed_digits(iv.lo, iv.hi, scale)
+                    .ok_or_else(|| self.alg_err(AlgebraErr::Overflow, at))?;
+                Ok(IvSig { iv, scale, digits })
+            }
+            Sig::FVal(_) => Err(Diagnostic::new(
+                DiagCode::E0701,
+                "mezcla implícita de universos: los intervalos viven en Exact",
+            )
+            .with_context(self.ctx(at))),
+            _ => Err(Diagnostic::new(
+                DiagCode::E9990,
+                "operación de intervalos sobre Result/Boolean: desempaqueta con case o ? primero",
+            )
+            .with_context(self.ctx(at))),
+        }
+    }
+
+    /// M43: + − * sobre intervalos (hacia afuera); la división exige 'div.
+    fn iv_bin(&mut self, op: &BinOp, a: &Sig, b: &Sig) -> Result<Sig, Diagnostic> {
+        let at = "operación de intervalos";
+        if *op == BinOp::Div {
+            return Err(Diagnostic::new(
+                DiagCode::E0805,
+                "la división de intervalos exige escala explícita: usa r1'div(r2, F)",
+            )
+            .with_context(self.ctx(at)));
+        }
+        let ia = self.as_iv_sig(a, at)?;
+        let ib = self.as_iv_sig(b, at)?;
+        use abaco_domain::interval as aiv;
+        let (iv, scale) = match op {
+            BinOp::Add => aiv::iv_add(ia.iv, ia.scale, ib.iv, ib.scale),
+            BinOp::Sub => aiv::iv_sub(ia.iv, ia.scale, ib.iv, ib.scale),
+            BinOp::Mul => aiv::iv_mul(ia.iv, ia.scale, ib.iv, ib.scale),
+            _ => {
+                return Err(Diagnostic::new(
+                    DiagCode::E9990,
+                    "operación no soportada sobre intervalos",
+                )
+                .with_context(self.ctx(at)))
+            }
+        }
+        .ok_or_else(|| self.alg_err(AlgebraErr::Overflow, at))?;
+        let digits = abaco_domain::interval::needed_digits(iv.lo, iv.hi, scale)
+            .ok_or_else(|| self.alg_err(AlgebraErr::Overflow, at))?;
+        Ok(Sig::Iv(IvSig { iv, scale, digits }))
+    }
+
+    /// M43: proyección 'lo / 'hi — decimal exacto a la escala del intervalo.
+    fn iv_proj(&self, iv: &IvSig, hi: bool) -> Result<Sig, Diagnostic> {
+        let m = if hi { iv.iv.hi } else { iv.iv.lo };
+        let digits = abaco_domain::interval::needed_digits(m, m, iv.scale)
+            .ok_or_else(|| self.alg_err(AlgebraErr::Overflow, "'lo/'hi"))?;
+        Ok(Sig::Val(ValSig {
+            dims: None,
+            num: Num {
+                digits,
+                scale: iv.scale,
+                unit: UnitVector::dimensionless(),
+                interval: Interval::point(m),
+            },
+            flex_unit: false,
+        }))
+    }
+
+    /// M43: ancho exacto 'width = hi − lo.
+    fn iv_width(&self, iv: &IvSig) -> Result<Sig, Diagnostic> {
+        let w = abaco_domain::interval::iv_width(iv.iv, iv.scale)
+            .ok_or_else(|| self.alg_err(AlgebraErr::Overflow, "'width"))?;
+        let digits = abaco_domain::interval::needed_digits(w, w, iv.scale)
+            .ok_or_else(|| self.alg_err(AlgebraErr::Overflow, "'width"))?;
+        Ok(Sig::Val(ValSig {
+            dims: None,
+            num: Num {
+                digits,
+                scale: iv.scale,
+                unit: UnitVector::dimensionless(),
+                interval: Interval { lo: 0, hi: w },
+            },
+            flex_unit: false,
+        }))
+    }
+
+    /// M43: división de intervalos con escala explícita `r1'div(r2, F)`.
+    fn iv_div_attr(&mut self, a: &IvSig, args: &[Expr]) -> Result<Sig, Diagnostic> {
+        if args.len() != 2 {
+            return Err(Diagnostic::new(
+                DiagCode::E9990,
+                "r1'div(r2, F) exige 2 argumentos: el denominador y la escala",
+            )
+            .with_context(self.ctx("'div")));
+        }
+        let b = self.infer(&args[0])?;
+        let ib = self.as_iv_sig(&b, "'div")?;
+        let f = match &args[1].kind {
+            ExprKind::Literal(lit, _) if lit.s == 0 => u8::try_from(lit.m).map_err(|_| {
+                self.alg_err(AlgebraErr::Overflow, "'div: la escala F excede el presupuesto")
+            })?,
+            _ => {
+                return Err(Diagnostic::new(
+                    DiagCode::E9990,
+                    "la escala F de 'div debe ser un literal entero",
+                )
+                .with_context(self.ctx("'div")))
+            }
+        };
+        if ib.iv.contains_zero() {
+            return Err(Diagnostic::new(
+                DiagCode::E0804,
+                "el denominador del intervalo contiene al cero: el cociente se dispara",
+            )
+            .with_context(self.ctx("'div")));
+        }
+        let iv = abaco_domain::interval::iv_div_out(a.iv, a.scale, ib.iv, ib.scale, f)
+            .ok_or_else(|| self.alg_err(AlgebraErr::Overflow, "'div"))?;
+        let digits = abaco_domain::interval::needed_digits(iv.lo, iv.hi, f)
+            .ok_or_else(|| self.alg_err(AlgebraErr::Overflow, "'div"))?;
+        Ok(Sig::Iv(IvSig { iv, scale: f, digits }))
     }
 
     /// Punto de entrada de inferencia (M1: todo diagnóstico semántico hereda
@@ -230,9 +377,75 @@ impl<'a> FnCtx<'a> {
                     f.flex = false;
                     Ok(Sig::FVal(f))
                 }
+                Sig::Iv(mut iv) => {
+                    iv.iv = iv
+                        .iv
+                        .scale_by(-1)
+                        .ok_or_else(|| self.alg_err(AlgebraErr::Overflow, "neg"))?;
+                    Ok(Sig::Iv(iv))
+                }
                 _ => Err(Diagnostic::new(DiagCode::E9990, "negación sobre no-valor")
                     .with_context(self.ctx("neg"))),
             },
+
+            ExprKind::Iv { lo, hi } => {
+                // M43: construcción de intervalo de primera clase `a..b`.
+                let a = self.infer(lo)?;
+                let b = self.infer(hi)?;
+                let (va, vb) = match (&a, &b) {
+                    (Sig::Val(x), Sig::Val(y)) => (x.clone(), y.clone()),
+                    _ => {
+                        return Err(Diagnostic::new(
+                            DiagCode::E0701,
+                            "los extremos de un intervalo son decimales exactos (no Approx/Result/Bool)",
+                        )
+                        .with_context(self.ctx("intervalo")))
+                    }
+                };
+                if va.dims.is_some() || vb.dims.is_some() {
+                    return Err(Diagnostic::new(
+                        DiagCode::E9990,
+                        "los extremos de un intervalo son escalares",
+                    )
+                    .with_context(self.ctx("intervalo")));
+                }
+                if !va.num.unit.is_dimensionless() || !vb.num.unit.is_dimensionless() {
+                    return Err(Diagnostic::new(
+                        DiagCode::E0301,
+                        "los intervalos M43 son adimensionales: los extremos no portan unidades",
+                    )
+                    .with_context(self.ctx("intervalo")));
+                }
+                let s = va.num.scale.max(vb.num.scale);
+                let ia = va
+                    .num
+                    .interval
+                    .align(va.num.scale, s)
+                    .ok_or_else(|| self.alg_err(AlgebraErr::Overflow, "intervalo"))?;
+                let ib = vb
+                    .num
+                    .interval
+                    .align(vb.num.scale, s)
+                    .ok_or_else(|| self.alg_err(AlgebraErr::Overflow, "intervalo"))?;
+                // E0803 estático: si el MÍNIMO posible del extremo izquierdo
+                // excede al MÁXIMO posible del derecho, ningún valor es válido
+                // (los literales imposibles se cazan aquí, con span).
+                if ia.lo > ib.hi {
+                    return Err(Diagnostic::new(
+                        DiagCode::E0803,
+                        format!(
+                            "intervalo imposible: el extremo izquierdo mínimo ({}) excede al derecho máximo ({})",
+                            va.num.interval.lo, vb.num.interval.hi
+                        ),
+                    )
+                    .with_context(self.ctx("intervalo")));
+                }
+                // Aproximación externa sound del conjunto { x..y : x ≤ y }.
+                let iv = Interval { lo: ia.lo, hi: ib.hi };
+                let digits = abaco_domain::interval::needed_digits(iv.lo, iv.hi, s)
+                    .ok_or_else(|| self.alg_err(AlgebraErr::Overflow, "intervalo"))?;
+                Ok(Sig::Iv(IvSig { iv, scale: s, digits }))
+            }
 
             ExprKind::Bin { op, lhs, rhs } => self.infer_bin(op, lhs, rhs),
 
@@ -353,6 +566,39 @@ impl<'a> FnCtx<'a> {
                     .with_context(self.ctx("?"))),
             },
 
+            ExprKind::Cmp { op: CmpOp::In, lhs, rhs } => {
+                // M43: membresía `x in r` o contención `r1 in r2` → Boolean.
+                let a = self.infer(lhs)?;
+                let b = self.infer(rhs)?;
+                if !matches!(&b, Sig::Iv(_)) {
+                    return Err(Diagnostic::new(
+                        DiagCode::E9990,
+                        "el lado derecho de `in` debe ser un intervalo (a..b)",
+                    )
+                    .with_context(self.ctx("in")));
+                }
+                match &a {
+                    Sig::Iv(_) => {}
+                    Sig::Val(v) => {
+                        if v.dims.is_some() || !v.num.unit.is_dimensionless() {
+                            return Err(Diagnostic::new(
+                                DiagCode::E0301,
+                                "la membresía M43 es adimensional: el punto no porta unidades",
+                            )
+                            .with_context(self.ctx("in")));
+                        }
+                    }
+                    _ => {
+                        return Err(Diagnostic::new(
+                            DiagCode::E0701,
+                            "la membresía `in` es del universo Exact",
+                        )
+                        .with_context(self.ctx("in")))
+                    }
+                }
+                Ok(Sig::Bool)
+            }
+
             ExprKind::Cmp { lhs, rhs, .. } => {
                 let a = self.infer(lhs)?;
                 let b = self.infer(rhs)?;
@@ -410,6 +656,10 @@ impl<'a> FnCtx<'a> {
         );
         let a = self.infer(lhs)?;
         let b = self.infer(rhs)?;
+        // M43: aritmética de intervalos (al menos un operando intervalo).
+        if matches!(&a, Sig::Iv(_)) || matches!(&b, Sig::Iv(_)) {
+            return self.iv_bin(op, &a, &b);
+        }
         // R4/E0701: la mezcla implícita de universos está prohibida.
         match (&a, &b) {
             (Sig::Val(_), Sig::Val(_)) => {}
@@ -1515,6 +1765,19 @@ impl<'a> FnCtx<'a> {
                 .with_context(self.ctx("atributo"))),
             };
         }
+        if let Sig::Iv(iv) = &rsig {
+            return match name {
+                AttrName::Lo => self.iv_proj(iv, false),
+                AttrName::Hi => self.iv_proj(iv, true),
+                AttrName::Width => self.iv_width(iv),
+                AttrName::Div => self.iv_div_attr(iv, args),
+                _ => Err(Diagnostic::new(
+                    DiagCode::E9990,
+                    "sobre intervalos solo aplican 'lo, 'hi, 'width y 'div(r2, F)",
+                )
+                .with_context(self.ctx("atributo"))),
+            };
+        }
         let r = match rsig {
             Sig::Val(v) => v,
             _ => {
@@ -1523,6 +1786,11 @@ impl<'a> FnCtx<'a> {
             }
         };
         match name {
+            AttrName::Lo | AttrName::Hi | AttrName::Width => Err(Diagnostic::new(
+                DiagCode::E9990,
+                "'lo/'hi/'width aplican a intervalos (a..b), no a decimales",
+            )
+            .with_context(self.ctx("atributo"))),
             AttrName::Round => {
                 if args.len() != 2 {
                     return Err(Diagnostic::new(DiagCode::E9990, "'round(F, modo) exige 2 argumentos")
@@ -2061,6 +2329,7 @@ pub fn substitute_sig(sig: &Sig, b: &BTreeMap<String, i64>) -> Sig {
         Sig::Res(x) => Sig::Res(Box::new(substitute_sig(x, b))),
         Sig::Bool => Sig::Bool,
         Sig::Str(s) => Sig::Str(s.clone()),
+        Sig::Iv(x) => Sig::Iv(x.clone()),
     }
 }
 
@@ -2068,6 +2337,9 @@ pub fn substitute_sig(sig: &Sig, b: &BTreeMap<String, i64>) -> Sig {
 pub fn sig_of_type(t: &ResolvedType) -> Sig {
     match t {
         ResolvedType::CStr => Sig::Str(String::new()),
+        // M43: la anotación `intervalo` solo fija el KIND — la escala y el
+        // rango son propiedad del valor inferido.
+        ResolvedType::Iv => Sig::Iv(IvSig { iv: Interval { lo: -1, hi: 1 }, scale: 0, digits: 0 }),
         ResolvedType::Dec(info) => Sig::Val(ValSig {
             dims: None,
             num: Num {
@@ -2145,7 +2417,8 @@ pub fn literal_sig(
 pub fn sig_val(sig: &Sig) -> ValSig {
     match sig {
         Sig::Val(v) => v.clone(),
-        Sig::Str(_) => ValSig {
+        // M43: marcador neutro — el intervalo no se materializa como ValSig.
+        Sig::Iv(_) | Sig::Str(_) => ValSig {
             dims: None,
             num: Num {
                 digits: 1,
