@@ -3,7 +3,7 @@
 El respaldo del proyecto es **auditable**: cada artefacto tiene ID de Drive
 y procedimiento de recuperación probado. Política: cada cierre de hito sube
 (a) tarball ⭐ con `.git` incluido y (b) los docs que cambian como archivos
-individuales ⭐. La historia completa es **27/27 tarballs** en Drive.
+individuales ⭐. La historia completa es **28/28 tarballs** en Drive.
 
 ## 1. Tarballs (histórico completo, todos ⭐)
 
@@ -36,14 +36,20 @@ individuales ⭐. La historia completa es **27/27 tarballs** en Drive.
 | abaco-v0.6.1-m43.tar.gz | `1MAJoG2WzHCtMkeOFaDIoN43Z36UejhHY` | M43 (intervalos de 1ª clase v0.6.1) |
 | abaco-v0.6.2-m44.tar.gz | `10xCV-_asdGq789KguLobNqSaVFCrWj3-` | M44 (salida de texto v0.6.2) |
 | abaco-v0.6.3-m45.tar.gz | `17XJFM8A0yldelkqHoppK1WoQ16KKMyaY` | M45 (errprop simbólica v0.6.3) |
+| abaco-v0.6.4-m46.tar.gz | `1WOqvwGkCt9jiXlTEAAc9jn8XiENsQ7L-` | M46 (registro de paquetes v0.6.4) |
 
-**Estado actual (M45, v0.6.3):** commit `bfd801b`, tag `v0.6.3-m45`, suite
-597/597 `--workspace`, 0 warnings, humo 27/27 — la errprop SIMBÓLICA pura:
-`f'deriv(p, v1, …, vn)` construye ∂f/∂p en compile-time por reglas
-algebraicas exactas (UNA fuente abaco-lang::deriv para checker/interp/C);
-las sensibilidades de M37 SALEN del modelo ρ = m/V y la u_ρ GUM = 0.0050
-se recompon; recovery 12ª PROBADA desde este tarball (árbol limpio,
-build release, humo 27/27, m45 13/13).
+**Estado actual (M46, v0.6.4):** commit `a50c59b`, tag `v0.6.4-m46`, suite
+609/609 `--workspace`, 0 warnings, humo 27/27 — EL REGISTRO REMOTO de
+paquetes: publish/fetch/list sobre un directorio-remoto con índice
+determinista y artefacto abapkg-v1; la versión es INMUTABLE (PKG-E0403) y
+el registro NO PUEDE MENTIR (PKG-E0404); el módulo descargado corre el
+MISMO pipeline verificado (--exec end-to-end 24.000000); recovery 13ª
+PROBADA desde este tarball (árbol limpio, build release, m46 12/12,
+humo 27/27).
+**M45 (v0.6.3):** commit `bfd801b` — la errprop SIMBÓLICA pura:
+`f'deriv(p, v1, …, vn)` construye ∂f/∂p en compile-time (UNA fuente
+abaco-lang::deriv); las sensibilidades de M37 SALEN del modelo ρ = m/V y
+la u_ρ GUM = 0.0050 se recompon; recovery 12ª PROBADA.
 **M44 (v0.6.2):** commit `6d135fd` — la salida de texto (`print(e1, e2, …);`
 es una sentencia de efecto con render EXACTO: intérprete y C emitido son
 ESPEJO, probado bit a bit con gcc); recovery 11ª PROBADA.
@@ -56,6 +62,11 @@ ESPEJO, probado bit a bit con gcc); recovery 11ª PROBADA.
 
 | Documento | ID de Drive |
 |---|---|
+| README-v0.6.4-m46.md | `1jLRLhPy0z1jWUIe7SLYqsOwv-nuQ-b0k` |
+| ARQUITECTURA-v0.6.4-m46.md | `19cKaianbiqTZ4PpZDREpdA1TkXszKVx4` |
+| GOLDEN-CORPUS-v1-m46.md | `1qVP3n9dHXRghRwr5RDTWTauSYrJYBFyX` |
+| EVALUACION-MADUREZ-v0.4-m46.md | `1clWu4RH4A_iprdIvwFNdmcBQcTDBSAyU` |
+| MANIFIESTO-BACKUP-v0.6.4-m46.md | `1ztUOnxXZKNc6ULg7XgnWuFRSgOyaIcj4` |
 | README-v0.6.3-m45.md | `1sXfwd6F34BhqGNmxo8U_N8MhSQnQm8ge` |
 | ARQUITECTURA-v0.6.3-m45.md | `1HFBZ7GGqubj-pATxxDeXg3MVCM1yk5mr` |
 | GOLDEN-CORPUS-v1-m45.md | `1H4WAwH1H-Yb6-FIeg3z_odSdW3sKrpsm` |
@@ -111,10 +122,10 @@ ESPEJO, probado bit a bit con gcc); recovery 11ª PROBADA.
 
 | Doc | ID | Estado |
 |---|---|---|
-| RFC-0002 (reglas de tipado) | `1wWsyoblfX2E5YBAuUyqlkGH0JNLRU3WEM1lZvmXvmcg` | v0.3.42 · M45 |
-| RFC-0003 (sintaxis y gramática) | `1clE27PpyHW8tQsBQYNdvkFCJ0kVD6O4wVZ33S7jbQ-s` | v0.4.37 · M45 |
+| RFC-0002 (reglas de tipado) | `1wWsyoblfX2E5YBAuUyqlkGH0JNLRU3WEM1lZvmXvmcg` | v0.3.43 · M46 |
+| RFC-0003 (sintaxis y gramática) | `1clE27PpyHW8tQsBQYNdvkFCJ0kVD6O4wVZ33S7jbQ-s` | v0.4.38 · M46 |
 
-## 4. Procedimiento de recuperación (PROBADO en M33, M35, M36–M44 y M45)
+## 4. Procedimiento de recuperación (PROBADO en M33, M35, M36–M45 y M46)
 
 El sandbox puede perder `.git`, `~/.cargo` y `target/` — la recuperación es
 determinista:
@@ -125,12 +136,12 @@ curl -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable --profil
 source ~/.cargo/env
 
 # 2. historial completo desde el ÚLTIMO tarball (incluye .git)
-tar xzf abaco-v0.6.3-m45.tar.gz -C /home/user .git
-git log --oneline -1   # bfd801b M45 (v0.6.3)
+tar xzf abaco-v0.6.4-m46.tar.gz -C /home/user .git
+git log --oneline -1   # a50c59b M46 (v0.6.4)
 
 # 3. rebuild y verificación
 cd checker && cargo build --release --workspace
-cargo test --release --workspace   # 597/597
+cargo test --release --workspace   # 609/609
 ```
 
 Probado: el árbol restaurado coincide **byte a byte** con el commit
@@ -139,12 +150,19 @@ persisten en el workspace local — la historia tiene redundancia doble
 (local + Drive) y los docs viven en TRES capas: workspace, tarball y
 archivo individual ⭐.
 
-**Actualizado hasta M45 (v0.6.3):** docs individuales m45 en Drive ⭐ —
+**Actualizado hasta M46 (v0.6.4):** docs individuales m46 en Drive ⭐ —
+README-v0.6.4-m46.md `1jLRLhPy0z1jWUIe7SLYqsOwv-nuQ-b0k` ·
+ARQUITECTURA-v0.6.4-m46.md `19cKaianbiqTZ4PpZDREpdA1TkXszKVx4` ·
+GOLDEN-CORPUS-v1-m46.md `1qVP3n9dHXRghRwr5RDTWTauSYrJYBFyX` ·
+EVALUACION-MADUREZ-v0.4-m46.md `1clWu4RH4A_iprdIvwFNdmcBQcTDBSAyU` ·
+MANIFIESTO-BACKUP-v0.6.4-m46.md `1ztUOnxXZKNc6ULg7XgnWuFRSgOyaIcj4` (este archivo).
+
+**Hasta M45 (v0.6.3):** docs individuales m45 en Drive ⭐ —
 README-v0.6.3-m45.md `1sXfwd6F34BhqGNmxo8U_N8MhSQnQm8ge` ·
 ARQUITECTURA-v0.6.3-m45.md `1HFBZ7GGqubj-pATxxDeXg3MVCM1yk5mr` ·
 GOLDEN-CORPUS-v1-m45.md `1H4WAwH1H-Yb6-FIeg3z_odSdW3sKrpsm` ·
 EVALUACION-MADUREZ-v0.4-m45.md `1JnZqtTDVN8SmSVB-YOfDjP2URq9f9wud` ·
-MANIFIESTO-BACKUP-v0.6.3-m45.md `1DD3L9bhMToD_037VxSmmwiVTZCX-Hc5d` (este archivo).
+MANIFIESTO-BACKUP-v0.6.3-m45.md `1DD3L9bhMToD_037VxSmmwiVTZCX-Hc5d`.
 
 **Hasta M44 (v0.6.2):** docs individuales m44 en Drive ⭐ —
 README-v0.6.2-m44.md `1NiZRfI7sr-M7SSSqH1vMBX3py8i-XUF2` ·
