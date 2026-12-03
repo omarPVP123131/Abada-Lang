@@ -7,3 +7,4 @@ checker/target/
 .sudo_as_admin_successful
 *.tar.gz
 node_modules/
+*.bundle
