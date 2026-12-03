@@ -193,7 +193,7 @@ roadmap M15+.
   crates con capas unidireccionales (domain → lang → syntax → app →
   ir/tools → facade), la API pública y la suite intactas (439/439);
   tres fugas de capa históricas expuestas y corregidas; README +
-  ARQUITECTURA + ABACO-VS-LEAN. La comparación con Lean queda fijada:
+  ARQUITECTURA + ABADA-VS-LEAN. La comparación con Lean queda fijada:
   complementarios — Lean demuestra teoremas ∀ interactivamente; Ábada
   verifica programas cuantitativos automáticamente y ejecuta exacto.
 
@@ -260,7 +260,7 @@ roadmap M15+.
   es E0701; el workbench puente porta los oráculos IEEE deterministas (π por
   atan2, sin(π/6) → 0.500000000, el péndulo con unidades cruzando el puente)
   y la prueba diferencial Rust/C corre el C emitido con gcc comparando la
-  mantisa bit a bit. La promesa de ABACO-VS-LEAN §4 está CUMPLIDA.
+  mantisa bit a bit. La promesa de ABADA-VS-LEAN §4 está CUMPLIDA.
   Pendiente v0.5+ (marquee): mensajes-sugerencia §5 (cada E0xxx sugiere la
   corrección), intervalo 1ª clase, salida de texto, registro remoto de
   paquetes; física: errprop simbólico puro, sistemas rígidos, fit no lineal.
@@ -273,7 +273,7 @@ roadmap M15+.
   los ~220 sitios sin tocarlos. El corpus negativo ×21 familias afirma
   código + ayuda por CLI. El diagnóstico de Ábada es ahora COMPLETO:
   código estable + span + contexto + notas + ayuda. La promesa de
-  ABACO-VS-LEAN §5 está CUMPLIDA. Pendiente v0.5+ (marquee restante):
+  ABADA-VS-LEAN §5 está CUMPLIDA. Pendiente v0.5+ (marquee restante):
   intervalo 1ª clase, salida de texto, registro remoto de paquetes;
   física: errprop simbólico puro, sistemas rígidos, fit no lineal.
 

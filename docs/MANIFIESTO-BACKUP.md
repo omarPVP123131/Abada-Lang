@@ -3,7 +3,7 @@
 El respaldo del proyecto es **auditable**: cada artefacto tiene ID de Drive
 y procedimiento de recuperación probado. Política: cada cierre de hito sube
 (a) tarball ⭐ con `.git` incluido y (b) los docs que cambian como archivos
-individuales ⭐. La historia completa es **32/32 tarballs** en Drive.
+individuales ⭐. La historia completa es **33/33 tarballs** en Drive.
 
 ## 1. Tarballs (histórico completo, todos ⭐)
 
@@ -41,8 +41,30 @@ individuales ⭐. La historia completa es **32/32 tarballs** en Drive.
 | abaco-v0.7.0-m48.tar.gz | `18Bw1JXT7JuLKN1G7R-Vdr1u7UMzRy0rA` | M48 (las tres fronteras v0.7.0) |
 | abaco-v0.8.0-m49.tar.gz | `1mrNftqI_413DQkZShBWaUVN2MD0-e0nh` | M49 (postcondición + VSIX + fuzz v0.8.0) |
 | abaco-v0.8.1-m50.tar.gz | `1g2b2A4u1RWerGe0NY-rsUDROlsb96s1h` | M50 (Char + strings v0.8.1) |
+| abada-v0.8.2-m51.tar.gz | `1XGT-Tc60vIjn_uxbuVeGEaV_DuC20GRb` | M51 (RENOMBRE Ábaco→Ábada v0.8.2) |
 
-**Estado actual (M50, v0.8.1):** commit `3440280`, tag `v0.8.1-m50`, suite
+**Estado actual (M51, v0.8.2):** commit `ae32318`, tag `v0.8.2-m51`, suite
+666/666 `--workspace`, 0 warnings ×2 (build + tests), humo 29/29 — **EL
+RENOMBRE: ÁBACO → ÁBADA, IDENTIDAD PROPIA**. Criterio de adopción (4
+candidatos en la web): el nombre con MENOS colisiones en software — Abax
+es una cotizada noruega de flotas con API pública, Abaris tiene SaaS de
+ECM y consultoras, Abacum es FP&A con Series B de €52.5M; ábada NO LO USA
+NADIE (y es la bestia de un cuerno del bestiario castellano). NO cambia:
+la extensión `.aba`, el ABI `aba_*`, el prefijo de símbolos `<módulo>_*` y
+TODOS los vectores GOLDEN — `Ábada` = 6 bytes UTF-8, exactamente como
+`Ábaco`: la honestidad del byte se conserva byte a byte. CAMBIA: crates
+`abada-*` (6 git mv con historial), binario `abada_checker`, VSIX
+`abada-lang-0.8.2`, paquetes `abada.pkg`/`abada.lock`, id de lenguaje LSP
+`abada`, y los 39 `abaco_*` de gen/*.c (drivers C del entregable M3 — el
+último resto que el primer barrido no vio: 1 test rojo → 666 verdes).
+Corrección honesta: el vector 72 de GOLDEN decía `abaco v0.4 (ROM: …)` y
+el oráculo real de version() es `stdcliente v0.4 (ROM: money+stat+si)`.
+`node_modules` FUERA del repo (el commit de M50 los incluyó por accidente;
+`.gitignore` lo excluye desde M51). La historia NO se reescribe: los 32
+tarballs `abaco-v*` y los nombres históricos de docs siguen como están.
+recovery 19ª PROBADA sobre el tarball final (status 0, build 15.69s,
+666/666, oráculos caida+textos intactos).
+**M50 (v0.8.1):** commit `3440280`, tag `v0.8.1-m50`, suite
 666/666 `--workspace`, 0 warnings, humo 29/29 — CHAR Y STRINGS: EL TEXTO
 EXACTO SE PUEDE MEDIR. `Char` es UN byte EXACTO de la frontera (literal
 `#a` — solo ASCII: `#á` son DOS bytes UTF-8 y el byte es INDIVISIBLE;
@@ -113,6 +135,15 @@ ESPEJO, probado bit a bit con gcc); recovery 11ª PROBADA.
 
 | Documento | ID de Drive |
 |---|---|
+| README-v0.8.2-m51.md | `1xOmcXcVUlMHh430e3UW796bCG3jjjSld` |
+| ARQUITECTURA-v0.8.2-m51.md | `1X8CZlVmg74B0l6_DL8BEc30PltCzYZBQ` |
+| GOLDEN-CORPUS-v1-m51.md | `129uGs08QBzkakrgw-w0dE5E3Ovx_QUpT` |
+| EVALUACION-MADUREZ-v0.4-m51.md | `1s8EKcUmen-GrFbf9WNKa-ehf4r0dVJxx` |
+| RFC-0002-v0.3.48-m51.md | `1j9AqYUZDNQj4CJPBNDKiLzLLBofx954B` |
+| RFC-0003-v0.4.43-m51.md | `10LOhbGhQPw0go_QbRhYj3srwMyLnQGQJ` |
+| abada-lang-0.8.2.vsix | `1kjDhJfmQ4roUL1plFiRuWbSqO0BBZk3R` |
+| abada-v0.8.2-m51.tar.gz | `1XGT-Tc60vIjn_uxbuVeGEaV_DuC20GRb` |
+| MANIFIESTO-BACKUP-v0.8.2-m51.md | (este archivo) |
 | README-v0.8.1-m50.md | `1SzRuYIbd08kPyCjinFebJDQM-8AzwLTy` |
 | ARQUITECTURA-v0.8.1-m50.md | `1E-vAuFNqxo1QrHXmyDd2Nq0eXLG8scuX` |
 | GOLDEN-CORPUS-v1-m50.md | `1wwc9LzI8QkwRkaj49kz-2AhS92HMPgWl` |
@@ -201,8 +232,11 @@ ESPEJO, probado bit a bit con gcc); recovery 11ª PROBADA.
 
 | Doc | ID | Estado |
 |---|---|---|
-| RFC-0002 (reglas de tipado) | `1jM5E3Xk4rbLnEB9wJV3JBVAFTuqLtnuZ` | v0.3.47 · M50 |
-| RFC-0003 (sintaxis y gramática) | `1wfqJq_Faf-tsRKy_-jxhmeN-w8stoRHx` | v0.4.42 · M50 |
+| RFC-0002 (reglas de tipado) | `1j9AqYUZDNQj4CJPBNDKiLzLLBofx954B` | v0.3.48 · M51 |
+| RFC-0003 (sintaxis y gramática) | `10LOhbGhQPw0go_QbRhYj3srwMyLnQGQJ` | v0.4.43 · M51 |
+
+(v0.3.47 · M50: RFC-0002 `1jM5E3Xk4rbLnEB9wJV3JBVAFTuqLtnuZ` · RFC-0003
+`1wfqJq_Faf-tsRKy_-jxhmeN-w8stoRHx`.)
 
 (v0.3.46 · M49: RFC-0002 `1e4U5UwDzTsecDo-Fu9d4YUG_Zc-erh3W` · RFC-0003
 `1o3FZNgbLlS4PtZDzv8vMax2R9fm3XO_F`.)
@@ -214,7 +248,7 @@ ESPEJO, probado bit a bit con gcc); recovery 11ª PROBADA.
 · RFC-0003 `1clE27PpyHW8tQsBQYNdvkFCJ0kVD6O4wVZ33S7jbQ-s` — Docs vivos;
 desde M48 el sync es por ARCHIVO ⭐ con byte-parity garantizada.)
 
-## 4. Procedimiento de recuperación (PROBADO en M33, M35, M36–M49 y M50)
+## 4. Procedimiento de recuperación (PROBADO en M33, M35, M36–M50 y M51 ×3)
 
 El sandbox puede perder `.git`, `~/.cargo` y `target/` — la recuperación es
 determinista:
@@ -225,8 +259,8 @@ curl -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable --profil
 source ~/.cargo/env
 
 # 2. historial completo desde el ÚLTIMO tarball (incluye .git)
-tar xzf abaco-v0.8.1-m50.tar.gz -C /home/user .git
-git log --oneline -1   # 3440280 M50 (v0.8.1)
+tar xzf abada-v0.8.2-m51.tar.gz -C /home/user .git
+git log --oneline -1   # ae32318 M51 (v0.8.2) — EL RENOMBRE
 
 # 3. rebuild y verificación
 cd checker && cargo build --release --workspace
@@ -239,7 +273,18 @@ persisten en el workspace local — la historia tiene redundancia doble
 (local + Drive) y los docs viven en TRES capas: workspace, tarball y
 archivo individual ⭐.
 
-**Actualizado hasta M50 (v0.8.1):** docs individuales m50 en Drive ⭐ —
+**Actualizado hasta M51 (v0.8.2):** docs individuales m51 en Drive ⭐ —
+README-v0.8.2-m51.md `1xOmcXcVUlMHh430e3UW796bCG3jjjSld` ·
+ARQUITECTURA-v0.8.2-m51.md `1X8CZlVmg74B0l6_DL8BEc30PltCzYZBQ` ·
+GOLDEN-CORPUS-v1-m51.md `129uGs08QBzkakrgw-w0dE5E3Ovx_QUpT` ·
+EVALUACION-MADUREZ-v0.4-m51.md `1s8EKcUmen-GrFbf9WNKa-ehf4r0dVJxx` ·
+RFC-0002-v0.3.48-m51.md `1j9AqYUZDNQj4CJPBNDKiLzLLBofx954B` ·
+RFC-0003-v0.4.43-m51.md `10LOhbGhQPw0go_QbRhYj3srwMyLnQGQJ` ·
+abada-lang-0.8.2.vsix `1kjDhJfmQ4roUL1plFiRuWbSqO0BBZk3R` ·
+abada-v0.8.2-m51.tar.gz `1XGT-Tc60vIjn_uxbuVeGEaV_DuC20GRb` ·
+MANIFIESTO-BACKUP-v0.8.2-m51.md — este archivo.
+
+**Hasta M50 (v0.8.1):** docs individuales m50 en Drive ⭐ —
 README-v0.8.1-m50.md `1SzRuYIbd08kPyCjinFebJDQM-8AzwLTy` ·
 ARQUITECTURA-v0.8.1-m50.md `1E-vAuFNqxo1QrHXmyDd2Nq0eXLG8scuX` ·
 GOLDEN-CORPUS-v1-m50.md `1wwc9LzI8QkwRkaj49kz-2AhS92HMPgWl` ·

@@ -1094,7 +1094,7 @@ tests y el CLI no cambian de API).
   entrada documentado de abada_syntax.
 - **Documentación profesional nueva**: README raíz; docs/ARQUITECTURA.md
   (principios, grafo de crates, pipeline, decisiones clave, testing);
-  docs/ABACO-VS-LEAN.md (comparación honesta con el asistente de
+  docs/ABADA-VS-LEAN.md (comparación honesta con el asistente de
   demostración: en Lean la PRUEBA es el programa; en Ábada el PROGRAMA
   es la garantía).
 

@@ -122,3 +122,10 @@ de confianza), mathlib (la biblioteca matemática formal más grande),
 proyectos históricos como el Liquid Tensor Experiment que muestran el
 modelo de trabajo interactivo. Ábada: RFC-0001/0002/0003, GOLDEN-CORPUS
 (vectores 1–177), EVALUACION-MADUREZ.*
+
+---
+
+*Nota M51 (2026-11-27): el documento se llamó `ABACO-VS-LEAN.md` hasta M50;
+el renombre Ábaco → Ábada (v0.8.2) alcanza también a los docs VIVOS. El
+snapshot histórico `ABACO-VS-LEAN-v0.5.0-m33.md` en Drive conserva su
+nombre como hecho histórico (la historia no se reescribe).*

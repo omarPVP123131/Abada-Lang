@@ -94,7 +94,7 @@ Workspace de **siete crates** con dependencias unidireccionales (hoja → raíz)
 | `abada_checker` | facade con la API histórica + CLI único |
 
 Documentación completa: [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) ·
-[`docs/ABACO-VS-LEAN.md`](docs/ABACO-VS-LEAN.md) (vs. Lean, el asistente de
+[`docs/ABADA-VS-LEAN.md`](docs/ABADA-VS-LEAN.md) (vs. Lean, el asistente de
 demostración) · los cuatro RFC vivos en [`docs/rfc/`](docs/rfc/) ·
 [GOLDEN-CORPUS](docs/GOLDEN-CORPUS-v1.md) (oráculos exactos, vectores 1–177) ·
 [EVALUACION-MADUREZ](docs/EVALUACION-MADUREZ-v0.4.md).
