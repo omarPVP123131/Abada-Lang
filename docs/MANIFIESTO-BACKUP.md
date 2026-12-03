@@ -41,9 +41,9 @@ individuales ⭐. La historia completa es **33/33 tarballs** en Drive.
 | abaco-v0.7.0-m48.tar.gz | `18Bw1JXT7JuLKN1G7R-Vdr1u7UMzRy0rA` | M48 (las tres fronteras v0.7.0) |
 | abaco-v0.8.0-m49.tar.gz | `1mrNftqI_413DQkZShBWaUVN2MD0-e0nh` | M49 (postcondición + VSIX + fuzz v0.8.0) |
 | abaco-v0.8.1-m50.tar.gz | `1g2b2A4u1RWerGe0NY-rsUDROlsb96s1h` | M50 (Char + strings v0.8.1) |
-| abada-v0.8.2-m51.tar.gz | `1XGT-Tc60vIjn_uxbuVeGEaV_DuC20GRb` | M51 (RENOMBRE Ábaco→Ábada v0.8.2) |
+| abada-v0.8.2-m51.tar.gz | `1cpvDj8bcaekSnMzae-EDqO7YEi-oHcFX` | M51 (RENOMBRE Ábaco→Ábada v0.8.2) |
 
-**Estado actual (M51, v0.8.2):** commit `ae32318`, tag `v0.8.2-m51`, suite
+**Estado actual (M51, v0.8.2):** commit `c0fa693`, tag `v0.8.2-m51`, suite
 666/666 `--workspace`, 0 warnings ×2 (build + tests), humo 29/29 — **EL
 RENOMBRE: ÁBACO → ÁBADA, IDENTIDAD PROPIA**. Criterio de adopción (4
 candidatos en la web): el nombre con MENOS colisiones en software — Abax
@@ -55,7 +55,8 @@ TODOS los vectores GOLDEN — `Ábada` = 6 bytes UTF-8, exactamente como
 `Ábaco`: la honestidad del byte se conserva byte a byte. CAMBIA: crates
 `abada-*` (6 git mv con historial), binario `abada_checker`, VSIX
 `abada-lang-0.8.2`, paquetes `abada.pkg`/`abada.lock`, id de lenguaje LSP
-`abada`, y los 39 `abaco_*` de gen/*.c (drivers C del entregable M3 — el
+`abada`, el doc vivo ABACO-VS-LEAN → `ABADA-VS-LEAN.md` (con sus 4
+referencias vivas; históricos preservados), y los 39 `abaco_*` de gen/*.c (drivers C del entregable M3 — el
 último resto que el primer barrido no vio: 1 test rojo → 666 verdes).
 Corrección honesta: el vector 72 de GOLDEN decía `abaco v0.4 (ROM: …)` y
 el oráculo real de version() es `stdcliente v0.4 (ROM: money+stat+si)`.
@@ -135,14 +136,15 @@ ESPEJO, probado bit a bit con gcc); recovery 11ª PROBADA.
 
 | Documento | ID de Drive |
 |---|---|
-| README-v0.8.2-m51.md | `1xOmcXcVUlMHh430e3UW796bCG3jjjSld` |
+| README-v0.8.2-m51.md | `1He8Zagp8IneEguwvEgYf3RmonPHXyvRg` |
 | ARQUITECTURA-v0.8.2-m51.md | `1X8CZlVmg74B0l6_DL8BEc30PltCzYZBQ` |
-| GOLDEN-CORPUS-v1-m51.md | `129uGs08QBzkakrgw-w0dE5E3Ovx_QUpT` |
-| EVALUACION-MADUREZ-v0.4-m51.md | `1s8EKcUmen-GrFbf9WNKa-ehf4r0dVJxx` |
+| GOLDEN-CORPUS-v1-m51.md | `1TvQJoK6l0dZfsAOzFipsF_m03r_xZxPy` |
+| EVALUACION-MADUREZ-v0.4-m51.md | `17-xmml4BxJfDzi0dVT87slBDE7ENvJ5O` |
+| ABADA-VS-LEAN-v0.8.2-m51.md | `1vUixZ_udmUEDubk5IOC6B4mf-CMCP-rU` |
 | RFC-0002-v0.3.48-m51.md | `1j9AqYUZDNQj4CJPBNDKiLzLLBofx954B` |
 | RFC-0003-v0.4.43-m51.md | `10LOhbGhQPw0go_QbRhYj3srwMyLnQGQJ` |
 | abada-lang-0.8.2.vsix | `1kjDhJfmQ4roUL1plFiRuWbSqO0BBZk3R` |
-| abada-v0.8.2-m51.tar.gz | `1XGT-Tc60vIjn_uxbuVeGEaV_DuC20GRb` |
+| abada-v0.8.2-m51.tar.gz | `1cpvDj8bcaekSnMzae-EDqO7YEi-oHcFX` |
 | MANIFIESTO-BACKUP-v0.8.2-m51.md | (este archivo) |
 | README-v0.8.1-m50.md | `1SzRuYIbd08kPyCjinFebJDQM-8AzwLTy` |
 | ARQUITECTURA-v0.8.1-m50.md | `1E-vAuFNqxo1QrHXmyDd2Nq0eXLG8scuX` |
@@ -260,7 +262,7 @@ source ~/.cargo/env
 
 # 2. historial completo desde el ÚLTIMO tarball (incluye .git)
 tar xzf abada-v0.8.2-m51.tar.gz -C /home/user .git
-git log --oneline -1   # ae32318 M51 (v0.8.2) — EL RENOMBRE
+git log --oneline -1   # c0fa693 M51 (v0.8.2) — EL RENOMBRE
 
 # 3. rebuild y verificación
 cd checker && cargo build --release --workspace
@@ -274,14 +276,15 @@ persisten en el workspace local — la historia tiene redundancia doble
 archivo individual ⭐.
 
 **Actualizado hasta M51 (v0.8.2):** docs individuales m51 en Drive ⭐ —
-README-v0.8.2-m51.md `1xOmcXcVUlMHh430e3UW796bCG3jjjSld` ·
+README-v0.8.2-m51.md `1He8Zagp8IneEguwvEgYf3RmonPHXyvRg` ·
 ARQUITECTURA-v0.8.2-m51.md `1X8CZlVmg74B0l6_DL8BEc30PltCzYZBQ` ·
-GOLDEN-CORPUS-v1-m51.md `129uGs08QBzkakrgw-w0dE5E3Ovx_QUpT` ·
-EVALUACION-MADUREZ-v0.4-m51.md `1s8EKcUmen-GrFbf9WNKa-ehf4r0dVJxx` ·
+GOLDEN-CORPUS-v1-m51.md `1TvQJoK6l0dZfsAOzFipsF_m03r_xZxPy` ·
+EVALUACION-MADUREZ-v0.4-m51.md `17-xmml4BxJfDzi0dVT87slBDE7ENvJ5O` ·
+ABADA-VS-LEAN-v0.8.2-m51.md `1vUixZ_udmUEDubk5IOC6B4mf-CMCP-rU` ·
 RFC-0002-v0.3.48-m51.md `1j9AqYUZDNQj4CJPBNDKiLzLLBofx954B` ·
 RFC-0003-v0.4.43-m51.md `10LOhbGhQPw0go_QbRhYj3srwMyLnQGQJ` ·
 abada-lang-0.8.2.vsix `1kjDhJfmQ4roUL1plFiRuWbSqO0BBZk3R` ·
-abada-v0.8.2-m51.tar.gz `1XGT-Tc60vIjn_uxbuVeGEaV_DuC20GRb` ·
+abada-v0.8.2-m51.tar.gz `1cpvDj8bcaekSnMzae-EDqO7YEi-oHcFX` ·
 MANIFIESTO-BACKUP-v0.8.2-m51.md — este archivo.
 
 **Hasta M50 (v0.8.1):** docs individuales m50 en Drive ⭐ —
