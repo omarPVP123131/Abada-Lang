@@ -42,7 +42,9 @@ pub enum EnsuresModo {
     /// Los args de la cláusula se infieren en el ctx actual (firma del callee).
     Firma,
     /// Enlace posicional: (intervalo, escala) por cada param de la propiedad.
-    CallSite(Vec<(Interval, u8)>),
+    /// M49: el 2º elemento es el intervalo REAL del RETORNO del callee —
+    /// la ligadura de `resultado` en la descarga (postcondición).
+    CallSite(Vec<(Interval, u8)>, Option<(Interval, u8)>),
 }
 
 /// Resultado de verificar un módulo.
@@ -772,12 +774,68 @@ impl<'a> FnCtx<'a> {
         let mut prev = Vec::new();
         let mut enlazados = Vec::new();
         let en_firma = matches!(modo, EnsuresModo::Firma);
-        let mut ivs_call: std::vec::IntoIter<(Interval, u8)> = match modo {
+        let mut ivs_call: std::vec::IntoIter<(Interval, u8)> = match &modo {
             EnsuresModo::Firma => Vec::new().into_iter(),
-            EnsuresModo::CallSite(ivs) => ivs.into_iter(),
+            EnsuresModo::CallSite(ivs, _) => ivs.clone().into_iter(),
         };
+        // M49 — la postcondición: `resultado` liga al VALOR DE RETORNO dentro
+        // de la descarga. En FIRMA es el intervalo DECLARADO del retorno; en
+        // CALL SITE, el intervalo REAL calculado para la llamada. Si la
+        // cláusula (o el cuerpo) refiere `resultado` y el retorno no es un
+        // escalar Exact descargable → NoDemostrable con contraejemplo honesto
+        // (el E0211 estático vive en Env::build).
+        let ret_iv: Option<(Interval, u8)> = if en_firma {
+            // El ret del CALLEE es el ret del FnCtx que descarga la firma.
+            let rt = &self.ret;
+            match rt {
+                crate::env::ResolvedType::Dec(i) => {
+                    Some((declared_interval(rt), i.ty.scale))
+                }
+                _ => None,
+            }
+        } else if let EnsuresModo::CallSite(_, r) = &modo {
+            *r
+        } else {
+            None
+        };
+        if item.usa_resultado() {
+            match ret_iv {
+                Some((iv, sc)) => {
+                    prev.push(("resultado".to_string(), self.locals.insert(
+                        "resultado".to_string(),
+                        Local::Typed(
+                            crate::env::ResolvedType::Dec(crate::env::DecimalInfo {
+                                ty: abaco_domain::decimal::DecimalType { digits: 38, scale: sc, unit: Default::default() },
+                                range: None,
+                            }),
+                            false,
+                            iv,
+                        ),
+                    )));
+                }
+                None => {
+                    *contra = format!(
+                        "la cláusula refiere `resultado` pero el retorno no es un escalar Exact descargable · cuerpo: {}",
+                        item.body.show()
+                    );
+                    return Ok(EnsuresVeredicto::NoDemostrable);
+                }
+            }
+        }
         for (pi, (pn, pt)) in item.params.iter().enumerate() {
-            let (iv, sc) = if en_firma {
+            // M49: si el arg de la cláusula es `resultado`, el intervalo es
+            // el del RETORNO del callee (no el posicional de la llamada).
+            let es_resultado = !en_firma
+                && item.args.get(pi).map(|a| matches!(&a.kind, ExprKind::Ident(n) if n == "resultado")).unwrap_or(false);
+            let (iv, sc) = if es_resultado {
+                match ret_iv {
+                    Some(p) => p,
+                    None => {
+                        *contra = format!("la cláusula refiere `resultado` sin retorno descargable · cuerpo: {}", item.body.show());
+                        return Ok(EnsuresVeredicto::NoDemostrable);
+                    }
+                }
+            } else if en_firma {
                 let ae = &item.args[pi];
                 let sig = self
                     .infer(ae)
@@ -802,18 +860,12 @@ impl<'a> FnCtx<'a> {
             enlazados.push((pn.clone(), iv, sc));
             prev.push((pn.clone(), self.locals.insert(pn.clone(), Local::Typed(pt.clone(), false, iv))));
         }
-        // 2. Decidir el cuerpo (una comparación — E0208 en Env::build).
-        let veredicto = match &item.body.kind {
-            ExprKind::Cmp { op, lhs, rhs } => {
-                if matches!(self.infer(&item.body), Ok(Sig::Bool)) {
-                    match self.prove_cmp(*op, lhs, rhs) {
-                        Some(true) => EnsuresVeredicto::Demostrada,
-                        _ => EnsuresVeredicto::NoDemostrable,
-                    }
-                } else {
-                    EnsuresVeredicto::NoDemostrable
-                }
-            }
+        // 2. Decidir el cuerpo (comparación o combinación booleana — M49).
+        //    AND: ambos lados demostrables; OR: al menos uno (SOUND: si P
+        //    vale en todos los estados, P∨Q también); NOT: el opuesto. La
+        //    inferencia del cuerpo valida que TODO es Boolean.
+        let veredicto = match self.prove_bool(&item.body) {
+            Some(true) => EnsuresVeredicto::Demostrada,
             _ => EnsuresVeredicto::NoDemostrable,
         };
         // 3. Restaurar el contexto del llamador (el cuerpo puede referir
@@ -840,6 +892,35 @@ impl<'a> FnCtx<'a> {
 
     /// Demuestra `lhs op rhs` con intervalos exactos: calcula el intervalo de
     /// `lhs − rhs` alineado a la escala máxima y contrasta contra 0.
+    /// M49: decisión booleana recursiva para cuerpos de propiedad con
+    /// and/or/not — AND exige ambos, OR basta con uno (sound con intervalos
+    /// conservadores), NOT niega. Cmp cae al solver de intervalos (M34).
+    fn prove_bool(&mut self, e: &Expr) -> Option<bool> {
+        use abaco_lang::ast::ExprKind as E;
+        match &e.kind {
+            E::Cmp { op, lhs, rhs } => {
+                if !matches!(self.infer(e), Ok(Sig::Bool)) {
+                    return None;
+                }
+                self.prove_cmp(*op, lhs, rhs)
+            }
+            E::And(a, b) => match (self.prove_bool(a), self.prove_bool(b)) {
+                (Some(true), Some(true)) => Some(true),
+                (Some(false), _) | (_, Some(false)) => Some(false),
+                _ => None,
+            },
+            E::Or(a, b) => match (self.prove_bool(a), self.prove_bool(b)) {
+                (Some(true), _) | (_, Some(true)) => Some(true),
+                (Some(false), Some(false)) => Some(false),
+                _ => None,
+            },
+            E::Not(a) => self.prove_bool(a).map(|b| !b),
+            E::True => Some(true),
+            E::False => Some(false),
+            _ => None,
+        }
+    }
+
     fn prove_cmp(&mut self, op: abaco_lang::ast::CmpOp, lhs: &Expr, rhs: &Expr) -> Option<bool> {
         use abaco_lang::ast::CmpOp as C;
         // Comparación entre literales flotantes (M4): sus valores son

@@ -132,17 +132,15 @@ fn m12_retorno_cstr_interp() {
 }
 
 #[test]
-fn m12_param_cstr_rechazado_e9990() {
+fn m12_param_cstr_aceptado_passthrough() {
+    // M49: el parámetro CStr es PASSTHROUGH de frontera — la cadena entra y
+    // sale EXACTA (one check at the border); el checker no ve el contenido.
     let m = parse_module(
-        "module m;\nfunction f(s : CStr) -> Decimal<12, 2> is\nbegin\n    return 0;\nend f;\n",
+        "module m;\nfunction f(s : CStr) -> CStr is\nbegin\n    return s;\nend f;\n",
     )
     .expect("parse");
-    let r = check::project_env(&m, &[])
-        .err()
-        .expect("un parámetro CStr se rechaza al construir la firma del proyecto")
-        .render();
-    assert!(r.contains("E9990"), "{}", r);
-    assert!(r.contains("solo como RETORNO"), "{}", r);
+    let r = check::project_env(&m, &[]);
+    assert!(r.is_ok(), "el parámetro CStr es passthrough de frontera: {:?}", r.map(|_| ()));
 }
 
 #[test]

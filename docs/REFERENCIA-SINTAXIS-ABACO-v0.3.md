@@ -105,6 +105,8 @@ checked(x)?                             -- propagación de Result al retorno
 - **Anotaciones**: una anotación de `let` que difiera de la inferencia es error `E0205` — la spec nunca diverge del código
 - **`texto(e1, e2, …)` (M48)**: composición de texto EXACTA — devuelve una cadena de frontera `CStr` con el MISMO render verificado de `print` (decimales a su escala, intervalos `lo..hi`, matrices `[a, b; c, d]`, `Ok(x)`/`Err(E…)`, booleanos, enteros); se anida (el resultado de un `texto` entra como argumento de otro) y un flotante Approx dentro es `E9990` — el texto exacto no improvisa
 - **La trivia es código (M48)**: los comentarios `--` sobreviven al formateador canónico (`--fmt` conserva el banner, las notas antes de cada decl y los trailing de línea) y el formatter es IDEMPOTENTE byte a byte — `--fmt --fmt x` == `--fmt x`
+- **Postcondiciones (M49)**: `ensures P(resultado);` — el identificador reservado `resultado` liga al valor de RETORNO en la descarga (E0209 en cada call site con contraejemplo; E0211 si el retorno no es escalar Exact); los cuerpos de `property` admiten `and`/`or`/`not` sobre comparaciones lineales (E0902 si un operando no es booleano)
+- **CStr como parámetro (M49)**: la cadena de frontera ENTRA a las funciones — passthrough exacto (`const char *` en el ABI); el checker no ve el contenido y no hay operaciones de texto fuera de `texto()`
 
 ## Códigos de error (catálogo completo: RFC-0002 Apéndice B)
 

@@ -340,6 +340,10 @@ pub enum Shape {
     /// M47: un intervalo Exact — dos fronteras aba_i128 (lo, hi) por valor;
     /// la escala viaja en runtime (el typedef aba_iv ya la porta).
     Iv,
+    /// M49: una cadena de frontera — `const char *` en el ABI; el contenido
+    /// es RUNTIME EXACTO (entra verificado, sale verificado; sin operaciones
+    /// de contenido: solo passthrough y composición con `texto`).
+    Str,
 }
 
 /// Forma del retorno.
@@ -500,6 +504,7 @@ pub fn listing(m: &IrModule) -> String {
                 Shape::F32 => format!("{}: f32", n),
                 Shape::MatF64 => format!("{}: fmat", n),
                 Shape::Iv => format!("{}: iv", n),
+                Shape::Str => format!("{}: str", n),
             })
             .collect::<Vec<_>>()
             .join(", ");

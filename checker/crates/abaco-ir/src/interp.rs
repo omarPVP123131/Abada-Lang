@@ -199,6 +199,9 @@ impl Interp {
                 // M47: frontera de intervalos — el harness pasa literales a
                 // escala 0; el parámetro Iv NO alinea (la escala es del valor).
                 Val::Iv { .. } if f.params[i].1 == super::Shape::Iv => a.clone(),
+                // M49: la cadena de frontera pasa CRUDA (el contenido es
+                // runtime — el intérprete no alinea ni transforma).
+                Val::Str(..) if f.params[i].1 == super::Shape::Str => a.clone(),
                 Val::Mat { rows, cols, data } if f.kinds[i] == super::Kind::Mat => {
                     let mut out = Vec::with_capacity(data.len());
                     let mut bad = false;

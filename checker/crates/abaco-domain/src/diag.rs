@@ -58,6 +58,10 @@ pub enum DiagCode {
     E0209,
     /// M34: propiedad duplicada (dos `property` con el mismo nombre).
     E0210,
+    /// M49: la cláusula `ensures` refiere `resultado` pero el retorno de la
+    /// función no es un escalar Exact (Decimal/Int) — la postcondición solo
+    /// se descarga sobre valores con intervalos.
+    E0211,
     /// Unidades incompatibles (vectores de exponentes distintos).
     E0301,
     /// Dimensiones no unificables (con contraejemplo).
@@ -97,6 +101,9 @@ pub enum DiagCode {
     E0808,
     /// Error de sintaxis (familia E09xx, introducida con el parser de M1).
     E0900,
+    /// M49: los operandos de `and`/`or`/`not` deben ser booleanos (sin
+    /// coerción, R5).
+    E0902,
     /// Interno: operación definida en la spec pero no implementada en el prototipo.
     E9990,
 }
@@ -117,6 +124,7 @@ impl DiagCode {
             Self::E0208 => "E0208",
             Self::E0209 => "E0209",
             Self::E0210 => "E0210",
+            Self::E0211 => "E0211",
             Self::E0301 => "E0301",
             Self::E0401 => "E0401",
             Self::E0402 => "E0402",
@@ -134,6 +142,7 @@ impl DiagCode {
             Self::E0807 => "E0807",
             Self::E0808 => "E0808",
             Self::E0900 => "E0900",
+            Self::E0902 => "E0902",
             Self::E9990 => "E9990",
         }
     }
@@ -153,6 +162,7 @@ impl DiagCode {
             Self::E0208 => 208,
             Self::E0209 => 209,
             Self::E0210 => 210,
+            Self::E0211 => 211,
             Self::E0301 => 301,
             Self::E0401 => 401,
             Self::E0402 => 402,
@@ -170,6 +180,7 @@ impl DiagCode {
             Self::E0807 => 807,
             Self::E0808 => 808,
             Self::E0900 => 900,
+            Self::E0902 => 902,
             Self::E9990 => 9990,
         }
     }
@@ -238,6 +249,8 @@ impl DiagCode {
             Self::E0208 => "el cuerpo de una property es UNA comparación lineal (las propiedades se descargan por intervalos exactos)",
             Self::E0209 => "ajusta el call site a la propiedad del callee (el contraejemplo señala el argumento violador)",
             Self::E0210 => "borra o renombra la property duplicada",
+            Self::E0211 => "retorna Decimal (o elimina `resultado` de la cláusula): la postcondición solo se descarga sobre escalares Exact",
+            Self::E0902 => "reescribe los operandos para que ambos sean Boolean (sin coerción entre universos)",
             Self::E0301 => "corrige la fórmula o introduce la unidad compuesta correcta (el álgebra de unidades es parte del contrato)",
             Self::E0401 => "unifica las dimensiones declaradas de la matriz (revisa N×M en la firma)",
             Self::E0402 => "acota el genérico con `: Dim in 1..K` (la cota alimenta el intervalo del conteo)",
@@ -274,6 +287,8 @@ impl DiagCode {
             Self::E0208 => "el cuerpo de la propiedad no es una comparación",
             Self::E0209 => "call site viola la propiedad ensures",
             Self::E0210 => "propiedad duplicada",
+            Self::E0211 => "`resultado` sobre un retorno no descargable",
+            Self::E0902 => "operandos booleanos requeridos",
             Self::E0301 => "unidades incompatibles",
             Self::E0401 => "dimensiones no unificables",
             Self::E0402 => "dimensión fuera del alcance lineal v0.1",

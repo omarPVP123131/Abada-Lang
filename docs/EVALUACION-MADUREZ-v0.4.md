@@ -354,3 +354,16 @@ roadmap M15+.
   espejo Rust/C byte a byte (anillo de buffers 256×1 KB para el texto
   anidado), flotante Approx → E9990 honesto. 637 tests (m48 añade 10),
   humo 28/28. Las fronteras §6 de ARQUITECTURA quedan TODAS cerradas.
+- **M49 ✓ — postcondición + cadena param + VSIX + fuzz (v0.8.0)** (entregada):
+  (1) `ensures positivo(resultado)` — la postcondición del destilado de
+  Lean: `resultado` liga al RETORNO en la descarga (E0209 por call site
+  con contraejemplo; E0211 estático sobre retornos no escalares); and/or/
+  not verificados en los cuerpos de property (E0208 relajado, E0902 sin
+  coerción, OR sound); (2) CStr como PARÁMETRO — passthrough exacto
+  `const char *`, espejo gcc byte a byte; (3) la extensión VS Code
+  (abaco-lang-0.7.0.vsix) empaqueta el LSP completo; (4) FUZZING
+  determinista (m49f: no panic ×3000 bytes arbitrarios + truncamientos;
+  idempotencia del formatter en el corpus fuzzeado) y bench del oráculo
+  en la suite. 651 tests (m49 añade 14), humo 28/28. Pendiente v0.9:
+  propiedades exportables con el paquete, O-6/O-7 (versión de módulo y
+  cotas inline).

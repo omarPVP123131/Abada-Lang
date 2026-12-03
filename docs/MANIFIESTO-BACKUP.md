@@ -3,7 +3,7 @@
 El respaldo del proyecto es **auditable**: cada artefacto tiene ID de Drive
 y procedimiento de recuperación probado. Política: cada cierre de hito sube
 (a) tarball ⭐ con `.git` incluido y (b) los docs que cambian como archivos
-individuales ⭐. La historia completa es **29/29 tarballs** en Drive.
+individuales ⭐. La historia completa es **30/30 tarballs** en Drive.
 
 ## 1. Tarballs (histórico completo, todos ⭐)
 
@@ -38,20 +38,35 @@ individuales ⭐. La historia completa es **29/29 tarballs** en Drive.
 | abaco-v0.6.3-m45.tar.gz | `17XJFM8A0yldelkqHoppK1WoQ16KKMyaY` | M45 (errprop simbólica v0.6.3) |
 | abaco-v0.6.4-m46.tar.gz | `1WOqvwGkCt9jiXlTEAAc9jn8XiENsQ7L-` | M46 (registro de paquetes v0.6.4) |
 | abaco-v0.6.5-m47.tar.gz | `1tyuQKxIJ4jTgHVeFYo_OfkZQ_dglHbpi` | M47 (intervalos con unidades v0.6.5) |
+| abaco-v0.7.0-m48.tar.gz | `18Bw1JXT7JuLKN1G7R-Vdr1u7UMzRy0rA` | M48 (las tres fronteras v0.7.0) |
 
-**Estado actual (M47, v0.6.5):** commit `8a36c5b`, tag `v0.6.5-m47`, suite
-627/627 `--workspace`, 0 warnings, humo 28/28 — LOS INTERVALOS CON
-UNIDADES Y COMO PARÁMETRO (el marquee desde M43): el literal `a..b` PORTA
-la unidad común de sus extremos (E0301 si divergen); la anotación
-`intervalo[u]` contrata la unidad en retorno, parámetros y let anotado
-(E0301 con adopción flex del literal desnudo); el parámetro `intervalo`
-es de primera clase (Shape::Iv en el IR, aba_iv en el ABI C, frame en el
-intérprete); 'lo/'hi/'width proyectan CON la unidad, Neg la preserva y
-Mul/'div COMONEN unidades (m/s²·s² → m); la membresía `in` respeta el
-contrato; statics M43 kind-only intactos; el 28º cliente caida.aba
-demuestra d = ½·g·t² EXACTO [19.5800000, 30.6562500] m con g y t MEDIDOS;
-recovery 14ª PROBADA desde este tarball (árbol limpio, build release
-16.17s, m47 18/18, humo 28/28).
+**Estado actual (M48, v0.7.0):** commit `82516d9`, tag `v0.7.0-m48`, suite
+637/637 `--workspace`, 0 warnings, humo 28/28 — LAS TRES FRONTERAS DE
+ARQUITECTURA §6 CERRADAS A LA VEZ: (1) la TRIVIA del lexer en el AST —
+el formatter canónico CONSERVA los comentarios `--` (banner, notas antes
+de cada decl, trailing de línea) y es IDEMPOTENTE byte a byte sobre TODO
+el corpus (fmt(fmt(x))==fmt(x) probado; round-trip estructural); el AST
+porta spans de module/unit/type/const; (2) el LSP con scopes de referencia
+REALES — documentSymbol completo (unit→23, type→11, const→14,
+function→12), semanticTokens/full con leyenda estable que INCLUYE
+comment(16), documentHighlight por scope (el param `x` de f no se resalta
+dentro de g), go-to-def de la ROM al archivo REAL `stdlib/*.aba`; (3)
+`texto(e1, …) -> CStr` — composición de texto EXACTA con el MISMO render
+de M44, espejo Rust/C byte a byte (anillo de buffers 256×1 KB para el
+texto anidado), flotante Approx → E9990 honesto; recovery 16ª PROBADA
+desde este tarball (árbol limpio, build release 15.83s, 637/637, humo
+28/28, oráculos caida intactos).
+**M47 (v0.6.5):** commit `8a36c5b` — LOS INTERVALOS CON UNIDADES Y COMO
+PARÁMETRO (el marquee desde M43): el literal `a..b` PORTA la unidad común
+de sus extremos (E0301 si divergen); la anotación `intervalo[u]` contrata
+la unidad en retorno, parámetros y let anotado (E0301 con adopción flex
+del literal desnudo); el parámetro `intervalo` es de primera clase
+(Shape::Iv en el IR, aba_iv en el ABI C, frame en el intérprete);
+'lo/'hi/'width proyectan CON la unidad, Neg la preserva y Mul/'div
+COMONEN unidades (m/s²·s² → m); la membresía `in` respeta el contrato;
+statics M43 kind-only intactos; el 28º cliente caida.aba demuestra
+d = ½·g·t² EXACTO [19.5800000, 30.6562500] m con g y t MEDIDOS;
+recovery 14ª PROBADA (build 16.17s, m47 18/18).
 **M46 (v0.6.4):** commit `a50c59b` — el registro remoto de paquetes
 (publish/fetch/list sobre directorio-remoto; versión INMUTABLE PKG-E0403;
 el registro NO PUEDE MENTIR PKG-E0404); recovery 13ª PROBADA.
@@ -71,6 +86,13 @@ ESPEJO, probado bit a bit con gcc); recovery 11ª PROBADA.
 
 | Documento | ID de Drive |
 |---|---|
+| README-v0.7.0-m48.md | `16ABvYSrDoAbbYOnzMvXo8gOK-IPkKXEL` |
+| ARQUITECTURA-v0.7.0-m48.md | `1KEtTd9QU61-NGdwhYbLHEXDtKQPU_E8-` |
+| GOLDEN-CORPUS-v1-m48.md | `15pk4KRJMipaaKprxrAS_s9IGnv7HVjHx` |
+| EVALUACION-MADUREZ-v0.4-m48.md | `1NSmzrqj6RNubaRjHW8fv6VBv_9ReD2Di` |
+| RFC-0002-v0.3.45-m48.md | `12rxFgFYyy4mse5KfBA2bXqTvALL0o0WF` |
+| RFC-0003-v0.4.40-m48.md | `12QhHyqzMMi-5FiPnnEV2owQ2B9PfI_rx` |
+| MANIFIESTO-BACKUP-v0.7.0-m48.md | `1lhQz8nvRvp-sxUOifOju1Rnu9Vq0K_u_` |
 | README-v0.6.5-m47.md | `1q1audIk5bw-emEa7Gob-WhtShgKhkIt-` |
 | ARQUITECTURA-v0.6.5-m47.md | `1v2s-7d3jaMsnWXaTAV8L1sQMu4Hbvnzl` |
 | GOLDEN-CORPUS-v1-m47.md | `1D1BQkzASULpoaVMvny8S-Kng5XYz4Jx2` |
@@ -136,10 +158,14 @@ ESPEJO, probado bit a bit con gcc); recovery 11ª PROBADA.
 
 | Doc | ID | Estado |
 |---|---|---|
-| RFC-0002 (reglas de tipado) | `1wWsyoblfX2E5YBAuUyqlkGH0JNLRU3WEM1lZvmXvmcg` | v0.3.44 · M47 |
-| RFC-0003 (sintaxis y gramática) | `1clE27PpyHW8tQsBQYNdvkFCJ0kVD6O4wVZ33S7jbQ-s` | v0.4.39 · M47 |
+| RFC-0002 (reglas de tipado) | `12rxFgFYyy4mse5KfBA2bXqTvALL0o0WF` | v0.3.45 · M48 |
+| RFC-0003 (sintaxis y gramática) | `12QhHyqzMMi-5FiPnnEV2owQ2B9PfI_rx` | v0.4.40 · M48 |
 
-## 4. Procedimiento de recuperación (PROBADO en M33, M35, M36–M46 y M47)
+(v0.3.44 · M47: RFC-0002 `1wWsyoblfX2E5YBAuUyqlkGH0JNLRU3WEM1lZvmXvmcg`
+· RFC-0003 `1clE27PpyHW8tQsBQYNdvkFCJ0kVD6O4wVZ33S7jbQ-s` — Docs vivos;
+desde M48 el sync es por ARCHIVO ⭐ con byte-parity garantizada.)
+
+## 4. Procedimiento de recuperación (PROBADO en M33, M35, M36–M47 y M48)
 
 El sandbox puede perder `.git`, `~/.cargo` y `target/` — la recuperación es
 determinista:
@@ -150,12 +176,12 @@ curl -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable --profil
 source ~/.cargo/env
 
 # 2. historial completo desde el ÚLTIMO tarball (incluye .git)
-tar xzf abaco-v0.6.5-m47.tar.gz -C /home/user .git
-git log --oneline -1   # 8a36c5b M47 (v0.6.5)
+tar xzf abaco-v0.7.0-m48.tar.gz -C /home/user .git
+git log --oneline -1   # 82516d9 M48 (v0.7.0)
 
 # 3. rebuild y verificación
 cd checker && cargo build --release --workspace
-cargo test --release --workspace   # 627/627
+cargo test --release --workspace   # 637/637
 ```
 
 Probado: el árbol restaurado coincide **byte a byte** con el commit
@@ -163,6 +189,15 @@ Probado: el árbol restaurado coincide **byte a byte** con el commit
 persisten en el workspace local — la historia tiene redundancia doble
 (local + Drive) y los docs viven en TRES capas: workspace, tarball y
 archivo individual ⭐.
+
+**Actualizado hasta M48 (v0.7.0):** docs individuales m48 en Drive ⭐ —
+README-v0.7.0-m48.md `16ABvYSrDoAbbYOnzMvXo8gOK-IPkKXEL` ·
+ARQUITECTURA-v0.7.0-m48.md `1KEtTd9QU61-NGdwhYbLHEXDtKQPU_E8-` ·
+GOLDEN-CORPUS-v1-m48.md `15pk4KRJMipaaKprxrAS_s9IGnv7HVjHx` ·
+EVALUACION-MADUREZ-v0.4-m48.md `1NSmzrqj6RNubaRjHW8fv6VBv_9ReD2Di` ·
+RFC-0002-v0.3.45-m48.md `12rxFgFYyy4mse5KfBA2bXqTvALL0o0WF` ·
+RFC-0003-v0.4.40-m48.md `12QhHyqzMMi-5FiPnnEV2owQ2B9PfI_rx` ·
+MANIFIESTO-BACKUP-v0.7.0-m48.md `1lhQz8nvRvp-sxUOifOju1Rnu9Vq0K_u_` (este archivo).
 
 **Actualizado hasta M47 (v0.6.5):** docs individuales m47 en Drive ⭐ —
 README-v0.6.5-m47.md `1q1audIk5bw-emEa7Gob-WhtShgKhkIt-` ·

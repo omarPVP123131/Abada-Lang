@@ -100,6 +100,85 @@ pub struct EnsuresClause {
     pub args: Vec<Expr>,
 }
 
+impl EnsuresClause {
+    /// M49: ¿la cláusula (o el cuerpo de la propiedad) refiere `resultado`?
+    /// El identificador RESERVADO liga al valor de retorno dentro de la
+    /// descarga — postcondición del destilado de Lean.
+    pub fn usa_resultado(&self, body: &Expr) -> bool {
+        let mut v = false;
+        busca_resultado(body, &mut v);
+        for a in &self.args {
+            busca_resultado(a, &mut v);
+        }
+        v
+    }
+}
+
+/// Walk: ¿hay algún `Ident("resultado")` en la expresión?
+fn busca_resultado(e: &Expr, v: &mut bool) {
+    if *v {
+        return;
+    }
+    if let ExprKind::Ident(n) = &e.kind {
+        if n == "resultado" {
+            *v = true;
+            return;
+        }
+    }
+    match &e.kind {
+        ExprKind::Literal(_, _)
+        | ExprKind::FLit { .. }
+        | ExprKind::StrLit(_)
+        | ExprKind::Ident(_)
+        | ExprKind::True
+        | ExprKind::False => {}
+        ExprKind::Neg(a) | ExprKind::Not(a) | ExprKind::Checked(a) | ExprKind::Saturate(a)
+        | ExprKind::Assume(a) | ExprKind::Propagate(a) => busca_resultado(a, v),
+        ExprKind::And(a, b) | ExprKind::Or(a, b) => {
+            busca_resultado(a, v);
+            busca_resultado(b, v);
+        }
+        ExprKind::Bin { lhs, rhs, .. } | ExprKind::Cmp { lhs, rhs, .. } => {
+            busca_resultado(lhs, v);
+            busca_resultado(rhs, v);
+        }
+        ExprKind::Pow { base, .. } => busca_resultado(base, v),
+        ExprKind::Call { args, .. } => {
+            for a in args {
+                busca_resultado(a, v);
+            }
+        }
+        ExprKind::Method { recv, args, .. } => {
+            busca_resultado(recv, v);
+            for a in args {
+                busca_resultado(a, v);
+            }
+        }
+        ExprKind::Index { recv, row, col } => {
+            busca_resultado(recv, v);
+            busca_resultado(row, v);
+            busca_resultado(col, v);
+        }
+        ExprKind::Attr { recv, args, .. } => {
+            busca_resultado(recv, v);
+            for a in args {
+                busca_resultado(a, v);
+            }
+        }
+        ExprKind::MatrixLit(rows) => {
+            for r in rows {
+                for a in r {
+                    busca_resultado(a, v);
+                }
+            }
+        }
+        ExprKind::Iv { lo, hi } => {
+            busca_resultado(lo, v);
+            busca_resultado(hi, v);
+        }
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct GenericParam {
     pub name: String,

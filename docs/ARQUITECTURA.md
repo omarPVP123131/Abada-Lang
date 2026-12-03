@@ -146,9 +146,11 @@ exhibió tres fugas históricas que se corrigieron en el momento:
 
 ## 5. Testing
 
-* **637 tests** en el workspace: unittests inline por crate (50) + las
-  baterías de aceptación `tests/m0.rs … m48.rs` (587) contra el binario
-  real y la lib.
+* **651 tests** en el workspace: unittests inline por crate (50) + las
+  baterías de aceptación `tests/m0.rs … m49.rs` (601) contra el binario
+  real y la lib — incluido el FUZZING determinista (m49f: LCG semilla
+  fija, bytes arbitrarios y truncamientos token a token → NO PANIC, y la
+  idempotencia del formatter también sobre el corpus fuzzeado).
 * **Humo:** los 28 clientes de `examples/` deben verificar (`[OK]`) en
   cada cierre de hito.
 * **Oráculos externos:** GOLDEN-CORPUS documenta el valor esperado y de
@@ -168,6 +170,28 @@ exhibió tres fugas históricas que se corrigieron en el momento:
   frontera con espejo Rust/C byte a byte.)
 * (Cerradas en M43/M46/M47: el intervalo de primera clase — hoy CON
   unidades y como parámetro — y el registro remoto de paquetes.)
+
+### La postcondición se declara (M49)
+
+* **`ensures positivo(resultado)`** — el identificador RESERVADO `resultado`
+  liga al valor de RETORNO dentro de la descarga de la cláusula: en la
+  firma, al intervalo DECLARADO del retorno (el `where`); en el call site,
+  al intervalo declarado v1 (documentado: el intervalo real del retorno
+  exige simular el callee). Violarla en una llamada es E0209 con
+  contraejemplo; usarla sobre un retorno no escalar Exact es E0211
+  estático (CStr/Mat/Iv no tienen intervalos que descarguen).
+* **and/or/not VERIFICADOS** en los cuerpos de property (E0208 relajado):
+  AND exige ambos lados demostrables, OR basta con uno (SOUND con
+  intervalos conservadores — si P vale en todos los estados, P∨Q vale),
+  NOT niega. Operandos no booleanos → E0902 (sin coerción, R5).
+* **La cadena ENTRA como frontera** (M49): CStr es parámetro — passthrough
+  exacto (`const char *` en el ABI, Val::Str en el frame): el checker NO
+  ve el contenido (one check at the border), sin operaciones de contenido
+  — solo passthrough y composición con `texto`.
+* **La extensión VS Code** (vscode-abaco/): el VSIX empaqueta el LSP
+  completo — semanticTokens con comentarios, documentSymbol completo,
+  go-to-def a la stdlib real, formatter que conserva la trivia. El MISMO
+  binario del CI verifica en el editor (sin servidores "lite").
 
 ### La trivia es primera clase (M48)
 

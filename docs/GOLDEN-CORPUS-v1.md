@@ -1506,3 +1506,28 @@ Las tres fronteras de arquitectura §6 caen a la vez. La trivia del lexer
 | `texto(2.0f64)` | E9990 | el flotante Approx no tiene render canónico EXACTO — la familia honesta |
 
 Suite: 637 tests verdes --workspace (m48 añade 10); 0 warnings; humo 28/28.
+
+## M49 — POSTCONDICIÓN + CADENA PARAM + VSIX + FUZZ (post-MVP, 2026-12-03)
+
+La postcondición del destilado de Lean: el valor de RETORNO entra al
+contrato. La cadena de frontera ENTRA a las funciones. El editor recibe la
+superficie completa (VSIX) y el fuzzer garantiza el no-panic.
+
+| Vector | Valor | Fuente |
+|---|---|---|
+| `ensures positivo(resultado)` | demostrada en la firma | el where del retorno acota `resultado` (ligadura reservada) |
+| call site viola `resultado` | E0209 | el contraejemplo señala el cuerpo de la propiedad |
+| `resultado` sobre retorno CStr | E0211 estático | la postcondición solo se descarga sobre escalares Exact |
+| property con `and` | ambos lados o nada | AND exige dos demostraciones; `v > 0.00 and v < 5.00` con where 1..999.99 → obligación al call site |
+| property con `or` | un lado basta | SOUND: si P vale en todos los estados, P∨Q vale |
+| `not 1.00` | E0902 | sin coerción booleana (R5) |
+| property con cuerpo aritmético | E0208 | el cuerpo debe ser comparación o and/or/not |
+| `function saluda(nombre : CStr) -> CStr` | `Hola, Mundo!` | passthrough de frontera — espejo gcc byte a byte |
+| ABI del param CStr | `const char * nombre` | el header declara la frontera honesta |
+| `texto("[", saluda(nombre), "]")` | `[Hola, Ábaco!]` | composición con cadena entrante |
+| VSIX | abaco-lang-0.7.0.vsix | 6 files — el LSP M27–M29+M48 completo en el editor |
+| fuzz LCG semilla 0xABAC0DE | NO PANIC ×3000 | bytes arbitrarios + truncamientos token a token |
+| fuzz idempotencia | fmt(fmt(fuzz)) == fmt(fuzz) | la forma canónica es idempotente también fuzzeada |
+| bench del oráculo | ns/iter medidos | `--bench caida.aba d_hi 3` en la suite |
+
+Suite: 651 tests verdes --workspace (m49 añade 14: 11 m49 + 3 m49f); 0 warnings; humo 28/28.

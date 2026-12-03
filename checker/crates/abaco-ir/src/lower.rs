@@ -153,7 +153,10 @@ fn param_info(rt: &ResolvedType) -> Result<(Shape, Kind, u8), String> {
             _ => Err("Fuente de tipo no decimal no soportada en el IR M2".into()),
         },
         ResolvedType::Res(_) => Err("parámetro Result no soportado en el IR M2".into()),
-        ResolvedType::CStr => Err("parámetro CStr no soportado en M12: solo retorno de literales de frontera".into()),
+        // M49: la cadena de frontera ENTRA como parámetro — passthrough
+        // exacto (one check at the border: el ABI porta `const char *` y el
+        // checker NO ve el contenido; sin operaciones de contenido).
+        ResolvedType::CStr => Ok((Shape::Str, Kind::Str, 0)),
         // M47: el intervalo es un parámetro de primera clase — el ABI viaja
         // como dos aba_i128 (lo/hi) y la escala es propiedad del valor.
         ResolvedType::Iv { .. } => Ok((Shape::Iv, Kind::Iv, 0)),

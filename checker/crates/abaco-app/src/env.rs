@@ -95,6 +95,86 @@ pub struct EnsuresItem {
     pub args: Vec<Expr>,
 }
 
+impl EnsuresItem {
+    /// M49: ¿la cláusula (o el cuerpo de la propiedad) refiere `resultado`?
+    /// Delega al walk de la cláusula fuente (abaco-lang::ast).
+    pub fn usa_resultado(&self) -> bool {
+        // El walk completo está en ast::EnsuresClause; aquí replicamos la
+        // pregunta sobre el item RESUELTO (body de la propiedad + args).
+        let mut v = false;
+        busca_resultado_env(&self.body, &mut v);
+        for a in &self.args {
+            busca_resultado_env(a, &mut v);
+        }
+        v
+    }
+}
+
+/// Walk sobre Expr resuelta: ¿hay `Ident("resultado")`?
+fn busca_resultado_env(e: &Expr, v: &mut bool) {
+    if *v {
+        return;
+    }
+    if let ExprKind::Ident(n) = &e.kind {
+        if n == "resultado" {
+            *v = true;
+            return;
+        }
+    }
+    match &e.kind {
+        ExprKind::Literal(_, _)
+        | ExprKind::FLit { .. }
+        | ExprKind::StrLit(_)
+        | ExprKind::Ident(_)
+        | ExprKind::True
+        | ExprKind::False => {}
+        ExprKind::Neg(a) | ExprKind::Not(a) | ExprKind::Checked(a) | ExprKind::Saturate(a)
+        | ExprKind::Assume(a) | ExprKind::Propagate(a) => busca_resultado_env(a, v),
+        ExprKind::And(a, b) | ExprKind::Or(a, b) => {
+            busca_resultado_env(a, v);
+            busca_resultado_env(b, v);
+        }
+        ExprKind::Bin { lhs, rhs, .. } | ExprKind::Cmp { lhs, rhs, .. } => {
+            busca_resultado_env(lhs, v);
+            busca_resultado_env(rhs, v);
+        }
+        ExprKind::Pow { base, .. } => busca_resultado_env(base, v),
+        ExprKind::Call { args, .. } => {
+            for a in args {
+                busca_resultado_env(a, v);
+            }
+        }
+        ExprKind::Method { recv, args, .. } => {
+            busca_resultado_env(recv, v);
+            for a in args {
+                busca_resultado_env(a, v);
+            }
+        }
+        ExprKind::Index { recv, row, col } => {
+            busca_resultado_env(recv, v);
+            busca_resultado_env(row, v);
+            busca_resultado_env(col, v);
+        }
+        ExprKind::Attr { recv, args, .. } => {
+            busca_resultado_env(recv, v);
+            for a in args {
+                busca_resultado_env(a, v);
+            }
+        }
+        ExprKind::MatrixLit(rows) => {
+            for r in rows {
+                for a in r {
+                    busca_resultado_env(a, v);
+                }
+            }
+        }
+        ExprKind::Iv { lo, hi } => {
+            busca_resultado_env(lo, v);
+            busca_resultado_env(hi, v);
+        }
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct FnInfo {
     pub name: String,
@@ -205,11 +285,14 @@ impl Env {
                 .with_span(p.span)
                 .with_context(ctx));
             }
-            if !matches!(p.body.kind, ExprKind::Cmp { .. }) {
+            // M49: el cuerpo admite and/or/not sobre comparaciones lineales
+            // (la decisión recursiva prove_bool exige ambos / alguno / niega
+            // — SOUND con intervalos conservadores). Lo demás sigue E0208.
+            if !matches!(p.body.kind, ExprKind::Cmp { .. } | ExprKind::And(..) | ExprKind::Or(..) | ExprKind::Not(..)) {
                 return Err(Diagnostic::new(
                     DiagCode::E0208,
                     format!(
-                        "el cuerpo de la propiedad `{}` debe ser UNA comparación lineal (sin and/or/ni llamadas a sentencias): las propiedades se descargan por intervalos exactos",
+                        "el cuerpo de la propiedad `{}` debe ser una comparación lineal (o and/or/not de comparaciones — M49): las propiedades se descargan por intervalos exactos",
                         p.name
                     ),
                 )
@@ -235,13 +318,8 @@ impl Env {
             let mut params = Vec::new();
             for (pn, pt) in &f.params {
                 let r = env.resolve_type(pt).map_err(|d| d.with_context(format!("{} > fn {} > param {}", m.name, fname, pn)))?;
-                if matches!(r, ResolvedType::CStr) {
-                    return Err(Diagnostic::new(
-                        DiagCode::E9990,
-                        format!("parámetro CStr no soportado en M12: la cadena de frontera solo como RETORNO ({} en {})", pn, fname),
-                    )
-                    .with_context(format!("{} > fn {}", m.name, fname)));
-                }
+                // M49: el parámetro CStr es passthrough de frontera — la
+                // cadena entra y sale EXACTA sin que el checker vea dentro.
                 params.push((pn.clone(), r));
             }
             let ret = env.resolve_type(&f.ret).map_err(|d| d.with_context(format!("{} > fn {} > return", m.name, fname)))?;
@@ -276,6 +354,22 @@ impl Env {
                     )
                     .with_span(c.span)
                     .with_context(ctx));
+                }
+                // M49: `resultado` solo liga a un retorno escalar Exact —
+                // el error estático E0211 evita el NoDemostrable silencioso.
+                let ret_res = env.resolve_type(&f.ret).map_err(|d| d.with_context(format!("{} > fn {} > return", m.name, fname)))?;
+                if c.usa_resultado(&p.body)
+                    && !matches!(ret_res, crate::env::ResolvedType::Dec(_))
+                {
+                    return Err(Diagnostic::new(
+                        DiagCode::E0211,
+                        format!(
+                            "la cláusula `ensures {}` refiere `resultado` pero el retorno de `{}` no es un escalar Exact (Decimal/Int): la postcondición solo se descarga sobre valores con intervalos",
+                            c.prop, fname
+                        ),
+                    )
+                    .with_span(c.span)
+                    .with_context(format!("{} > fn {}", m.name, fname)));
                 }
                 ensures.push(EnsuresItem {
                     prop: c.prop.clone(),

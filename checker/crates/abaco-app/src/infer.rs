@@ -707,13 +707,24 @@ impl<'a> FnCtx<'a> {
 
             ExprKind::MatrixLit(rows) => self.infer_matrix_lit(rows),
 
-            ExprKind::And(..) | ExprKind::Or(..) | ExprKind::Not(..) => Err(
-                Diagnostic::new(
-                    DiagCode::E9990,
-                    "operadores booleanos parseados pero no verificados en M0/M1",
-                )
-                .help("usa comparaciones simples en las condiciones"),
-            ),
+            // M49: and/or/not VERIFICADOS — cada lado debe ser Boolean (sin
+            // coerción); la DESCARGA por intervalos vive en prove_bool (check)
+            // para los cuerpos de propiedad, y en la decisión de if/case el
+            // checker sigue exigiendo su decidibilidad normal.
+            ExprKind::And(a, b) => self.infer_bool_bin(a, b, "and"),
+            ExprKind::Or(a, b) => self.infer_bool_bin(a, b, "or"),
+            ExprKind::Not(a) => {
+                let sa = self.infer(a)?;
+                if matches!(sa, Sig::Bool) {
+                    Ok(Sig::Bool)
+                } else {
+                    Err(Diagnostic::new(
+                        DiagCode::E0902,
+                        "el operando de `not` debe ser booleano",
+                    )
+                    .with_span(a.span))
+                }
+            }
             ExprKind::True | ExprKind::False => Ok(Sig::Bool),
         }
     }
@@ -1603,12 +1614,20 @@ impl<'a> FnCtx<'a> {
                     .first()
                     .map(|a| a.span)
                     .unwrap_or_else(|| abaco_domain::diag::Span::synthetic());
+                // M49: el intervalo REAL del retorno para la ligadura de
+                // `resultado` (postcondición) — los bindings ya están
+                // completos tras check_call_arg de todos los args.
+                let ret_iv: Option<(Interval, u8)> =
+                    match substitute_sig(&ret_tpl, &bindings) {
+                        Sig::Val(v) => Some((v.num.interval.clone(), v.num.scale)),
+                        _ => None,
+                    };
                 let items = info.ensures.clone();
                 for item in &items {
                     let mut contra = String::new();
                     // CLON por cláusula: cada ensures instancia la llamada
                     // completa (tomar y drenar dejó la 2ª cláusula sin ivs).
-                    let modo = EnsuresModo::CallSite(ivs.clone());
+                    let modo = EnsuresModo::CallSite(ivs.clone(), ret_iv);
                     match self.discharge_ensures(item, modo, &mut contra)? {
                         EnsuresVeredicto::Demostrada => {}
                         EnsuresVeredicto::NoDemostrable => {
@@ -1630,6 +1649,21 @@ impl<'a> FnCtx<'a> {
             }
         }
         Ok(substitute_sig(&ret_tpl, &bindings))
+    }
+
+    /// M49: and/or VERIFICADOS — ambos lados Boolean (sin coerción, R5).
+    fn infer_bool_bin(&mut self, a: &Expr, b: &Expr, op: &str) -> Result<Sig, Diagnostic> {
+        let sa = self.infer(a)?;
+        let sb = self.infer(b)?;
+        if matches!(sa, Sig::Bool) && matches!(sb, Sig::Bool) {
+            Ok(Sig::Bool)
+        } else {
+            Err(Diagnostic::new(
+                DiagCode::E0902,
+                format!("los operandos de `{}` deben ser booleanos", op),
+            )
+            .with_span(a.span))
+        }
     }
 
     /// M48: `texto(e1, e2, …) -> CStr` — composición de texto EXACTA.

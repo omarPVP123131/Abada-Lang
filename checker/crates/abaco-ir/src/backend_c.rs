@@ -613,6 +613,7 @@ pub fn emit_module(m: &IrModule) -> String {
                     super::Shape::F64 => format!("double {}", param_name(pn)),
                     super::Shape::F32 => format!("float {}", param_name(pn)),
                     super::Shape::Fuente => format!("aba_i128 {}", param_name(pn)),
+                    super::Shape::Str => format!("const char * {}", param_name(pn)),
                     _ => format!("aba_i128 {}", param_name(pn)),
                 }));
             let extra = match f.ret {
@@ -668,6 +669,7 @@ fn emit_fn(m: &IrModule, f: &IrFn) -> R<String> {
             super::Shape::F32 => format!("float {}", param_name(pn)),
             super::Shape::MatF64 => format!("aba_fmat {}", param_name(pn)),
             super::Shape::Iv => format!("aba_iv {}", param_name(pn)),
+            super::Shape::Str => format!("const char * {}", param_name(pn)),
         });
     }
     let (ret_ty, out_param) = match f.ret {
@@ -699,6 +701,8 @@ fn emit_fn(m: &IrModule, f: &IrFn) -> R<String> {
                 super::Shape::F64 => "double",
                 super::Shape::F32 => "float",
                 super::Shape::MatF64 => "aba_fmat",
+                // M49: la cadena de frontera entra como `const char *`.
+                super::Shape::Str => "const char *",
                 _ => "aba_i128",
             },
             i,
@@ -1568,6 +1572,7 @@ fn abi_params(m: &IrModule, f: &IrFn) -> R<Vec<(String, String)>> {
             super::Shape::F64 => ps.push((san(pn), "double".to_string())),
             super::Shape::F32 => ps.push((san(pn), "float".to_string())),
             super::Shape::Iv => ps.push((san(pn), "aba_iv".to_string())),
+            super::Shape::Str => ps.push((san(pn), "const char *".to_string())),
             _ => ps.push((san(pn), "aba_i128".to_string())),
         }
     }
