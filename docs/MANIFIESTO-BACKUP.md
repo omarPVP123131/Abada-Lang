@@ -3,7 +3,7 @@
 El respaldo del proyecto es **auditable**: cada artefacto tiene ID de Drive
 y procedimiento de recuperación probado. Política: cada cierre de hito sube
 (a) tarball ⭐ con `.git` incluido y (b) los docs que cambian como archivos
-individuales ⭐. La historia completa es **30/30 tarballs** en Drive.
+individuales ⭐. La historia completa es **31/31 tarballs** en Drive.
 
 ## 1. Tarballs (histórico completo, todos ⭐)
 
@@ -39,8 +39,21 @@ individuales ⭐. La historia completa es **30/30 tarballs** en Drive.
 | abaco-v0.6.4-m46.tar.gz | `1WOqvwGkCt9jiXlTEAAc9jn8XiENsQ7L-` | M46 (registro de paquetes v0.6.4) |
 | abaco-v0.6.5-m47.tar.gz | `1tyuQKxIJ4jTgHVeFYo_OfkZQ_dglHbpi` | M47 (intervalos con unidades v0.6.5) |
 | abaco-v0.7.0-m48.tar.gz | `18Bw1JXT7JuLKN1G7R-Vdr1u7UMzRy0rA` | M48 (las tres fronteras v0.7.0) |
+| abaco-v0.8.0-m49.tar.gz | `1mrNftqI_413DQkZShBWaUVN2MD0-e0nh` | M49 (postcondición + VSIX + fuzz v0.8.0) |
 
-**Estado actual (M48, v0.7.0):** commit `82516d9`, tag `v0.7.0-m48`, suite
+**Estado actual (M49, v0.8.0):** commit `c266423`, tag `v0.8.0-m49`, suite
+651/651 `--workspace`, 0 warnings, humo 28/28 — LA POSTCONDICIÓN DEL
+DESTILADO DE LEAN: `ensures positivo(resultado)` — `resultado` liga al
+VALOR DE RETORNO en la descarga (E0209 por call site con contraejemplo,
+E0211 estático sobre retornos no escalares); and/or/not VERIFICADOS en
+los cuerpos de property (AND ambos / OR uno — sound / E0902 sin
+coerción); la CADENA ENTRA como frontera (CStr parámetro — passthrough
+exacto `const char *`, espejo gcc byte a byte); la extensión VS Code
+(abaco-lang-0.7.0.vsix) empaqueta el LSP completo; FUZZING determinista
+(m49f: LCG 0xABAC0DE — bytes arbitrarios y truncamientos token a token
+→ NO PANIC; idempotencia del formatter también fuzzeada); recovery 17ª
+PROBADA (build 14.66s, 651/651, oráculos intactos).
+**M48 (v0.7.0):** commit `82516d9`, tag `v0.7.0-m48`, suite
 637/637 `--workspace`, 0 warnings, humo 28/28 — LAS TRES FRONTERAS DE
 ARQUITECTURA §6 CERRADAS A LA VEZ: (1) la TRIVIA del lexer en el AST —
 el formatter canónico CONSERVA los comentarios `--` (banner, notas antes
@@ -86,6 +99,14 @@ ESPEJO, probado bit a bit con gcc); recovery 11ª PROBADA.
 
 | Documento | ID de Drive |
 |---|---|
+| README-v0.8.0-m49.md | `1zkAHeTXjs9X4AR8LC9jhQxGXWL1uMuhh` |
+| ARQUITECTURA-v0.8.0-m49.md | `11kcBcLYAInI9TIW13rjXZ6-qRWFp5E9C` |
+| GOLDEN-CORPUS-v1-m49.md | `1wAVEHItdsjvjWacXQHyd-lCJzWTdF28I` |
+| EVALUACION-MADUREZ-v0.4-m49.md | `1ISuMItpuR1A6rKTMd3g2OEgEtfNyuTol` |
+| RFC-0002-v0.3.46-m49.md | `1e4U5UwDzTsecDo-Fu9d4YUG_Zc-erh3W` |
+| RFC-0003-v0.4.41-m49.md | `1o3FZNgbLlS4PtZDzv8vMax2R9fm3XO_F` |
+| abaco-lang-0.7.0.vsix | `1dwRsSw1Tff_4w2g-mdZ066KSCPXz2I6E` |
+| MANIFIESTO-BACKUP-v0.8.0-m49.md | `1TUsMHJNOjYeLWfoR8loixElLWGUOsos3` |
 | README-v0.7.0-m48.md | `16ABvYSrDoAbbYOnzMvXo8gOK-IPkKXEL` |
 | ARQUITECTURA-v0.7.0-m48.md | `1KEtTd9QU61-NGdwhYbLHEXDtKQPU_E8-` |
 | GOLDEN-CORPUS-v1-m48.md | `15pk4KRJMipaaKprxrAS_s9IGnv7HVjHx` |
@@ -158,14 +179,17 @@ ESPEJO, probado bit a bit con gcc); recovery 11ª PROBADA.
 
 | Doc | ID | Estado |
 |---|---|---|
-| RFC-0002 (reglas de tipado) | `12rxFgFYyy4mse5KfBA2bXqTvALL0o0WF` | v0.3.45 · M48 |
-| RFC-0003 (sintaxis y gramática) | `12QhHyqzMMi-5FiPnnEV2owQ2B9PfI_rx` | v0.4.40 · M48 |
+| RFC-0002 (reglas de tipado) | `1e4U5UwDzTsecDo-Fu9d4YUG_Zc-erh3W` | v0.3.46 · M49 |
+| RFC-0003 (sintaxis y gramática) | `1o3FZNgbLlS4PtZDzv8vMax2R9fm3XO_F` | v0.4.41 · M49 |
+
+(v0.3.45 · M48: RFC-0002 `12rxFgFYyy4mse5KfBA2bXqTvALL0o0WF` · RFC-0003
+`12QhHyqzMMi-5FiPnnEV2owQ2B9PfI_rx`.)
 
 (v0.3.44 · M47: RFC-0002 `1wWsyoblfX2E5YBAuUyqlkGH0JNLRU3WEM1lZvmXvmcg`
 · RFC-0003 `1clE27PpyHW8tQsBQYNdvkFCJ0kVD6O4wVZ33S7jbQ-s` — Docs vivos;
 desde M48 el sync es por ARCHIVO ⭐ con byte-parity garantizada.)
 
-## 4. Procedimiento de recuperación (PROBADO en M33, M35, M36–M47 y M48)
+## 4. Procedimiento de recuperación (PROBADO en M33, M35, M36–M48 y M49)
 
 El sandbox puede perder `.git`, `~/.cargo` y `target/` — la recuperación es
 determinista:
@@ -176,12 +200,12 @@ curl -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable --profil
 source ~/.cargo/env
 
 # 2. historial completo desde el ÚLTIMO tarball (incluye .git)
-tar xzf abaco-v0.7.0-m48.tar.gz -C /home/user .git
-git log --oneline -1   # 82516d9 M48 (v0.7.0)
+tar xzf abaco-v0.8.0-m49.tar.gz -C /home/user .git
+git log --oneline -1   # c266423 M49 (v0.8.0)
 
 # 3. rebuild y verificación
 cd checker && cargo build --release --workspace
-cargo test --release --workspace   # 637/637
+cargo test --release --workspace   # 651/651
 ```
 
 Probado: el árbol restaurado coincide **byte a byte** con el commit
@@ -189,6 +213,16 @@ Probado: el árbol restaurado coincide **byte a byte** con el commit
 persisten en el workspace local — la historia tiene redundancia doble
 (local + Drive) y los docs viven en TRES capas: workspace, tarball y
 archivo individual ⭐.
+
+**Actualizado hasta M49 (v0.8.0):** docs individuales m49 en Drive ⭐ —
+README-v0.8.0-m49.md `1zkAHeTXjs9X4AR8LC9jhQxGXWL1uMuhh` ·
+ARQUITECTURA-v0.8.0-m49.md `11kcBcLYAInI9TIW13rjXZ6-qRWFp5E9C` ·
+GOLDEN-CORPUS-v1-m49.md `1wAVEHItdsjvjWacXQHyd-lCJzWTdF28I` ·
+EVALUACION-MADUREZ-v0.4-m49.md `1ISuMItpuR1A6rKTMd3g2OEgEtfNyuTol` ·
+RFC-0002-v0.3.46-m49.md `1e4U5UwDzTsecDo-Fu9d4YUG_Zc-erh3W` ·
+RFC-0003-v0.4.41-m49.md `1o3FZNgbLlS4PtZDzv8vMax2R9fm3XO_F` ·
+abaco-lang-0.7.0.vsix `1dwRsSw1Tff_4w2g-mdZ066KSCPXz2I6E` ·
+MANIFIESTO-BACKUP-v0.8.0-m49.md `1TUsMHJNOjYeLWfoR8loixElLWGUOsos3` (este archivo).
 
 **Actualizado hasta M48 (v0.7.0):** docs individuales m48 en Drive ⭐ —
 README-v0.7.0-m48.md `16ABvYSrDoAbbYOnzMvXo8gOK-IPkKXEL` ·
