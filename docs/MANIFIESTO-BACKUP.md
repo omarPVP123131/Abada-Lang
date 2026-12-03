@@ -3,7 +3,7 @@
 El respaldo del proyecto es **auditable**: cada artefacto tiene ID de Drive
 y procedimiento de recuperación probado. Política: cada cierre de hito sube
 (a) tarball ⭐ con `.git` incluido y (b) los docs que cambian como archivos
-individuales ⭐. La historia completa es **31/31 tarballs** en Drive.
+individuales ⭐. La historia completa es **32/32 tarballs** en Drive.
 
 ## 1. Tarballs (histórico completo, todos ⭐)
 
@@ -40,8 +40,22 @@ individuales ⭐. La historia completa es **31/31 tarballs** en Drive.
 | abaco-v0.6.5-m47.tar.gz | `1tyuQKxIJ4jTgHVeFYo_OfkZQ_dglHbpi` | M47 (intervalos con unidades v0.6.5) |
 | abaco-v0.7.0-m48.tar.gz | `18Bw1JXT7JuLKN1G7R-Vdr1u7UMzRy0rA` | M48 (las tres fronteras v0.7.0) |
 | abaco-v0.8.0-m49.tar.gz | `1mrNftqI_413DQkZShBWaUVN2MD0-e0nh` | M49 (postcondición + VSIX + fuzz v0.8.0) |
+| abaco-v0.8.1-m50.tar.gz | `1g2b2A4u1RWerGe0NY-rsUDROlsb96s1h` | M50 (Char + strings v0.8.1) |
 
-**Estado actual (M49, v0.8.0):** commit `c266423`, tag `v0.8.0-m49`, suite
+**Estado actual (M50, v0.8.1):** commit `3440280`, tag `v0.8.1-m50`, suite
+666/666 `--workspace`, 0 warnings, humo 29/29 — CHAR Y STRINGS: EL TEXTO
+EXACTO SE PUEDE MEDIR. `Char` es UN byte EXACTO de la frontera (literal
+`#a` — solo ASCII: `#á` son DOS bytes UTF-8 y el byte es INDIVISIBLE;
+NUL prohibido: strlen/strcmp de C son el ESPEJO exacto); el byte NO es
+aritmético (R5) — `codigo(c)` con intervalo [0,255] DEMOSTRADO (¡descarga
+postcondiciones ensures …(resultado) de M49!) y `char(n)` con E0903 son
+el puente explícito; CUATRO medidas exactas — largo(s) (bytes honestos,
+[n,n] estático con literal), byte(s, i) (base 1 como las matrices, E0403
+estático con literal), char(n), codigo(c); comparación byte-lexicográfica
+(strcmp espejo) sin mezclas; texto() acepta Char; examples/textos.aba es
+el 29º cliente; VSIX abaco-lang-0.8.1.vsix; recovery 18ª PROBADA (build
+15.04s, 666/666, oráculos caida+textos intactos).
+**M49 (v0.8.0):** commit `c266423`, tag `v0.8.0-m49`, suite
 651/651 `--workspace`, 0 warnings, humo 28/28 — LA POSTCONDICIÓN DEL
 DESTILADO DE LEAN: `ensures positivo(resultado)` — `resultado` liga al
 VALOR DE RETORNO en la descarga (E0209 por call site con contraejemplo,
@@ -99,6 +113,14 @@ ESPEJO, probado bit a bit con gcc); recovery 11ª PROBADA.
 
 | Documento | ID de Drive |
 |---|---|
+| README-v0.8.1-m50.md | `1SzRuYIbd08kPyCjinFebJDQM-8AzwLTy` |
+| ARQUITECTURA-v0.8.1-m50.md | `1E-vAuFNqxo1QrHXmyDd2Nq0eXLG8scuX` |
+| GOLDEN-CORPUS-v1-m50.md | `1wwc9LzI8QkwRkaj49kz-2AhS92HMPgWl` |
+| EVALUACION-MADUREZ-v0.4-m50.md | `1PsOO2nkd8YUe_JSMweNzZprti29OIO1F` |
+| RFC-0002-v0.3.47-m50.md | `1jM5E3Xk4rbLnEB9wJV3JBVAFTuqLtnuZ` |
+| RFC-0003-v0.4.42-m50.md | `1wfqJq_Faf-tsRKy_-jxhmeN-w8stoRHx` |
+| abaco-lang-0.8.1.vsix | `1GpOI1PZ8sTM5br2tImwyfHtvkB18Sm0C` |
+| MANIFIESTO-BACKUP-v0.8.1-m50.md | (este archivo) |
 | README-v0.8.0-m49.md | `1zkAHeTXjs9X4AR8LC9jhQxGXWL1uMuhh` |
 | ARQUITECTURA-v0.8.0-m49.md | `11kcBcLYAInI9TIW13rjXZ6-qRWFp5E9C` |
 | GOLDEN-CORPUS-v1-m49.md | `1wAVEHItdsjvjWacXQHyd-lCJzWTdF28I` |
@@ -179,8 +201,11 @@ ESPEJO, probado bit a bit con gcc); recovery 11ª PROBADA.
 
 | Doc | ID | Estado |
 |---|---|---|
-| RFC-0002 (reglas de tipado) | `1e4U5UwDzTsecDo-Fu9d4YUG_Zc-erh3W` | v0.3.46 · M49 |
-| RFC-0003 (sintaxis y gramática) | `1o3FZNgbLlS4PtZDzv8vMax2R9fm3XO_F` | v0.4.41 · M49 |
+| RFC-0002 (reglas de tipado) | `1jM5E3Xk4rbLnEB9wJV3JBVAFTuqLtnuZ` | v0.3.47 · M50 |
+| RFC-0003 (sintaxis y gramática) | `1wfqJq_Faf-tsRKy_-jxhmeN-w8stoRHx` | v0.4.42 · M50 |
+
+(v0.3.46 · M49: RFC-0002 `1e4U5UwDzTsecDo-Fu9d4YUG_Zc-erh3W` · RFC-0003
+`1o3FZNgbLlS4PtZDzv8vMax2R9fm3XO_F`.)
 
 (v0.3.45 · M48: RFC-0002 `12rxFgFYyy4mse5KfBA2bXqTvALL0o0WF` · RFC-0003
 `12QhHyqzMMi-5FiPnnEV2owQ2B9PfI_rx`.)
@@ -189,7 +214,7 @@ ESPEJO, probado bit a bit con gcc); recovery 11ª PROBADA.
 · RFC-0003 `1clE27PpyHW8tQsBQYNdvkFCJ0kVD6O4wVZ33S7jbQ-s` — Docs vivos;
 desde M48 el sync es por ARCHIVO ⭐ con byte-parity garantizada.)
 
-## 4. Procedimiento de recuperación (PROBADO en M33, M35, M36–M48 y M49)
+## 4. Procedimiento de recuperación (PROBADO en M33, M35, M36–M49 y M50)
 
 El sandbox puede perder `.git`, `~/.cargo` y `target/` — la recuperación es
 determinista:
@@ -200,12 +225,12 @@ curl -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable --profil
 source ~/.cargo/env
 
 # 2. historial completo desde el ÚLTIMO tarball (incluye .git)
-tar xzf abaco-v0.8.0-m49.tar.gz -C /home/user .git
-git log --oneline -1   # c266423 M49 (v0.8.0)
+tar xzf abaco-v0.8.1-m50.tar.gz -C /home/user .git
+git log --oneline -1   # 3440280 M50 (v0.8.1)
 
 # 3. rebuild y verificación
 cd checker && cargo build --release --workspace
-cargo test --release --workspace   # 651/651
+cargo test --release --workspace   # 666/666
 ```
 
 Probado: el árbol restaurado coincide **byte a byte** con el commit
@@ -213,6 +238,17 @@ Probado: el árbol restaurado coincide **byte a byte** con el commit
 persisten en el workspace local — la historia tiene redundancia doble
 (local + Drive) y los docs viven en TRES capas: workspace, tarball y
 archivo individual ⭐.
+
+**Actualizado hasta M50 (v0.8.1):** docs individuales m50 en Drive ⭐ —
+README-v0.8.1-m50.md `1SzRuYIbd08kPyCjinFebJDQM-8AzwLTy` ·
+ARQUITECTURA-v0.8.1-m50.md `1E-vAuFNqxo1QrHXmyDd2Nq0eXLG8scuX` ·
+GOLDEN-CORPUS-v1-m50.md `1wwc9LzI8QkwRkaj49kz-2AhS92HMPgWl` ·
+EVALUACION-MADUREZ-v0.4-m50.md `1PsOO2nkd8YUe_JSMweNzZprti29OIO1F` ·
+RFC-0002-v0.3.47-m50.md `1jM5E3Xk4rbLnEB9wJV3JBVAFTuqLtnuZ` ·
+RFC-0003-v0.4.42-m50.md `1wfqJq_Faf-tsRKy_-jxhmeN-w8stoRHx` ·
+abaco-lang-0.8.1.vsix `1GpOI1PZ8sTM5br2tImwyfHtvkB18Sm0C` ·
+MANIFIESTO-BACKUP-v0.8.1-m50.md — este archivo (el único sin ID en línea,
+subido desde disco con byte-parity garantizada).
 
 **Actualizado hasta M49 (v0.8.0):** docs individuales m49 en Drive ⭐ —
 README-v0.8.0-m49.md `1zkAHeTXjs9X4AR8LC9jhQxGXWL1uMuhh` ·
