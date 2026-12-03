@@ -250,7 +250,14 @@ ESPEJO, probado bit a bit con gcc); recovery 11ª PROBADA.
 · RFC-0003 `1clE27PpyHW8tQsBQYNdvkFCJ0kVD6O4wVZ33S7jbQ-s` — Docs vivos;
 desde M48 el sync es por ARCHIVO ⭐ con byte-parity garantizada.)
 
-## 4. Procedimiento de recuperación (PROBADO en M33, M35, M36–M50 y M51 ×3)
+## 4. Procedimiento de recuperación (PROBADO en M33, M35, M36–M50 y M51 ×4)
+
+LECCIÓN de la recovery 20ª (reset #3 del sandbox, 2026-11-27): la papelera
+de Drive PURGA a los 30 días — un artefacto ⭐ en papelera NO es respaldo
+permanente; el respaldo REAL es la triple capa workspace + tarball con
+.git + archivo ⭐, y el `.git` del tarball permite regenerar CUALQUIER
+versión histórica de cualquier doc (md5 exacto probado con
+ARQUITECTURA-v0.5.4-m37).
 
 El sandbox puede perder `.git`, `~/.cargo` y `target/` — la recuperación es
 determinista:
@@ -391,6 +398,9 @@ EVALUACION-MADUREZ-v0.4-m38.md `1UzQhJu3qQHgry1X_C2a1cFh76dRo0kEH` ·
 MANIFIESTO-BACKUP-v0.5.5-m38.md `1fssQ3XtK-_PNfkyHfM6gKQf1D2kVSjaZ`
 (este archivo). Los de m37: README
 1F7nih5NtirerYa79jR3oVflDv9YbnP7x · ARQUITECTURA
-1C8vXQY0rH89h9ykvXh7BDNKQnz4mKvB · GOLDEN 1nO0VH64XmTRHiW28VVy2QW6wXMOiZWNp ·
+1TZ75ym1a8xEHMLnoIanr3CGDyJ8Yrhtg (RESTAURADA en la recovery 20ª — el ID
+original 1C8vXQY0… fue PURGADO por la papelera de Drive a los 30 días; el
+contenido se re-extrajo del tag v0.5.4-m37 con md5 25341a45… exacto) ·
+GOLDEN 1nO0VH64XmTRHiW28VVy2QW6wXMOiZWNp ·
 EVALUACION 1OY-tW-70mflTvP2ljEf3vfJlvyNEPM8- · MANIFIESTO
 1fQmyWviCg-JfXTqWtFYFHfOkpwwCvvkP.
