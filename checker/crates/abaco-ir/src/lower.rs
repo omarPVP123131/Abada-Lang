@@ -129,11 +129,13 @@ fn ret_info(rt: &ResolvedType) -> Result<(RetKind, u8), String> {
         },
         ResolvedType::Fuente(_) => Err("Fuente no puede ser retorno en M2".into()),
         ResolvedType::CStr => Ok((RetKind::ScalarStr, 0)),
+        ResolvedType::Char => Ok((RetKind::ScalarChar, 0)),
     }
 }
 
 fn param_info(rt: &ResolvedType) -> Result<(Shape, Kind, u8), String> {
     match rt {
+        ResolvedType::Char => Ok((Shape::Char, Kind::Char, 0)),
         ResolvedType::Dec(i) => Ok((Shape::Scalar, Kind::Dec, i.ty.scale)),
         ResolvedType::FReal { width, .. } => {
             if *width == 32 {
@@ -800,6 +802,11 @@ impl<'a> Lower<'a> {
                 let d = self.fresh();
                 Ok(self.push_ins(Ins::StrLit { dst: d, text: text.clone() }, Kind::Str, 0))
             }
+            // M50: literal de carácter — UN byte exacto (`unsigned char`).
+            ExprKind::CharLit(b) => {
+                let d = self.fresh();
+                Ok(self.push_ins(Ins::CharLit { dst: d, byte: *b }, Kind::Char, 0))
+            }
             ExprKind::Ident(n) => {
                 if let Some(slot) = self.vars.get(n) {
                     return Ok(slot.tmp);
@@ -1196,6 +1203,31 @@ impl<'a> Lower<'a> {
                 let d = self.fresh();
                 Ok(self.push_ins(Ins::Texto { dst: d, args: ts }, Kind::Str, 0))
             }
+            // M50: el texto EXACTO se puede medir — una instrucción por
+            // builtin (el checker ya veredictó los tipos y las cotas).
+            "largo" | "byte" | "char" | "codigo" => match func {
+                "largo" => {
+                    let a = self.expr(&args[0])?;
+                    let d = self.fresh();
+                    Ok(self.push_ins(Ins::Largo { dst: d, src: a }, Kind::Dec, 0))
+                }
+                "byte" => {
+                    let a = self.expr(&args[0])?;
+                    let i = self.expr(&args[1])?;
+                    let d = self.fresh();
+                    Ok(self.push_ins(Ins::ByteAt { dst: d, src: a, idx: i }, Kind::Char, 0))
+                }
+                "char" => {
+                    let a = self.expr(&args[0])?;
+                    let d = self.fresh();
+                    Ok(self.push_ins(Ins::CharOf { dst: d, src: a }, Kind::Char, 0))
+                }
+                _ => {
+                    let a = self.expr(&args[0])?;
+                    let d = self.fresh();
+                    Ok(self.push_ins(Ins::Codigo { dst: d, src: a }, Kind::Dec, 0))
+                }
+            },
             _ => {
                 if self.env.fns.get(func).is_none() {
                     return Err(format!("función desconocida en la bajada: {}", func));

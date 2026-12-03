@@ -517,6 +517,7 @@ fn sig_show(sig: &abaco_app::infer::Sig) -> String {
         Sig::Res(inner) => format!("Result<{}>", sig_show(inner)),
         Sig::Bool => "Boolean".to_string(),
         Sig::Str(_) => "CStr".to_string(),
+        Sig::Char => "Char — un byte exacto (0..255)".to_string(),
     }
 }
 
@@ -1028,6 +1029,10 @@ fn tok_len(t: &Tok) -> u32 {
     match t {
         Tok::Ident(s) => s.chars().count() as u32,
         Tok::Str(s) => s.chars().count() as u32 + 2, // las comillas
+        Tok::Char(b) => {
+            // M50: `#c` = 2 chars; los 4 escapes (`\"` `\\` `\n` `\t`) = 3.
+            if matches!(b, b'"' | b'\\' | 10 | 9) { 3 } else { 2 }
+        }
         Tok::Num(n) => abaco_domain::decimal::fmt_val(n.m, n.s).chars().count() as u32,
         Tok::FNum(v, w) => format!("{}f{}", v, w).chars().count() as u32,
         Tok::Kw(k) => k.display().chars().count() as u32 - 2, // display añade backticks
@@ -1052,6 +1057,7 @@ fn semantico(text: &str) -> String {
             Tok::Kw(_) => 14,
             Tok::Num(_) | Tok::FNum(..) => 13,
             Tok::Str(_) => 12,
+            Tok::Char(_) => 12,
             Tok::Ident(_) => {
                 let prev = if i > 0 { Some(&toks[i - 1].tok) } else { None };
                 let next = toks.get(i + 1).map(|x| &x.tok);

@@ -1531,3 +1531,31 @@ superficie completa (VSIX) y el fuzzer garantiza el no-panic.
 | bench del oráculo | ns/iter medidos | `--bench caida.aba d_hi 3` en la suite |
 
 Suite: 651 tests verdes --workspace (m49 añade 14: 11 m49 + 3 m49f); 0 warnings; humo 28/28.
+
+## M50 — CHAR + STRINGS: EL TEXTO EXACTO SE PUEDE MEDIR (post-MVP, 2026-12-03)
+
+El átomo de la frontera: `Char` es UN byte exacto (0..255) y la cadena son
+bytes. El texto se MIDE sin mentir y sin perder el espejo con C.
+
+| Vector | Valor | Fuente |
+|---|---|---|
+| `codigo(#A)` / `codigo(#a)` | 65 / 97 | el puente explícito byte↔código |
+| `char(97)` | `a` | el render del byte es SU carácter |
+| `#a = #a` / `#a = #b` / `#a < #b` | true / false / true | bytes por su código |
+| `largo("Hola, Mundo!")` | 12 (intervalo [12,12] estático) | el literal compone CONOCIDO |
+| `largo("á")` | 2 bytes | UTF-8 honesto — el texto no miente |
+| `largo(texto("Hola, ", "Mundo!"))` | 12 | composición todo-literal conocida |
+| `byte("Hola", 1)` / `byte("Hola", 4)` | `H` / `a` | base 1 COMO LAS MATRICES |
+| `byte("Hola", 9)` | E0403 estático | el literal permite la demostración |
+| `char(300)` | E0903 estático | el byte exacto es 0..255 |
+| `#á` | error de sintaxis | UN byte ASCII — el byte es indivisible |
+| NUL en `"a\0b"` / `#\0` | error de sintaxis | rompería el espejo strlen/strcmp |
+| `#a + 1` | E9990 | el byte no es aritmético (R5) |
+| `"a" = #a` / `#a = 97` | E9990 | sin mezclas — codigo() es el puente |
+| `#a and true` | E0902 | sin coerción booleana del byte |
+| `"Ábaco" > "Abaco"` | true | byte-lexicográfico (strcmp espejo) |
+| `ensures byte_valido(resultado)` con codigo | descargada | el intervalo [0,255] demuestra la postcondición |
+| ABI `saluda_bytes(nombre : CStr, sep : Char)` | `Hola!Mundo!` | espejo gcc — `const char *` + `unsigned char` |
+| `cuenta_bytes("Ábaco")` | 6 bytes | la honestidad del UTF-8 cruza el ABI |
+
+Suite: 666 tests verdes --workspace (m50 añade 15); 0 warnings; humo 29/29 (textos.aba, el 29º cliente).

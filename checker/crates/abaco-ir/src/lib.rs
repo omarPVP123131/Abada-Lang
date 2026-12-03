@@ -62,6 +62,8 @@ pub enum Kind {
     MatF64,
     /// Cadena de frontera (M12, O-5): `const char *` en C.
     Str,
+    /// M50: UN byte exacto de la frontera (`unsigned char` en C).
+    Char,
     /// M43: intervalo de primera clase (`scales[t]` = escala común de los
     /// extremos; `aba_iv` en C).
     Iv,
@@ -82,6 +84,18 @@ pub enum Ins {
     IntConst { dst: Tmp, v: i64 },
     /// M12 (O-5): literal de cadena — `const char *` al valor escapeado.
     StrLit { dst: Tmp, text: String },
+    /// M50: literal de carácter `#c` — UN byte exacto de la frontera.
+    CharLit { dst: Tmp, byte: u8 },
+    /// M50: `largo(s)` — los bytes de la cadena (espejo de strlen; sin NUL
+    /// el espejo es EXACTO).
+    Largo { dst: Tmp, src: Tmp },
+    /// M50: `byte(s, i)` — el byte i-ésimo (base 1, como las matrices;
+    /// fuera de rango → E0403).
+    ByteAt { dst: Tmp, src: Tmp, idx: Tmp },
+    /// M50: `char(n)` — del código 0..255 al byte (fuera de rango → E0903).
+    CharOf { dst: Tmp, src: Tmp },
+    /// M50: `codigo(c)` — del byte a su código 0..255.
+    Codigo { dst: Tmp, src: Tmp },
     BoolConst { dst: Tmp, v: bool },
     /// M43: construcción `lo..hi` alineada a la escala `s`.
     IvNew { dst: Tmp, lo: Tmp, hi: Tmp, s: u8 },
@@ -245,7 +259,12 @@ impl Ins {
             | Ins::IvWidth { dst, .. }
             | Ins::IvIn { dst, .. }
             | Ins::CopyMat { dst, .. }
-            | Ins::Texto { dst, .. } => Some(dst),
+            | Ins::Texto { dst, .. }
+            | Ins::CharLit { dst, .. }
+            | Ins::Largo { dst, .. }
+            | Ins::ByteAt { dst, .. }
+            | Ins::CharOf { dst, .. }
+            | Ins::Codigo { dst, .. } => Some(dst),
             Ins::Call { dst, .. } => dst,
             Ins::Assert { .. } => None,
             Ins::Print { .. } => None,
@@ -259,7 +278,7 @@ impl Ins {
         match self {
             SetIndex { src, row, col, val } => vec![*src, *row, *col, *val],
             CopyMat { src, .. } => vec![*src],
-            Const { .. } | IntConst { .. } | BoolConst { .. } | DimParam { .. } | FLit { .. } | StrLit { .. } | LeerCsv { .. } => vec![],
+            Const { .. } | IntConst { .. } | BoolConst { .. } | DimParam { .. } | FLit { .. } | StrLit { .. } | CharLit { .. } | LeerCsv { .. } => vec![],
             Add { lhs, rhs, .. }
             | Sub { lhs, rhs, .. }
             | Mul { lhs, rhs, .. }
@@ -272,6 +291,10 @@ impl Ins {
             IvNew { lo, hi, .. } => vec![*lo, *hi],
             IvBin { lhs, rhs, .. } | IvDiv { lhs, rhs, .. } | IvIn { lhs, rhs, .. } => vec![*lhs, *rhs],
             IvNeg { src, .. } | IvProj { src, .. } | IvWidth { src, .. } => vec![*src],
+            // M50: el texto exacto se mide — largo/codigo leen UN lado,
+            // byte lee cadena + índice.
+            Largo { src, .. } | CharOf { src, .. } | Codigo { src, .. } => vec![*src],
+            ByteAt { src, idx, .. } => vec![*src, *idx],
             Print { args } => args.clone(),
             Texto { args, .. } => args.clone(),
             Neg { src, .. }
@@ -344,6 +367,9 @@ pub enum Shape {
     /// es RUNTIME EXACTO (entra verificado, sale verificado; sin operaciones
     /// de contenido: solo passthrough y composición con `texto`).
     Str,
+    /// M50: UN byte exacto de la frontera — `unsigned char` en el ABI
+    /// (0..255, indivisible; `codigo`/`char` son el puente explícito).
+    Char,
 }
 
 /// Forma del retorno.
@@ -360,6 +386,8 @@ pub enum RetKind {
     ScalarF32,
     /// Cadena de frontera (M12, O-5): `const char *` en el ABI.
     ScalarStr,
+    /// M50: UN byte exacto de la frontera — `unsigned char` en el ABI.
+    ScalarChar,
     /// M43: intervalo de primera clase — el ABI C retorna `aba_iv`.
     ScalarIv,
 }
@@ -505,6 +533,7 @@ pub fn listing(m: &IrModule) -> String {
                 Shape::MatF64 => format!("{}: fmat", n),
                 Shape::Iv => format!("{}: iv", n),
                 Shape::Str => format!("{}: str", n),
+                Shape::Char => format!("{}: char", n),
             })
             .collect::<Vec<_>>()
             .join(", ");
@@ -517,6 +546,7 @@ pub fn listing(m: &IrModule) -> String {
             RetKind::ScalarF64 => "f64".to_string(),
             RetKind::ScalarF32 => "f32".to_string(),
             RetKind::ScalarStr => "cstr".to_string(),
+            RetKind::ScalarChar => "char".to_string(),
             RetKind::ScalarIv => format!("iv(s={})", f.ret_scale),
         };
         let _ = writeln!(out, "fn {}({}) -> {} [{}]", f.name, params, ret, if f.export { "export" } else { "privada" });
@@ -571,6 +601,11 @@ pub(crate) fn fmt_ins(f: &IrFn, i: &Ins) -> String {
         Const { dst, m, s } => format!("v{} = const {} (s={})", dst, kernel::fmt_dec(*m, *s), s),
         IntConst { dst, v } => format!("v{} = int {}", dst, v),
         BoolConst { dst, v } => format!("v{} = {}", dst, v),
+        CharLit { dst, byte } => format!("v{} = #{}", dst, kernel::fmt_dec(*byte as i128, 0)),
+        Largo { dst, src } => format!("v{} = largo({})", dst, v(f, *src)),
+        ByteAt { dst, src, idx } => format!("v{} = byte({}, {})", dst, v(f, *src), v(f, *idx)),
+        CharOf { dst, src } => format!("v{} = char({})", dst, v(f, *src)),
+        Codigo { dst, src } => format!("v{} = codigo({})", dst, v(f, *src)),
         Add { dst, lhs, rhs } => format!("v{} = {} + {}", dst, v(f, *lhs), v(f, *rhs)),
         Sub { dst, lhs, rhs } => format!("v{} = {} − {}", dst, v(f, *lhs), v(f, *rhs)),
         Mul { dst, lhs, rhs } => format!("v{} = {} × {}", dst, v(f, *lhs), v(f, *rhs)),

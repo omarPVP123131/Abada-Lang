@@ -199,6 +199,15 @@ impl<'a> FnCtx<'a> {
                         } else if matches!(sig, crate::infer::Sig::Str(_)) {
                             // M12 (O-5): `let x : CStr = "…";` — solo literal.
                             assign::assignable_str(&rt).map_err(|d| d.with_context(self.ctx(name)))?;
+                        } else if matches!(sig, crate::infer::Sig::Char) {
+                            // M50: `let c : Char = …;` — el byte solo asigna a Char.
+                            if !matches!(&rt, crate::env::ResolvedType::Char) {
+                                return Err(Diagnostic::new(
+                                    abaco_domain::diag::DiagCode::E0301,
+                                    "el byte (Char) solo asigna a Char (codigo() es el puente numérico)",
+                                )
+                                .with_context(self.ctx(name)));
+                            }
                         } else if let crate::infer::Sig::Iv(ia) = &sig {
                             // M47: `let r : intervalo[u] = …;` — la unidad es
                             // CONTRATO (con adopción flex del literal desnudo).
@@ -253,6 +262,18 @@ impl<'a> FnCtx<'a> {
                 }
                 if matches!(sig, crate::infer::Sig::Str(_)) {
                     assign::assignable_str(&rt).map_err(|d| d.with_context(self.ctx(name)))?;
+                    self.locals.insert(name.clone(), Local::Typed(rt, true, Interval::zero()));
+                    return Ok(());
+                }
+                if matches!(sig, crate::infer::Sig::Char) {
+                    // M50: `var c : Char = …;` — el byte solo asigna a Char.
+                    if !matches!(&rt, crate::env::ResolvedType::Char) {
+                        return Err(Diagnostic::new(
+                            abaco_domain::diag::DiagCode::E0301,
+                            "el byte (Char) solo asigna a Char (codigo() es el puente numérico)",
+                        )
+                        .with_context(self.ctx(name)));
+                    }
                     self.locals.insert(name.clone(), Local::Typed(rt, true, Interval::zero()));
                     return Ok(());
                 }
@@ -335,6 +356,17 @@ impl<'a> FnCtx<'a> {
                 }
                 if matches!(sig, crate::infer::Sig::Str(_)) {
                     assign::assignable_str(&rt).map_err(|d| d.with_context(self.ctx(name)))?;
+                    return Ok(());
+                }
+                if matches!(sig, crate::infer::Sig::Char) {
+                    // M50: `c := …;` — el byte solo asigna a Char.
+                    if !matches!(&rt, crate::env::ResolvedType::Char) {
+                        return Err(Diagnostic::new(
+                            abaco_domain::diag::DiagCode::E0301,
+                            "el byte (Char) solo asigna a Char (codigo() es el puente numérico)",
+                        )
+                        .with_context(self.ctx(name)));
+                    }
                     return Ok(());
                 }
                 let v = sig_val(&sig);
@@ -505,6 +537,7 @@ impl<'a> FnCtx<'a> {
                     .with_context(self.ctx("return"))),
                     (Sig::Bool, crate::env::ResolvedType::Boolean) => Ok(()),
                     (Sig::Str(_), crate::env::ResolvedType::CStr) => Ok(()), // M12 (O-5)
+                    (Sig::Char, crate::env::ResolvedType::Char) => Ok(()), // M50
                     (Sig::Str(_), _) => Err(Diagnostic::new(
                         abaco_domain::diag::DiagCode::E0301,
                         "el literal de cadena solo retorna a CStr (M12)",

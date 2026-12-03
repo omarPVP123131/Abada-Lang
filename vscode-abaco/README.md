@@ -1,4 +1,4 @@
-# Ábaco Language — extensión VS Code (v0.7.0, M49)
+# Ábaco Language — extensión VS Code (v0.8.1, M50)
 
 La superficie del LSP de Ábaco (M27–M29 + M48) empaquetada para el editor:
 
@@ -18,13 +18,13 @@ La superficie del LSP de Ábaco (M27–M29 + M48) empaquetada para el editor:
 cd vscode-abaco
 npm install          # vscode-languageclient (única dependencia)
 npm run compile      # no hay build: extension.js es el cliente completo
-npx @vscode/vsce package   # → abaco-lang-0.7.0.vsix
-code --install-extension abaco-lang-0.7.0.vsix
+npx @vscode/vsce package   # → abaco-lang-0.8.1.vsix
+code --install-extension abaco-lang-0.8.1.vsix
 ```
 
 ## Requisito
 
-El binario `abaco_checker` (v0.7.0) en el PATH — o la ruta en
+El binario `abaco_checker` (v0.8.1) en el PATH — o la ruta en
 `Settings → Ábaco → Server Path`. Es el MISMO binario del CI: el editor
 verifica con el checker completo (sin versiones "lite" del servidor).
 

@@ -28,6 +28,8 @@ pub enum Val {
     Fuente(Rc<Val>),
     /// Cadena de frontera (M12, O-5).
     Str(Rc<str>),
+    /// M50: UN byte exacto de la frontera (0..255).
+    Char(u8),
     /// M43: intervalo de primera clase — extremos a la escala común `s`.
     Iv { lo: i128, hi: i128, s: u8 },
 }
@@ -67,6 +69,7 @@ impl Val {
             Self::ResErr(c) => format!("Err({})", c),
             Self::Fuente(v) => format!("Fuente({})", v.show()),
             Self::Str(s) => s.to_string(),
+            Self::Char(b) => char::from(*b).to_string(),
             Self::Iv { lo, hi, s } => {
                 format!("{}..{}", kernel::fmt_dec(*lo, *s), kernel::fmt_dec(*hi, *s))
             }
@@ -116,6 +119,14 @@ impl Val {
         match self {
             Self::Bool(b) => Ok(*b),
             _ => Err(RtErr::new("E9990", format!("se esperaba un booleano en {}", at))),
+        }
+    }
+
+    /// M50: la cadena de frontera cruda (el contenido ES el valor).
+    fn as_str(&self, at: &str) -> Result<Rc<str>, RtErr> {
+        match self {
+            Self::Str(s) => Ok(s.clone()),
+            _ => Err(RtErr::new("E9990", format!("se esperaba una cadena de frontera en {}", at))),
         }
     }
 
@@ -202,6 +213,8 @@ impl Interp {
                 // M49: la cadena de frontera pasa CRUDA (el contenido es
                 // runtime — el intérprete no alinea ni transforma).
                 Val::Str(..) if f.params[i].1 == super::Shape::Str => a.clone(),
+                // M50: el byte de frontera pasa CRUDO (0..255 exacto).
+                Val::Char(_) if f.params[i].1 == super::Shape::Char => a.clone(),
                 Val::Mat { rows, cols, data } if f.kinds[i] == super::Kind::Mat => {
                     let mut out = Vec::with_capacity(data.len());
                     let mut bad = false;
@@ -393,6 +406,46 @@ impl Interp {
             }
             Ins::StrLit { dst, text } => {
                 regs[*dst as usize] = Some(Val::Str(std::rc::Rc::from(text.as_str())));
+            }
+            Ins::CharLit { dst, byte } => {
+                regs[*dst as usize] = Some(Val::Char(*byte));
+            }
+            Ins::Largo { dst, src } => {
+                // M50: el espejo de strlen — los BYTES de la cadena (sin NUL
+                // ⇒ exacto; UTF-8 son bytes, la honestidad del texto).
+                let s = get(*src)?.as_str("largo")?;
+                regs[*dst as usize] = Some(Val::dec(s.len() as i128, 0));
+            }
+            Ins::ByteAt { dst, src, idx } => {
+                let s = get(*src)?.as_str("byte")?;
+                let i = match get(*idx)? {
+                    Val::Int(v) => v,
+                    Val::Dec(d) if d.s == 0 => i64::try_from(d.m)
+                        .map_err(|_| RtErr::new("E0102", "índice de byte excede i64"))?,
+                    _ => return Err(RtErr::new("E9990", "se esperaba un entero en índice de byte")),
+                };
+                let len = s.len() as i64;
+                if i < 1 || i > len {
+                    return Err(RtErr::new(
+                        "E0403",
+                        format!("índice de byte {} fuera de 1..{} (base 1, como las matrices)", i, len),
+                    ));
+                }
+                regs[*dst as usize] = Some(Val::Char(s.as_bytes()[(i - 1) as usize]));
+            }
+            Ins::CharOf { dst, src } => {
+                let a = get(*src)?.as_dec("char")?;
+                if a.s != 0 || a.m < 0 || a.m > 255 {
+                    return Err(RtErr::new("E0903", "char(…): el byte exacto es 0..255"));
+                }
+                regs[*dst as usize] = Some(Val::Char(a.m as u8));
+            }
+            Ins::Codigo { dst, src } => {
+                let v = get(*src)?;
+                match v {
+                    Val::Char(b) => regs[*dst as usize] = Some(Val::dec(b as i128, 0)),
+                    _ => return Err(RtErr::new("E9990", "codigo exige un Char")),
+                }
             }
             Ins::BoolConst { dst, v } => {
                 regs[*dst as usize] = Some(Val::Bool(*v));
@@ -659,6 +712,11 @@ impl Interp {
                             .ok_or_else(|| RtErr::new("E0102", "overflow al alinear comparación"))?;
                         apply_cmp(*op, o)
                     }
+                    // M50: la frontera se compara EXACTA — bytes por su
+                    // código, cadenas byte-lexicográfico (Rust str Ord ES el
+                    // orden de bytes = strcmp sin NUL).
+                    (Val::Char(x), Val::Char(y)) => apply_cmp(*op, x.cmp(y)),
+                    (Val::Str(x), Val::Str(y)) => apply_cmp(*op, x.cmp(y)),
                     _ => {
                         let x = a.as_dec("comparación")?;
                         let y = b.as_dec("comparación")?;

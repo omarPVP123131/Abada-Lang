@@ -56,6 +56,9 @@ pub enum TypeExpr {
     /// `CStr` — cadena de frontera (M12, O-5): solo literales inmutables;
     /// ABI C `const char *`.
     CStr,
+    /// M50: `Char` — UN byte exacto de la frontera (0..255, universo Exact);
+    /// ABI C `unsigned char`. No es numérico: `codigo()` es el puente.
+    Char,
     /// Referencia a un tipo nombrado.
     Named(String),
 }
@@ -129,6 +132,7 @@ fn busca_resultado(e: &Expr, v: &mut bool) {
         ExprKind::Literal(_, _)
         | ExprKind::FLit { .. }
         | ExprKind::StrLit(_)
+        | ExprKind::CharLit(_)
         | ExprKind::Ident(_)
         | ExprKind::True
         | ExprKind::False => {}
@@ -312,6 +316,8 @@ pub enum ExprKind {
     FLit { v: f64, width: u8, suffix: Option<UnitTerms> },
     /// Literal de cadena `"…"` (M12, O-5): valor de frontera `CStr`.
     StrLit(String),
+    /// M50: literal de carácter `#c` — UN byte exacto de la frontera.
+    CharLit(u8),
     Ident(String),
     Neg(Box<Expr>),
     /// `and` — parseado; verificación E9990 en M0/M1.
@@ -375,6 +381,13 @@ impl Expr {
     pub fn show(&self) -> String {
         match &self.kind {
             ExprKind::StrLit(s) => format!("\"{}\"", s),
+            ExprKind::CharLit(b) => format!("#{}", match *b {
+                b'"' => "\\\"".to_string(),
+                b'\\' => "\\\\".to_string(),
+                10 => "\\n".to_string(),
+                9 => "\\t".to_string(),
+                c => (c as char).to_string(),
+            }),
             ExprKind::Literal(l, unit) => {
                 let n = abaco_domain::interval::fmt_val_lit(l.m, l.s);
                 match unit {

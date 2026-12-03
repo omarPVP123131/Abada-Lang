@@ -192,6 +192,9 @@ pub enum Tok {
     Ident(String),
     /// Literal de cadena `"…"` (M12, O-5): escapes `\"`, `\\`, `\n`, `\t`.
     Str(String),
+    /// M50: literal de carácter `#c` — UN byte exacto de la frontera
+    /// (0..255, solo ASCII; escapes `\"`, `\\`, `\n`, `\t`; NUL prohibido).
+    Char(u8),
     Num(LitNum),
     /// Literal flotante IEEE (universo `Approx`, RFC-0002 §2.6): valor + ancho
     /// (32|64). El sufijo `f32`/`f64` es OBLIGATORIO; `1e5` sin sufijo es
@@ -207,6 +210,13 @@ impl Tok {
         match self {
             Tok::Ident(s) => format!("`{}`", s),
             Tok::Str(s) => format!("\"{}\"", s),
+            Tok::Char(b) => format!("#{}", match *b {
+                b'"' => "\\\"".to_string(),
+                b'\\' => "\\\\".to_string(),
+                10 => "\\n".to_string(),
+                9 => "\\t".to_string(),
+                c => (c as char).to_string(),
+            }),
             Tok::Num(n) => format!("`{}`", abaco_domain::decimal::fmt_val(n.m, n.s)),
             Tok::FNum(v, w) => format!("`{}f{}`", v, w),
             Tok::Kw(k) => format!("`{}`", k.display()),
@@ -411,10 +421,70 @@ fn lex_inner(src: &str) -> Result<(Vec<Token>, Vec<Comentario>), Diagnostic> {
                             }
                         }
                     }
+                    other if other == '\0' => {
+                        return Err(syntax_err(
+                            "el byte NUL no existe en la frontera (rompería el espejo strlen/strcmp de C)".to_string(),
+                            span,
+                        ))
+                    }
                     other => s.push(other),
                 }
             }
             toks.push(Token { tok: Tok::Str(s), span });
+            continue;
+        }
+
+        // M50: literal de carácter `#c` — UN byte exacto de la frontera
+        // (0..255). Escapes idénticos a la cadena; solo ASCII (`#á` son DOS
+        // bytes UTF-8 y el byte es INDIVISIBLE); NUL prohibido (rompería el
+        // espejo strlen/strcmp con C).
+        if c == '#' {
+            i += 1;
+            col += 1;
+            let ch = chars.get(i).copied().ok_or_else(|| {
+                syntax_err("literal de carácter sin byte (falta el carácter tras #)".to_string(), span)
+            })?;
+            i += 1;
+            col += 1;
+            let byte: u8 = match ch {
+                '\\' => {
+                    let esc = chars.get(i).copied().ok_or_else(|| {
+                        syntax_err("escape sin carácter al final del literal de carácter".to_string(), span)
+                    })?;
+                    i += 1;
+                    col += 1;
+                    match esc {
+                        '"' => b'"',
+                        '\\' => b'\\',
+                        'n' => b'\n',
+                        't' => b'\t',
+                        other => {
+                            return Err(syntax_err(
+                                format!("escape desconocido `\\{}` (válidos: \" \\ n t)", other),
+                                span,
+                            ))
+                        }
+                    }
+                }
+                other if other == '\0' => {
+                    return Err(syntax_err(
+                        "el byte NUL no existe en la frontera (rompería el espejo strlen/strcmp de C)".to_string(),
+                        span,
+                    ))
+                }
+                other if (other as u32) > 127 => {
+                    return Err(syntax_err(
+                        format!(
+                            "el literal de carácter es UN byte ASCII (0..127); `{}` son {} bytes UTF-8 — usa la cadena \"…\" o char(n) para los bytes",
+                            other,
+                            other.len_utf8()
+                        ),
+                        span,
+                    ))
+                }
+                other => other as u8,
+            };
+            toks.push(Token { tok: Tok::Char(byte), span });
             continue;
         }
 

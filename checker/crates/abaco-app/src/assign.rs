@@ -76,6 +76,12 @@ pub fn assignable_val(v: &ValSig, t: &ResolvedType, wrap: Wrap) -> Result<Assign
             DiagCode::E0301,
             "un valor exacto no se asigna a CStr: la cadena de frontera solo recibe literales \"...\"",
         )),
+        // M50: el byte es indivisible — un numérico no se asigna a Char
+        // (la conversión es el puente EXPLÍCITO `char(n)`).
+        ResolvedType::Char => Err(Diagnostic::new(
+            DiagCode::E0301,
+            "un valor numérico no se asigna a Char: usa `char(n)` para convertir un código 0..255 al byte",
+        )),
         ResolvedType::Dec(info) => {
             // 1. Unidades (E0301). Los literales sin sufijo adoptan (flex).
             if !v.flex_unit && v.num.unit != info.ty.unit {

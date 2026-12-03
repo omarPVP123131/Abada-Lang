@@ -100,6 +100,7 @@ fn k_of_ret(f: &IrFn) -> &'static str {
         RetKind::ScalarF64 => "double",
         RetKind::ScalarF32 => "float",
         RetKind::ScalarStr => "const char *",
+        RetKind::ScalarChar => "unsigned char",
         RetKind::ScalarIv => "aba_iv",
     }
 }
@@ -115,6 +116,7 @@ fn k_of(f: &IrFn, t: u32) -> &'static str {
         Kind::F32 => "float",
         Kind::MatF64 => "aba_fmat",
         Kind::Str => "const char *",
+        Kind::Char => "unsigned char",
         Kind::Iv => "aba_iv",
     }
 }
@@ -268,6 +270,7 @@ pub fn preamble(module: &str) -> String {
     let _ = writeln!(s, "    else {{ printf(\"Err(E%04d)\", r->err); }}");
     let _ = writeln!(s, "}}");
     let _ = writeln!(s, "static void aba_print_bool(int v) {{ fputs(v ? \"true\" : \"false\", stdout); }}");
+    let _ = writeln!(s, "static void aba_print_char(unsigned char c) {{ putchar(c); }}");
     let _ = writeln!(s, "static void aba_print_iv(aba_iv v) {{ aba_print_dec(v.lo, v.s); fputs(\"..\", stdout); aba_print_dec(v.hi, v.s); }}");
     let _ = writeln!(s);
     let _ = writeln!(s, "/* M48: constructores de texto — el MISMO render de aba_print_* pero");
@@ -614,6 +617,8 @@ pub fn emit_module(m: &IrModule) -> String {
                     super::Shape::F32 => format!("float {}", param_name(pn)),
                     super::Shape::Fuente => format!("aba_i128 {}", param_name(pn)),
                     super::Shape::Str => format!("const char * {}", param_name(pn)),
+                    // M50: el byte de frontera entra como `unsigned char`.
+                    super::Shape::Char => format!("unsigned char {}", param_name(pn)),
                     _ => format!("aba_i128 {}", param_name(pn)),
                 }));
             let extra = match f.ret {
@@ -670,6 +675,7 @@ fn emit_fn(m: &IrModule, f: &IrFn) -> R<String> {
             super::Shape::MatF64 => format!("aba_fmat {}", param_name(pn)),
             super::Shape::Iv => format!("aba_iv {}", param_name(pn)),
             super::Shape::Str => format!("const char * {}", param_name(pn)),
+            super::Shape::Char => format!("unsigned char {}", param_name(pn)),
         });
     }
     let (ret_ty, out_param) = match f.ret {
@@ -681,6 +687,7 @@ fn emit_fn(m: &IrModule, f: &IrFn) -> R<String> {
         RetKind::ScalarF64 => ("double".to_string(), ""),
         RetKind::ScalarF32 => ("float".to_string(), ""),
         RetKind::ScalarStr => ("const char *".to_string(), ""),
+        RetKind::ScalarChar => ("unsigned char".to_string(), ""),
         RetKind::ScalarIv => ("aba_iv".to_string(), ""),
     };
     let mut full_sig = sig.join(", ");
@@ -703,6 +710,8 @@ fn emit_fn(m: &IrModule, f: &IrFn) -> R<String> {
                 super::Shape::MatF64 => "aba_fmat",
                 // M49: la cadena de frontera entra como `const char *`.
                 super::Shape::Str => "const char *",
+                // M50: el byte de frontera entra como `unsigned char`.
+                super::Shape::Char => "unsigned char",
                 _ => "aba_i128",
             },
             i,
@@ -1028,6 +1037,19 @@ fn emit_ins(m: &IrModule, f: &IrFn, ins: &Ins) -> R<String> {
         Ins::Const { dst, m: mm, .. } => Ok(format!("{} = {};", t(*dst), lit(*mm))),
         Ins::IntConst { dst, v } => Ok(format!("{} = (int64_t){};", t(*dst), v)),
         Ins::StrLit { dst, text } => Ok(format!("{} = \"{}\";", t(*dst), c_escape(text))),
+        // M50: el texto exacto se mide — cada builtin es UNA línea espejo
+        // del intérprete (sin NUL ⇒ strlen/strcmp son EXACTOS).
+        Ins::CharLit { dst, byte } => Ok(format!("{} = (unsigned char){};", t(*dst), byte)),
+        Ins::Largo { dst, src } => Ok(format!("{} = (aba_i128)strlen({});", t(*dst), t(*src))),
+        Ins::ByteAt { dst, src, idx } => Ok(format!(
+            "if (({i}) < 1 || ({i}) > (aba_i128)strlen({s})) aba_abort(\"E0403: byte(…): índice fuera de 1..largo\"); {d} = (unsigned char)({s})[(size_t)(({i}) - 1)];",
+            d = t(*dst), s = t(*src), i = t(*idx)
+        )),
+        Ins::CharOf { dst, src } => Ok(format!(
+            "if (({s}) < 0 || ({s}) > 255) aba_abort(\"E0903: char(…): el byte es 0..255\"); {d} = (unsigned char)({s});",
+            d = t(*dst), s = t(*src)
+        )),
+        Ins::Codigo { dst, src } => Ok(format!("{} = (aba_i128)({});", t(*dst), t(*src))),
         Ins::BoolConst { dst, v } => Ok(format!("{} = {};", t(*dst), if *v { 1 } else { 0 })),
         Ins::IvNew { dst, lo, hi, s } => Ok(format!(
             "v{dst} = aba_ivmk(aba_align(v{lo}, {0}, {s}), aba_align(v{hi}, {1}, {s}), {s}); if (v{dst}.lo > v{dst}.hi) aba_abort(\"E0803: intervalo imposible (lo > hi)\");",
@@ -1228,7 +1250,14 @@ fn emit_ins(m: &IrModule, f: &IrFn, ins: &Ins) -> R<String> {
             }
         }
         Ins::Cmp { dst, op, lhs, rhs } => {
-            if f.kind_of(*lhs) == Kind::Bool || f.kind_of(*lhs) == Kind::F64 || f.kind_of(*lhs) == Kind::F32 {
+            if f.kind_of(*lhs) == Kind::Char {
+                // M50: el byte se compara por su código (unsigned char → int).
+                Ok(format!("{} = ((int){} {} (int){});", t(*dst), t(*lhs), c_op(*op), t(*rhs)))
+            } else if f.kind_of(*lhs) == Kind::Str {
+                // M50: byte-lexicográfico — strcmp espejo (sin NUL ⇒ mismo
+                // orden que la comparación de bytes del intérprete).
+                Ok(format!("{} = (strcmp({}, {}) {} 0);", t(*dst), t(*lhs), t(*rhs), c_op(*op)))
+            } else if f.kind_of(*lhs) == Kind::Bool || f.kind_of(*lhs) == Kind::F64 || f.kind_of(*lhs) == Kind::F32 {
                 Ok(format!("{} = ({} {} {});", t(*dst), t(*lhs), c_op(*op), t(*rhs)))
             } else {
                 let sm = f.scale_of(*lhs).max(f.scale_of(*rhs));
@@ -1442,6 +1471,7 @@ fn emit_ins(m: &IrModule, f: &IrFn, ins: &Ins) -> R<String> {
                 parts.push(match f.kind_of(*a) {
                     Kind::Str => format!("fputs({}, stdout);", t(*a)),
                     Kind::Bool => format!("aba_print_bool({});", t(*a)),
+                    Kind::Char => format!("aba_print_char({});", t(*a)),
                     Kind::Int => format!("aba_print_i128((aba_i128){});", t(*a)),
                     Kind::Dec => format!("aba_print_dec({}, {});", t(*a), f.scale_of(*a)),
                     Kind::Mat => format!(
@@ -1470,6 +1500,7 @@ fn emit_ins(m: &IrModule, f: &IrFn, ins: &Ins) -> R<String> {
                 parts.push(match f.kind_of(*a) {
                     Kind::Str => format!("aba_txt_str({});", t(*a)),
                     Kind::Bool => format!("aba_txt_bool({});", t(*a)),
+                    Kind::Char => format!("aba_txt_putc((char)({}));", t(*a)),
                     Kind::Int => format!("aba_txt_int({});", t(*a)),
                     Kind::Dec => format!("aba_txt_dec({}, {});", t(*a), f.scale_of(*a)),
                     Kind::Mat => format!("aba_txt_mat({}, {});", t(*a), f.scale_of(*a)),
@@ -1573,6 +1604,7 @@ fn abi_params(m: &IrModule, f: &IrFn) -> R<Vec<(String, String)>> {
             super::Shape::F32 => ps.push((san(pn), "float".to_string())),
             super::Shape::Iv => ps.push((san(pn), "aba_iv".to_string())),
             super::Shape::Str => ps.push((san(pn), "const char *".to_string())),
+            super::Shape::Char => ps.push((san(pn), "unsigned char".to_string())),
             _ => ps.push((san(pn), "aba_i128".to_string())),
         }
     }
@@ -1594,6 +1626,7 @@ fn abi_ret_ty(f: &IrFn) -> &'static str {
         RetKind::ScalarF64 => "double",
         RetKind::ScalarF32 => "float",
         RetKind::ScalarStr => "const char *",
+        RetKind::ScalarChar => "unsigned char",
         RetKind::ScalarIv => "aba_iv",
     }
 }
@@ -1883,6 +1916,10 @@ pub fn emit_harness(m: &IrModule, fn_name: &str, args: &[HArg]) -> R<String> {
         RetKind::ScalarStr => {
             let _ = writeln!(s, "    const char *r = {}({});", c_name(m, f), call_args);
             let _ = writeln!(s, "    fputs(r, stdout); putchar('\\n');");
+        }
+        RetKind::ScalarChar => {
+            let _ = writeln!(s, "    unsigned char r = {}({});", c_name(m, f), call_args);
+            let _ = writeln!(s, "    aba_print_char(r); putchar('\\n');");
         }
         RetKind::Mat => {
             let rows = f

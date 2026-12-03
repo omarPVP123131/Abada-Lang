@@ -67,6 +67,7 @@ fn expr(e: &Expr) -> usize {
         ExprKind::Literal(..)
         | ExprKind::FLit { .. }
         | ExprKind::StrLit(_)
+        | ExprKind::CharLit(_)
         | ExprKind::Ident(_)
         | ExprKind::True
         | ExprKind::False => vec![],

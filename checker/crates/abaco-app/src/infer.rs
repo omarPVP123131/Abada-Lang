@@ -45,6 +45,11 @@ pub struct FSig {
 }
 
 /// Firma completa: valor exacto, flotante, `Result` envuelto, o booleano.
+/// M50: marcador de contenido RUNTIME en `Sig::Str` — el lexer prohíbe el
+/// byte NUL en los literales, así que `"\u{0}"` es inequívoco (jamás es el
+/// contenido de un literal). Todo lo demás ES el contenido conocido.
+pub const SIG_STR_RUNTIME: &str = "\u{0000}";
+
 #[derive(Clone, Debug)]
 pub enum Sig {
     Val(ValSig),
@@ -53,6 +58,8 @@ pub enum Sig {
     Bool,
     /// Cadena de frontera (M12, O-5): `CStr` — literales inmutables.
     Str(String),
+    /// M50: `Char` — UN byte exacto de la frontera (0..255).
+    Char,
     /// M43: intervalo de primera clase — rango estático + escala común.
     Iv(IvSig),
 }
@@ -143,6 +150,13 @@ impl<'a> FnCtx<'a> {
     fn two_vals(&self, a: &Sig, b: &Sig, at: &str) -> Result<(ValSig, ValSig), Diagnostic> {
         match (a, b) {
             (Sig::Val(x), Sig::Val(y)) => Ok((x.clone(), y.clone())),
+            // M50: el byte NO es aritmético — el puente al mundo numérico
+            // es EXPLÍCITO (codigo()/char()), sin coerción (R5).
+            (Sig::Char, _) | (_, Sig::Char) => Err(Diagnostic::new(
+                DiagCode::E9990,
+                "el byte (Char) no es aritmético: usa codigo(c) para leer su código o char(n) para construirlo — el puente es explícito, sin coerción",
+            )
+            .with_context(self.ctx(at))),
             _ => Err(Diagnostic::new(
                 DiagCode::E9990,
                 "operación sobre Result/Boolean: desempaqueta con case o ? primero",
@@ -400,6 +414,9 @@ impl<'a> FnCtx<'a> {
             },
 
             ExprKind::StrLit(s) => Ok(Sig::Str(s.clone())),
+            // M50: el literal `#c` es UN byte exacto — su firma es Char.
+            ExprKind::CharLit(_) => Ok(Sig::Char),
+
             ExprKind::FLit { v, width, suffix } => {
                 let uv = match suffix {
                     None => UnitVector::dimensionless(),
@@ -681,6 +698,28 @@ impl<'a> FnCtx<'a> {
                     self.f_bin(&BinOp::Add, &a, &b).map_err(|d| d.with_context(self.ctx("comparación")))?;
                     return Ok(Sig::Bool);
                 }
+                // M50: comparación EXACTA de la frontera — Char con Char
+                // (por su byte) y CStr con CStr (byte-lexicográfico, espejo
+                // strcmp; sin NUL el orden de bytes ES el orden de strcmp).
+                // Sin mezclas: codigo() es el puente explícito (R5).
+                if matches!(&a, Sig::Char)
+                    || matches!(&b, Sig::Char)
+                    || matches!(&a, Sig::Str(_))
+                    || matches!(&b, Sig::Str(_))
+                {
+                    let misma = matches!(
+                        (&a, &b),
+                        (Sig::Char, Sig::Char) | (Sig::Str(_), Sig::Str(_))
+                    );
+                    if !misma {
+                        return Err(Diagnostic::new(
+                            DiagCode::E9990,
+                            "compara Char con Char y CStr con CStr (byte-lexicográfico); el byte no se mezcla con la cadena ni con el número — usa codigo() como puente explícito",
+                        )
+                        .with_context(self.ctx("comparación")));
+                    }
+                    return Ok(Sig::Bool);
+                }
                 let (va, vb) = self.two_vals(&a, &b, "comparación")?;
                 if va.dims.is_some() || vb.dims.is_some() {
                     return Err(Diagnostic::new(DiagCode::E9990, "comparación de matrices en M0")
@@ -744,6 +783,15 @@ impl<'a> FnCtx<'a> {
         // M43: aritmética de intervalos (al menos un operando intervalo).
         if matches!(&a, Sig::Iv(_)) || matches!(&b, Sig::Iv(_)) {
             return self.iv_bin(op, &a, &b);
+        }
+        // M50: el byte NO es aritmético — el puente al mundo numérico es
+        // EXPLÍCITO (codigo()/char()), sin coerción (R5).
+        if matches!(&a, Sig::Char) || matches!(&b, Sig::Char) {
+            return Err(Diagnostic::new(
+                DiagCode::E9990,
+                "el byte (Char) no es aritmético: usa codigo(c) para leer su código o char(n) para construirlo — el puente es explícito, sin coerción",
+            )
+            .with_context(self.ctx("operación")));
         }
         // R4/E0701: la mezcla implícita de universos está prohibida.
         match (&a, &b) {
@@ -1328,6 +1376,12 @@ impl<'a> FnCtx<'a> {
             }
             // M48: composición de texto EXACTA → CStr compuesta.
             "texto" => return self.infer_texto(args),
+            // M50 — el TEXTO EXACTO se puede medir: largo (strlen espejo),
+            // byte (índice base 1), char y codigo (puente byte↔código).
+            "largo" => return self.infer_largo(args),
+            "byte" => return self.infer_byte(args),
+            "char" => return self.infer_char(args),
+            "codigo" => return self.infer_codigo(args),
             // M18 — matemática de DOS argumentos: atan2/pow exigen los
             // argumentos dimensionless (las unidades no atraviesan la
             // transcedental); hypot exige unidades IGUALES — la hipotenusa
@@ -1675,6 +1729,11 @@ impl<'a> FnCtx<'a> {
     /// honesta que print. El contenido es RUNTIME (el CStr compuesto cruza
     /// la frontera); la firma sigue siendo la única frontera (M12).
     fn infer_texto(&mut self, args: &[Expr]) -> Result<Sig, Diagnostic> {
+        // M50: cuando TODOS los argumentos son literales de cadena, la
+        // composición es CONOCIDA en compile-time (largo/byte la ven); con
+        // cualquier argumento de runtime el contenido es el marcador
+        // SIG_STR_RUNTIME (NUL — el lexer lo prohíbe en literales).
+        let mut known: Option<String> = Some(String::new());
         for a in args {
             let sig = self.infer(a)?;
             if matches!(sig, Sig::FVal(_)) {
@@ -1684,8 +1743,183 @@ impl<'a> FnCtx<'a> {
                 )
                 .with_span(a.span.clone()));
             }
+            match sig {
+                Sig::Str(t) => {
+                    if let Some(k) = known.as_mut() {
+                        k.push_str(&t);
+                    }
+                }
+                _ => known = None,
+            }
         }
-        Ok(Sig::Str(String::new()))
+        Ok(Sig::Str(known.unwrap_or_else(|| SIG_STR_RUNTIME.to_string())))
+    }
+
+    // ══ M50: el TEXTO EXACTO se puede medir ══
+    // Cuatro builtins EXACTOS sobre la frontera: el byte es indivisible y la
+    // cadena son bytes — `largo` es el espejo de strlen (sin NUL ⇒ exacto),
+    // `byte` indexa en base 1 (como las matrices), `char`/`codigo` son el
+    // puente EXPLÍCITO byte↔código (sin coerción, R5).
+
+    fn infer_largo(&mut self, args: &[Expr]) -> Result<Sig, Diagnostic> {
+        if args.len() != 1 {
+            return Err(Diagnostic::new(
+                DiagCode::E9990,
+                "`largo` exige exactamente 1 argumento (la cadena)",
+            )
+            .with_context(self.ctx("largo")));
+        }
+        let sig = self.infer(&args[0])?;
+        let text = match sig {
+            Sig::Str(t) => t,
+            _ => {
+                return Err(Diagnostic::new(
+                    DiagCode::E9990,
+                    "`largo` exige una cadena de frontera (CStr): literal, texto(…) o parámetro",
+                )
+                .with_span(args[0].span.clone()));
+            }
+        };
+        // Contenido CONOCIDO (literal o texto(…) todo-literal) → intervalo
+        // EXACTO [n, n]; contenido de runtime → la cota honesta es size_t
+        // (2^64−1): strlen no puede excederla y el Decimal la representa.
+        let (lo, hi) = if text == SIG_STR_RUNTIME {
+            (0, 18_446_744_073_709_551_615i128)
+        } else {
+            let n = text.len() as i128;
+            (n, n)
+        };
+        let digits = needed_digits(lo.max(0), hi, 0)
+            .ok_or_else(|| self.alg_err(AlgebraErr::DigitBudget { needed: 39 }, "largo"))?;
+        Ok(Sig::Val(ValSig {
+            dims: None,
+            num: Num {
+                digits,
+                scale: 0,
+                unit: UnitVector::dimensionless(),
+                interval: Interval { lo, hi },
+            },
+            flex_unit: false,
+        }))
+    }
+
+    fn infer_byte(&mut self, args: &[Expr]) -> Result<Sig, Diagnostic> {
+        if args.len() != 2 {
+            return Err(Diagnostic::new(
+                DiagCode::E9990,
+                "`byte` exige exactamente 2 argumentos (la cadena y el índice)",
+            )
+            .with_context(self.ctx("byte")));
+        }
+        let s0 = self.infer(&args[0])?;
+        let s1 = self.infer(&args[1])?;
+        let text = match s0 {
+            Sig::Str(t) => t,
+            _ => {
+                return Err(Diagnostic::new(
+                    DiagCode::E9990,
+                    "`byte` exige una cadena de frontera (CStr) como primer argumento",
+                )
+                .with_span(args[0].span.clone()));
+            }
+        };
+        let (ilo, ihi) = match &s1 {
+            Sig::Val(v)
+                if v.dims.is_none()
+                    && v.num.scale == 0
+                    && v.num.unit == UnitVector::dimensionless() =>
+            {
+                (v.num.interval.lo, v.num.interval.hi)
+            }
+            _ => {
+                return Err(Diagnostic::new(
+                    DiagCode::E9990,
+                    "`byte` exige un índice entero exacto (Decimal de escala 0, sin unidades)",
+                )
+                .with_span(args[1].span.clone()));
+            }
+        };
+        // Cota estática: si TODO el rango del índice cae fuera de 1..largo,
+        // el acceso es IMPOSIBLE → E0403 (el mismo código del índice de
+        // matriz fuera de rango). Con contenido de runtime no hay cota.
+        if text != SIG_STR_RUNTIME {
+            let len = text.len() as i128;
+            if ilo > len || ihi < 1 {
+                return Err(Diagnostic::new(
+                    DiagCode::E0403,
+                    format!(
+                        "byte(s, {}..{}): el índice cae fuera de 1..{} (el literal mide {} bytes)",
+                        ilo, ihi, len, len
+                    ),
+                )
+                .with_span(args[1].span.clone()));
+            }
+        }
+        Ok(Sig::Char)
+    }
+
+    fn infer_char(&mut self, args: &[Expr]) -> Result<Sig, Diagnostic> {
+        if args.len() != 1 {
+            return Err(Diagnostic::new(
+                DiagCode::E9990,
+                "`char` exige exactamente 1 argumento (el código)",
+            )
+            .with_context(self.ctx("char")));
+        }
+        let sig = self.infer(&args[0])?;
+        match sig {
+            Sig::Val(v)
+                if v.dims.is_none()
+                    && v.num.scale == 0
+                    && v.num.unit == UnitVector::dimensionless() =>
+            {
+                // Cota estática: si TODO el rango cae fuera de 0..255 el byte
+                // es imposible → E0903; el resto lo verifica el runtime.
+                if v.num.interval.hi < 0 || v.num.interval.lo > 255 {
+                    return Err(Diagnostic::new(
+                        DiagCode::E0903,
+                        format!(
+                            "char({}..{}): el byte exacto es 0..255",
+                            v.num.interval.lo, v.num.interval.hi
+                        ),
+                    )
+                    .with_span(args[0].span.clone()));
+                }
+                Ok(Sig::Char)
+            }
+            _ => Err(Diagnostic::new(
+                DiagCode::E9990,
+                "`char` exige un entero exacto (Decimal de escala 0, sin unidades)",
+            )
+            .with_span(args[0].span.clone())),
+        }
+    }
+
+    fn infer_codigo(&mut self, args: &[Expr]) -> Result<Sig, Diagnostic> {
+        if args.len() != 1 {
+            return Err(Diagnostic::new(
+                DiagCode::E9990,
+                "`codigo` exige exactamente 1 argumento (el Char)",
+            )
+            .with_context(self.ctx("codigo")));
+        }
+        match self.infer(&args[0])? {
+            Sig::Char => Ok(Sig::Val(ValSig {
+                dims: None,
+                num: Num {
+                    digits: 3,
+                    scale: 0,
+                    unit: UnitVector::dimensionless(),
+                    interval: Interval { lo: 0, hi: 255 },
+                },
+                flex_unit: false,
+            })),
+            _ => Err(Diagnostic::new(
+                DiagCode::E9990,
+                "`codigo` exige un Char (el puente explícito byte↔código)",
+            )
+            .with_span(args[0].span.clone())),
+        }
     }
 
     fn check_call_arg(
@@ -1703,6 +1937,16 @@ impl<'a> FnCtx<'a> {
                 _ => Err(Diagnostic::new(
                     DiagCode::E0301,
                     "el literal de cadena solo pasa a CStr (M12: solo retorno de frontera)",
+                )
+                .with_context(self.ctx(&at))),
+            };
+        }
+        if let Sig::Char = &arg {
+            return match ptype {
+                ResolvedType::Char => Ok(()),
+                _ => Err(Diagnostic::new(
+                    DiagCode::E0301,
+                    "el byte (Char) solo pasa a Char (M50: el byte es indivisible; codigo() es el puente numérico)",
                 )
                 .with_context(self.ctx(&at))),
             };
@@ -2582,6 +2826,7 @@ pub fn substitute_sig(sig: &Sig, b: &BTreeMap<String, i64>) -> Sig {
         Sig::Res(x) => Sig::Res(Box::new(substitute_sig(x, b))),
         Sig::Bool => Sig::Bool,
         Sig::Str(s) => Sig::Str(s.clone()),
+        Sig::Char => Sig::Char,
         Sig::Iv(x) => Sig::Iv(x.clone()),
     }
 }
@@ -2590,6 +2835,7 @@ pub fn substitute_sig(sig: &Sig, b: &BTreeMap<String, i64>) -> Sig {
 pub fn sig_of_type(t: &ResolvedType) -> Sig {
     match t {
         ResolvedType::CStr => Sig::Str(String::new()),
+        ResolvedType::Char => Sig::Char,
         // M43: la anotación `intervalo` solo fija el KIND — la escala y el
         // rango son propiedad del valor inferido.
         ResolvedType::Iv { unit } => Sig::Iv(IvSig {
@@ -2677,7 +2923,7 @@ pub fn sig_val(sig: &Sig) -> ValSig {
     match sig {
         Sig::Val(v) => v.clone(),
         // M43: marcador neutro — el intervalo no se materializa como ValSig.
-        Sig::Iv(_) | Sig::Str(_) => ValSig {
+        Sig::Iv(_) | Sig::Str(_) | Sig::Char => ValSig {
             dims: None,
             num: Num {
                 digits: 1,

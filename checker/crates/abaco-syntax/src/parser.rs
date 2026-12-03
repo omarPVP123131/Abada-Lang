@@ -340,6 +340,7 @@ impl Parser {
                 }
                 "Boolean" => Ok(TypeExpr::Boolean),
                 "CStr" => Ok(TypeExpr::CStr),
+                "Char" => Ok(TypeExpr::Char),
                 "Approx64" | "Approx32" => {
                     let width = if name == "Approx64" { 64 } else { 32 };
                     let unit = if self.at_op(Op::LBracket) {
@@ -1092,6 +1093,11 @@ impl Parser {
                 let text = s.clone();
                 self.bump();
                 Ok(Expr { span, kind: ExprKind::StrLit(text) })
+            }
+            Tok::Char(b) => {
+                let byte = *b;
+                self.bump();
+                Ok(Expr { span, kind: ExprKind::CharLit(byte) })
             }
             Tok::Kw(Kw::True) => {
                 self.bump();

@@ -1,0 +1,131 @@
+-- ═══════════════════════════════════════════════════════════════════════════
+-- M50 (v0.8.1): CHAR Y STRINGS — EL TEXTO EXACTO SE PUEDE MEDIR.
+--
+-- EL CONTRATO DEL BYTE: `Char` es UN byte EXACTO de la frontera (0..255,
+-- universo Exact) — el átomo del que está hecha toda cadena `CStr`:
+--   `#a` es el literal de carácter (solo ASCII; `#á` son DOS bytes UTF-8 y
+--    el byte es INDIVISIBLE);
+--   NUL no existe (así strlen/strcmp de C son el ESPEJO exacto);
+--   Char NO es numérico (sin aritmética, R5): `codigo()`/`char()` son el
+--   puente EXPLÍCITO byte↔código, y el checker lo demuestra por intervalos.
+--
+-- LAS CUATRO MEDIDAS EXACTAS (checker + intérprete + C emitido, espejo):
+--   largo(s)      → los BYTES de la cadena (strlen espejo; UTF-8 honesto);
+--   byte(s, i)    → el byte i-ésimo, base 1 COMO LAS MATRICES;
+--   char(n)       → del código 0..255 al byte;
+--   codigo(c)     → del byte a su código 0..255 (intervalo [0,255] exacto).
+--
+-- LA COMPARACIÓN es byte-lexicográfica (strcmp espejo): sin NUL, el orden
+-- de bytes ES el orden del diccionario de C.
+--
+-- Oráculos EXACTOS (--exec): cada función imprime sus líneas y devuelve
+-- un valor — el stdout completo es el oráculo, línea por línea. El C
+-- emitido dice LO MISMO (prueba diferencial m50, gcc).
+-- ═══════════════════════════════════════════════════════════════════════════
+
+module textos;
+
+-- §1 EL LITERAL DE CARÁCTER: `#c` es UN byte. El puente codigo()/char()
+-- es explícito y sus intervalos son DEMOSTRABLES (0..255).
+export function el_byte () -> Decimal<3, 0>
+is
+begin
+    print("codigo(#A) = ", codigo(#A), " · codigo(#a) = ", codigo(#a));
+    print("char(97) sale como: ", char(97));
+    print("#a = #a → ", #a = #a, " · #a = #b → ", #a = #b);
+    print("#a < #b → ", #a < #b, " (el byte se ordena por su código)");
+    return codigo(#a);
+end el_byte;
+
+-- §2 EL LARGO HONESTO: los BYTES, no las letras — `á` son DOS bytes UTF-8
+-- y el texto exacto NO miente. El literal compone CONOCIDO: largo es
+-- intervalo [12, 12] en compile-time (el checker lo demuestra).
+export function el_largo () -> Decimal<2, 0>
+is
+begin
+    print("largo(\"Hola, Mundo!\") = ", largo("Hola, Mundo!"));
+    print("largo(\"\") = ", largo(""));
+    print("largo(\"á\") = ", largo("á"), " bytes UTF-8");
+    print("largo(texto(\"Hola, \", \"Mundo!\")) = ", largo(texto("Hola, ", "Mundo!")));
+    return 12;
+end el_largo;
+
+-- §3 EL ÍNDICE: base 1 como las matrices; fuera de rango → E0403 (estático
+-- si el literal permite la demostración, runtime si no).
+export function el_indice () -> Decimal<3, 0>
+is
+begin
+    print("byte(\"Hola\", 1) = ", byte("Hola", 1), " · byte(\"Hola\", 4) = ", byte("Hola", 4));
+    print("codigo(byte(\"Hola\", 1)) = ", codigo(byte("Hola", 1)));
+    print("byte(\"Hola\", 2) = #o → ", byte("Hola", 2) = #o);
+    return codigo(byte("Hola", 4));
+end el_indice;
+
+-- §4 EL ORDEN DE BYTES: byte-lexicográfico (strcmp espejo) — `Á` empieza
+-- con los bytes 195.. que son MAYORES que la `A` (65): la honestidad del
+-- byte también en el diccionario.
+export function el_orden () -> Decimal<1, 0>
+is
+begin
+    print("\"abc\" < \"abd\" → ", "abc" < "abd");
+    print("\"Ábaco\" > \"Abaco\" → ", "Ábaco" > "Abaco", " (Á = 195.. > A = 65 en bytes)");
+    print("\"abc\" = \"abc\" → ", "abc" = "abc");
+    return 1;
+end el_orden;
+
+-- §5 CONSTRUIR TEXTO BYTE A BYTE: `texto()` acepta Char — el render de un
+-- byte es SU carácter (el mismo render en intérprete y C emitido).
+export function la_palabra () -> CStr
+is
+begin
+    let s = texto(char(72), char(111), char(108), char(97));
+    print("char(72), char(111), char(108), char(97) componen: ", s);
+    print("y miden ", largo(s), " bytes");
+    return texto("Ábaco");
+end la_palabra;
+
+-- §6 LA FRONTERA CRUZADA: la cadena ENTRA como CStr y el byte como Char —
+-- passthrough exacto (el checker no ve el contenido; el ABI C es
+-- `const char * nombre, unsigned char sep` — prueba diferencial m50).
+export function saluda_bytes (nombre : CStr, sep : Char) -> CStr
+is
+begin
+    return texto("Hola", sep, nombre, sep);
+end saluda_bytes;
+
+export function cuenta_bytes (s : CStr) -> Decimal<20, 0>
+is
+begin
+    return largo(s);
+end cuenta_bytes;
+
+-- El llamador interno: demuestra el passthrough por el INTÉRPRETE
+-- (el ABI cruzado va por la prueba diferencial con gcc).
+export function el_llamador () -> CStr
+is
+begin
+    return saluda_bytes("Ábaco", #!);
+end el_llamador;
+
+-- §7 EL PUENTE EN LOS CONTRATOS: codigo(c) tiene intervalo [0, 255]
+-- DEMOSTRADO — la postcondición `resultado` de M49 se descarga con el
+-- and/or de M49 sobre el intervalo de M50. La cadena de evidencia es UNA.
+property byte_valido (n : Decimal<3, 0>) : n >= 0 and n <= 255;
+
+export function un_byte () -> Decimal<3, 0>
+    ensures byte_valido(resultado);
+is
+begin
+    return codigo(char(200));
+end un_byte;
+
+-- §8 EL LARGO TAMBIÉN CUMPLE CONTRATOS: largo("Hola") es [4, 4] exacto —
+-- la postcondición se descarga en la FIRMA sin ejecutar nada.
+property positivo (n : Decimal<2, 0>) : n > 0;
+
+export function tamano_del_saludo () -> Decimal<2, 0>
+    ensures positivo(resultado);
+is
+begin
+    return largo("Hola");
+end tamano_del_saludo;

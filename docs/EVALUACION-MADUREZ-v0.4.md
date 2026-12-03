@@ -364,6 +364,16 @@ roadmap M15+.
   (abaco-lang-0.7.0.vsix) empaqueta el LSP completo; (4) FUZZING
   determinista (m49f: no panic ×3000 bytes arbitrarios + truncamientos;
   idempotencia del formatter en el corpus fuzzeado) y bench del oráculo
-  en la suite. 651 tests (m49 añade 14), humo 28/28. Pendiente v0.9:
+  en la suite. 651 tests (m49 añade 14), humo 28/28.
+- **M50 ✓ — char + strings: el texto exacto se puede medir (v0.8.1)** (entregada):
+  (1) `Char` — UN byte exacto de frontera: literal `#a` (solo ASCII, NUL
+  prohibido — strlen/strcmp de C son el espejo EXACTO), ABI `unsigned
+  char`, no-aritmético con puente EXPLÍCITO codigo()/char(); (2) cuatro
+  medidas exactas — `largo` (bytes honestos, [n,n] estático con literal),
+  `byte` (base 1, E0403 estático con literal), `char` (E0903), `codigo`
+  (intervalo [0,255] DEMOSTRADO que descarga postcondiciones M49); (3)
+  comparación byte-lexicográfica sin mezclas; (4) `texto()` acepta Char;
+  `examples/textos.aba` es el 29º cliente con oráculos línea por línea y
+  espejo gcc. 666 tests (m50 añade 15), humo 29/29. Pendiente v0.9:
   propiedades exportables con el paquete, O-6/O-7 (versión de módulo y
   cotas inline).

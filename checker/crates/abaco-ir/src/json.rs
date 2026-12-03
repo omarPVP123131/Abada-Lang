@@ -50,6 +50,7 @@ pub fn emit_json(m: &IrModule) -> String {
                     Shape::MatF64 => "fmat",
                     Shape::Iv => "iv",
                     Shape::Str => "str",
+                    Shape::Char => "char",
                 };
                 format!("{{\"name\": \"{}\", \"shape\": \"{}\"}}", esc(n), sh)
             })
@@ -57,6 +58,7 @@ pub fn emit_json(m: &IrModule) -> String {
             .join(", ");
         let _ = writeln!(out, "      \"params\": [{}],", params);
         let ret = match f.ret {
+            RetKind::ScalarChar => "char".to_string(),
             RetKind::ScalarDec => format!("esc(s={})", f.ret_scale),
             RetKind::ScalarBool => "bool".to_string(),
             RetKind::Mat => format!("mat(s={})", f.ret_scale),

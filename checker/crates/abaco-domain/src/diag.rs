@@ -104,6 +104,9 @@ pub enum DiagCode {
     /// M49: los operandos de `and`/`or`/`not` deben ser booleanos (sin
     /// coerción, R5).
     E0902,
+    /// M50: `char(n)` exige el byte exacto 0..255 (cota estática del
+    /// intervalo del argumento fuera de rango).
+    E0903,
     /// Interno: operación definida en la spec pero no implementada en el prototipo.
     E9990,
 }
@@ -143,6 +146,7 @@ impl DiagCode {
             Self::E0808 => "E0808",
             Self::E0900 => "E0900",
             Self::E0902 => "E0902",
+            Self::E0903 => "E0903",
             Self::E9990 => "E9990",
         }
     }
@@ -181,6 +185,7 @@ impl DiagCode {
             Self::E0808 => 808,
             Self::E0900 => 900,
             Self::E0902 => 902,
+            Self::E0903 => 903,
             Self::E9990 => 9990,
         }
     }
@@ -251,6 +256,7 @@ impl DiagCode {
             Self::E0210 => "borra o renombra la property duplicada",
             Self::E0211 => "retorna Decimal (o elimina `resultado` de la cláusula): la postcondición solo se descarga sobre escalares Exact",
             Self::E0902 => "reescribe los operandos para que ambos sean Boolean (sin coerción entre universos)",
+            Self::E0903 => "el byte exacto es 0..255 — usa char(n) con n demostrado en ese rango, o codigo(c) para leer el byte de un Char",
             Self::E0301 => "corrige la fórmula o introduce la unidad compuesta correcta (el álgebra de unidades es parte del contrato)",
             Self::E0401 => "unifica las dimensiones declaradas de la matriz (revisa N×M en la firma)",
             Self::E0402 => "acota el genérico con `: Dim in 1..K` (la cota alimenta el intervalo del conteo)",
@@ -289,6 +295,7 @@ impl DiagCode {
             Self::E0210 => "propiedad duplicada",
             Self::E0211 => "`resultado` sobre un retorno no descargable",
             Self::E0902 => "operandos booleanos requeridos",
+            Self::E0903 => "código de carácter fuera de rango",
             Self::E0301 => "unidades incompatibles",
             Self::E0401 => "dimensiones no unificables",
             Self::E0402 => "dimensión fuera del alcance lineal v0.1",

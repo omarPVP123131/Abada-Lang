@@ -146,7 +146,7 @@ exhibió tres fugas históricas que se corrigieron en el momento:
 
 ## 5. Testing
 
-* **651 tests** en el workspace: unittests inline por crate (50) + las
+* **666 tests** en el workspace: unittests inline por crate (50) + las
   baterías de aceptación `tests/m0.rs … m49.rs` (601) contra el binario
   real y la lib — incluido el FUZZING determinista (m49f: LCG semilla
   fija, bytes arbitrarios y truncamientos token a token → NO PANIC, y la
@@ -192,6 +192,26 @@ exhibió tres fugas históricas que se corrigieron en el momento:
   completo — semanticTokens con comentarios, documentSymbol completo,
   go-to-def a la stdlib real, formatter que conserva la trivia. El MISMO
   binario del CI verifica en el editor (sin servidores "lite").
+
+### El texto exacto se puede medir (M50)
+
+* **`Char` es UN byte exacto de la frontera** — el átomo de `CStr`: literal
+  `#a` (solo ASCII — `#á` son DOS bytes UTF-8 y el byte es INDIVISIBLE),
+  ABI C `unsigned char`, `Val::Char(u8)` en el frame. El byte NO es
+  numérico (R5 sin coerción): `codigo()`/`char()` son el puente EXPLÍCITO
+  byte↔código, y su intervalo [0, 255] es DEMOSTRADO — la postcondición de
+  M49 se descarga sobre él (`ensures byte_valido(resultado)`).
+* **Cuatro medidas exactas** (una instrucción IR por builtin, espejo de
+  strlen/strcmp): `largo(s)` → los BYTES (UTF-8 honesto: `á` son 2); el
+  literal compone CONOCIDO → intervalo [n, n]; el runtime lleva la cota
+  honesta size_t (2^64−1). `byte(s, i)` → base 1 COMO LAS MATRICES, con
+  E0403 estático cuando el literal permite la demostración. `char(n)` →
+  E0903 si el rango cae fuera de 0..255. `codigo(c)` → [0, 255].
+* **Comparación byte-lexicográfica** (strcmp espejo — sin NUL, el orden de
+  bytes ES el orden del diccionario de C): Char con Char por su código,
+  CStr con CStr; las mezclas se rechazan (el byte no se compara ni con la
+  cadena ni con el número). El NUL está PROHIBIDO en la frontera (rompería
+  el espejo) — la honestidad del texto es también la del índice.
 
 ### La trivia es primera clase (M48)
 

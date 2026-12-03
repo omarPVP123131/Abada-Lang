@@ -31,6 +31,9 @@ pub enum ResolvedType {
     FReal { width: u8, unit: UnitVector },
     /// Cadena de frontera (M12, O-5): literales inmutables; ABI `const char *`.
     CStr,
+    /// M50: `Char` — UN byte exacto de la frontera (0..255, universo Exact);
+    /// ABI C `unsigned char`. No es numérico: `codigo()` es el puente.
+    Char,
     /// M43: intervalo de primera clase (`intervalo` — anotación de retorno).
     /// M47: el intervalo con unidad opcional CONTRATADA en la anotación.
     Iv { unit: Option<UnitVector> },
@@ -55,6 +58,7 @@ impl ResolvedType {
             Self::Fuente(t) => format!("Fuente<{}>", t.show()),
             Self::Boolean => "Boolean".to_string(),
             Self::CStr => "CStr".to_string(),
+            Self::Char => "Char".to_string(),
             Self::Iv { unit } => match unit {
                 None => "intervalo".to_string(),
                 Some(u) => format!("intervalo[{}]", u),
@@ -125,6 +129,7 @@ fn busca_resultado_env(e: &Expr, v: &mut bool) {
         ExprKind::Literal(_, _)
         | ExprKind::FLit { .. }
         | ExprKind::StrLit(_)
+        | ExprKind::CharLit(_)
         | ExprKind::Ident(_)
         | ExprKind::True
         | ExprKind::False => {}
@@ -455,6 +460,7 @@ impl Env {
             TypeExpr::Fuente(t) => Ok(ResolvedType::Fuente(Box::new(self.resolve_type(t)?))),
             TypeExpr::Boolean => Ok(ResolvedType::Boolean),
             TypeExpr::CStr => Ok(ResolvedType::CStr),
+            TypeExpr::Char => Ok(ResolvedType::Char),
             TypeExpr::Approx { width, unit } => {
                 if *width != 32 && *width != 64 {
                     return Err(Diagnostic::new(
@@ -511,7 +517,7 @@ fn sig_val_of(sig: &crate::infer::Sig) -> crate::infer::ValSig {
         crate::infer::Sig::Val(v) => v.clone(),
         // M43: el intervalo no se materializa como ValSig (su firma vive en
         // Sig::Iv); este helper solo consume valores asignables.
-        crate::infer::Sig::Iv(_) | crate::infer::Sig::Str(_) => crate::infer::ValSig {
+        crate::infer::Sig::Iv(_) | crate::infer::Sig::Str(_) | crate::infer::Sig::Char => crate::infer::ValSig {
             dims: None,
             num: abaco_domain::decimal::Num {
                 digits: 1,

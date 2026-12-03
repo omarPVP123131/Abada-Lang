@@ -217,6 +217,7 @@ fn fmt_type(t: &TypeExpr) -> String {
         TypeExpr::Result(inner) => format!("Result<{}>", fmt_type(inner)),
         TypeExpr::Fuente(inner) => format!("Fuente<{}>", fmt_type(inner)),
         TypeExpr::Boolean => "Boolean".to_string(),
+        TypeExpr::Char => "Char".to_string(),
         TypeExpr::Iv { unit } => match unit {
             None => "intervalo".to_string(),
             Some(u) => format!("intervalo[{}]", fmt_unit_terms(u)),
@@ -517,6 +518,7 @@ fn emit2(e: &Expr) -> (String, i32) {
             (s, lvl)
         }
         ExprKind::StrLit(s) => (format!("\"{}\"", escape_str(s)), lvl),
+        ExprKind::CharLit(b) => (format!("#{}", escape_char(*b)), lvl),
         // M43: el intervalo se emite sin paréntesis externos; los extremos
         // exigen al menos nivel de suma (.. liga más débil que +).
         ExprKind::Iv { lo, hi } => (format!("{}..{}", emit(lo, P_ADD + 1), emit(hi, P_ADD + 1)), P_CMP),
@@ -742,6 +744,17 @@ fn strip_expr(e: &mut Expr) {
 /// M44: re-escape de cadenas para la forma canónica — el ESPEJO exacto del
 /// lexer (que acepta `\"`, `\\`, `\n`, `\t`). Sin esto, una cadena con
 /// salto de línea se re-emite CRUDO y la forma canónica se rompe.
+/// M50: el escape de UN byte para el literal `#…` (los mismos 4 de la cadena).
+fn escape_char(b: u8) -> String {
+    match b {
+        b'"' => "\\\"".to_string(),
+        b'\\' => "\\\\".to_string(),
+        10 => "\\n".to_string(),
+        9 => "\\t".to_string(),
+        c => (c as char).to_string(),
+    }
+}
+
 fn escape_str(s: &str) -> String {
     let mut out = String::with_capacity(s.len() + 8);
     for c in s.chars() {
