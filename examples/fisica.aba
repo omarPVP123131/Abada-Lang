@@ -3,7 +3,7 @@
 -- La composición dimensional es LOCAL (filosofía del stdlib, como
 -- std.si): las constantes CON unidad se declaran aquí y el corpus
 -- DEMUESTRA que coinciden con la ROM exacta (verificación cruzada).
--- Ábaco v0.5 · universo Exact · toda pérdida es explícita
+-- Ábada v0.5 · universo Exact · toda pérdida es explícita
 -- ============================================================
 
 module fisica;

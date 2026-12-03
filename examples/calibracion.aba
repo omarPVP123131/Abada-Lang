@@ -13,7 +13,7 @@
 -- El ajuste RECUPERA la física: R₀ = 100 Ω a 0 °C y 0.4 Ω/°C.
 -- La ecuación calibrada se evalúa en unidades: R(25 °C) = 110 Ω.
 --
--- Ábaco v0.5 · universo Exact · toda pérdida es explícita
+-- Ábada v0.5 · universo Exact · toda pérdida es explícita
 -- ============================================================
 
 module calibracion;

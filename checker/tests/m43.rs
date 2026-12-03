@@ -12,14 +12,14 @@
 //!   E0301                     → los intervalos M43 son adimensionales
 //!
 //! Oráculos: TODOS exactos por construcción (iv_add/iv_sub/iv_mul/
-//! iv_div_out/iv_contains_point/iv_subset de abaco-domain::interval).
+//! iv_div_out/iv_contains_point/iv_subset de abada-domain::interval).
 //!
 //! Frentes: A. el workbench verifica, B. los oráculos exactos por sección,
 //! C. la familia negativa (estática con span + runtime E0803).
 
 use std::process::Command;
 
-const BIN: &str = env!("CARGO_BIN_EXE_abaco_checker");
+const BIN: &str = env!("CARGO_BIN_EXE_abada_checker");
 const IV: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../examples/intervalo.aba");
 
 fn cli(args: &[&str]) -> (bool, String, String) {
@@ -39,7 +39,7 @@ fn exec(file: &str, fn_name: &str, inputs: &str) -> String {
 
 /// Corpus negativo como literales (patrón m41): archivo temporal por caso.
 fn neg(name: &str, src: &str) -> (bool, String) {
-    let dir = std::env::temp_dir().join("abaco-m43-neg");
+    let dir = std::env::temp_dir().join("abada-m43-neg");
     std::fs::create_dir_all(&dir).expect("tmpdir");
     let path = dir.join(format!("{}.aba", name));
     std::fs::write(&path, src).expect("escribir corpus negativo");

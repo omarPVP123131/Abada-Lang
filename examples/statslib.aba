@@ -1,6 +1,6 @@
 -- ============================================================
 -- statslib.aba — biblioteca de estadística flotante (M6)
--- Ábaco v0.4 · primer módulo BIBLIOTECA del corpus
+-- Ábada v0.4 · primer módulo BIBLIOTECA del corpus
 -- Exporta funciones que `cliente.aba` consume vía `import statslib.*`.
 -- Las funciones sin `export` son PRIVADAS: no son visibles desde
 -- fuera (el checker lo informa con E9990 y sugerencia de export).

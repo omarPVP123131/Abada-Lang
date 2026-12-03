@@ -10,7 +10,7 @@
 //! * El literal SOLO retorna/asigna a `CStr` (E0301 en otro destino) y
 //!   ningún valor calculado puede volverse `CStr` (E0301).
 //! * ABI: retorno `const char *`, el driver generado imprime con
-//!   `fputs`, y cada módulo emite `abaco_{modulo}_error_message(int)`
+//!   `fputs`, y cada módulo emite `abada_{modulo}_error_message(int)`
 //!   — el catálogo canónico de E-codes (RFC-0002 Apéndice B) viaja en
 //!   el C para que la frontera HABLE, calificado por módulo para que
 //!   varios .aba enlazados juntos no colisionen.
@@ -21,18 +21,18 @@
 //! C. IR y C: listing `-> cstr`, símbolo calificado, e2e gcc.
 //! D. Regresión: dos módulos enlazados + corpus completo.
 
-use abaco_checker::app::check;
-use abaco_checker::app::env::Env;
-use abaco_checker::app::link;
-use abaco_checker::ir::backend_c;
-use abaco_checker::ir::interp::{self, Val};
-use abaco_checker::ir::link as ir_link;
-use abaco_checker::ir::lower::lower_module;
-use abaco_checker::syntax::parse_module;
+use abada_checker::app::check;
+use abada_checker::app::env::Env;
+use abada_checker::app::link;
+use abada_checker::ir::backend_c;
+use abada_checker::ir::interp::{self, Val};
+use abada_checker::ir::link as ir_link;
+use abada_checker::ir::lower::lower_module;
+use abada_checker::syntax::parse_module;
 
 const EX: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../examples");
 
-fn load_project(path: &str) -> Result<abaco_checker::ir::IrModule, String> {
+fn load_project(path: &str) -> Result<abada_checker::ir::IrModule, String> {
     let project = link::discover(path)?;
     let flat = link::flatten(&project.deps);
     let out = check::check_project(&project.main, &flat, false);
@@ -60,7 +60,7 @@ fn load_project(path: &str) -> Result<abaco_checker::ir::IrModule, String> {
 
 /// Módulo independiente desde fuente: verifica (vía proyecto — los brazos
 /// CStr viven en check_project/project_env), baja y devuelve el IR.
-fn ir_of(src: &str) -> abaco_checker::ir::IrModule {
+fn ir_of(src: &str) -> abada_checker::ir::IrModule {
     let m = parse_module(src).expect("parse");
     let out = check::check_project(&m, &[], false);
     assert!(
@@ -186,7 +186,7 @@ fn m12_let_y_despues_devolucion() {
 #[test]
 fn m12_listing_muestra_cstr() {
     let ir = load_project(&format!("{}/stdcliente.aba", EX)).expect("proyecto");
-    let l = abaco_checker::ir::listing(&ir);
+    let l = abada_checker::ir::listing(&ir);
     assert!(l.contains("fn etiqueta() -> cstr"), "ret CStr en listing: {}", l);
     assert!(
         l.contains("stdcliente v0.4 (ROM: money+stat+si)"),
@@ -202,12 +202,12 @@ fn m12_c_emite_error_message_calificado() {
     let h = backend_c::emit_header(&ir).expect("header");
     // El catálogo vive en el .c y se declara en el .h, calificado por módulo.
     assert!(
-        c.contains("const char *abaco_stdcliente_error_message(int err)"),
+        c.contains("const char *abada_stdcliente_error_message(int err)"),
         "definición calificada: {}",
         c
     );
     assert!(
-        h.contains("const char *abaco_stdcliente_error_message(int err);"),
+        h.contains("const char *abada_stdcliente_error_message(int err);"),
         "declaración en el header: {}",
         h
     );
@@ -218,7 +218,7 @@ fn m12_c_emite_error_message_calificado() {
     // El retorno CStr es un puntero a char constante (espaciado flexible).
     let plano: String = c.chars().filter(|ch| *ch != ' ').collect();
     assert!(
-        plano.contains("constchar*abaco_stdcliente_etiqueta"),
+        plano.contains("constchar*abada_stdcliente_etiqueta"),
         "retorno const char *: {}",
         c
     );
@@ -250,8 +250,8 @@ fn m12_e2e_dos_modulos_sin_colision() {
          #include \"moda.h\"\n\
          #include \"modb.h\"\n\
          int main(void) {\n\
-             printf(\"%s\\n%s\\n\", abaco_moda_saludo(), abaco_modb_eco());\n\
-             printf(\"%s\\n\", abaco_moda_error_message(301));\n\
+             printf(\"%s\\n%s\\n\", abada_moda_saludo(), abada_modb_eco());\n\
+             printf(\"%s\\n\", abada_moda_error_message(301));\n\
              return 0;\n\
          }\n",
     )
@@ -296,9 +296,9 @@ fn m12_e2e_stdcliente_etiqueta_y_catalogo() {
         "#include <stdio.h>\n\
          #include \"stdcliente.h\"\n\
          int main(void) {\n\
-             printf(\"%s\\n\", abaco_stdcliente_etiqueta());\n\
-             printf(\"E501 = %s\\n\", abaco_stdcliente_error_message(501));\n\
-             printf(\"??? = %s\\n\", abaco_stdcliente_error_message(4242));\n\
+             printf(\"%s\\n\", abada_stdcliente_etiqueta());\n\
+             printf(\"E501 = %s\\n\", abada_stdcliente_error_message(501));\n\
+             printf(\"??? = %s\\n\", abada_stdcliente_error_message(4242));\n\
              return 0;\n\
          }\n",
     )

@@ -16,14 +16,14 @@
 //!   membresía `in` unitada    → el punto respeta la unidad del intervalo
 //!
 //! Oráculos: TODOS exactos por construcción (iv_mul/iv_div_out/
-//! iv_neg + la composición de UnitVectors de abaco-domain::units).
+//! iv_neg + la composición de UnitVectors de abada-domain::units).
 //!
 //! Frentes: A. el cliente verifica, B. oráculos exactos, C. el contrato
 //! negativo (E0301 con span), D. statics M43 kind-only intactos.
 
 use std::process::Command;
 
-const BIN: &str = env!("CARGO_BIN_EXE_abaco_checker");
+const BIN: &str = env!("CARGO_BIN_EXE_abada_checker");
 const CAIDA: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../examples/caida.aba");
 
 fn cli(args: &[&str]) -> (bool, String, String) {
@@ -43,7 +43,7 @@ fn exec(file: &str, fn_name: &str, inputs: &str) -> String {
 
 /// Corpus negativo como literales (patrón m41/m43): archivo temporal por caso.
 fn neg(name: &str, src: &str) -> (bool, String) {
-    let dir = std::env::temp_dir().join("abaco-m47-neg");
+    let dir = std::env::temp_dir().join("abada-m47-neg");
     std::fs::create_dir_all(&dir).expect("tmpdir");
     let path = dir.join(format!("{}.aba", name));
     std::fs::write(&path, src).expect("escribir corpus negativo");
@@ -53,7 +53,7 @@ fn neg(name: &str, src: &str) -> (bool, String) {
 
 /// Corpus positivo efímero para sondas que no viven en el cliente.
 fn probe(name: &str, src: &str, fn_name: &str, inputs: &str) -> String {
-    let dir = std::env::temp_dir().join("abaco-m47-pos");
+    let dir = std::env::temp_dir().join("abada-m47-pos");
     std::fs::create_dir_all(&dir).expect("tmpdir");
     let path = dir.join(format!("{}.aba", name));
     std::fs::write(&path, src).expect("escribir sonda");

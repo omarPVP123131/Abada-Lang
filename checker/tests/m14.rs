@@ -27,16 +27,16 @@
 //! C. IR y C: listing, helper C, e2e gcc con libm (-lm).
 //! D. Regresión: corpus completo.
 
-use abaco_checker::app::check;
-use abaco_checker::app::link;
-use abaco_checker::ir::backend_c;
-use abaco_checker::ir::interp::{self, Val};
-use abaco_checker::ir::lower::lower_module;
-use abaco_checker::syntax::parse_module;
+use abada_checker::app::check;
+use abada_checker::app::link;
+use abada_checker::ir::backend_c;
+use abada_checker::ir::interp::{self, Val};
+use abada_checker::ir::lower::lower_module;
+use abada_checker::syntax::parse_module;
 
 const EX: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../examples");
 
-fn ir_of(src: &str) -> abaco_checker::ir::IrModule {
+fn ir_of(src: &str) -> abada_checker::ir::IrModule {
     let m = parse_module(src).expect("parse");
     let out = check::check_project(&m, &[], false);
     assert!(
@@ -211,7 +211,7 @@ fn m14_math_sobre_exacto_e9990() {
 #[test]
 fn m14_listing_muestra_lo_nuevo() {
     let ir = ir_of(SONDA);
-    let l = abaco_checker::ir::listing(&ir);
+    let l = abada_checker::ir::listing(&ir);
     assert!(l.contains("sum_axis("), "sum_axis en listing: {}", l);
     assert!(l.contains("sqrt("), "sqrt en listing: {}", l);
     // dot es azúcar: Hadamard + Sum en el IR (sin instrucción nueva).
@@ -234,10 +234,10 @@ fn m14_e2e_gcc_con_libm() {
          int main(void) {\n\
              static const aba_i128 da[3] = {100, 200, 300};\n\
              static const aba_i128 db[3] = {400, 500, 600};\n\
-             printf(\"dot=%lld\\n\", (long long)abaco_m14_dotm(da, 3, 1, db, 3, 1));\n\
+             printf(\"dot=%lld\\n\", (long long)abada_m14_dotm(da, 3, 1, db, 3, 1));\n\
              static const aba_i128 dm[6] = {100, 200, 300, 400, 500, 600};\n\
-             printf(\"col2=%lld\\n\", (long long)abaco_m14_col2(dm, 2, 3));\n\
-             printf(\"raiz=%g\\n\", abaco_m14_raiz2(25.0));\n\
+             printf(\"col2=%lld\\n\", (long long)abada_m14_col2(dm, 2, 3));\n\
+             printf(\"raiz=%g\\n\", abada_m14_raiz2(25.0));\n\
              return 0;\n\
          }\n",
     )

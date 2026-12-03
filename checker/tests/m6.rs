@@ -24,20 +24,20 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-use abaco_checker::app::check;
-use abaco_checker::app::env::Env;
-use abaco_checker::app::link;
-use abaco_checker::ir::backend_c;
-use abaco_checker::ir::interp::{self, Val};
-use abaco_checker::ir::link as ir_link;
-use abaco_checker::ir::lower::lower_module;
-use abaco_checker::lang::ast::Module;
-use abaco_checker::syntax::parse_module;
+use abada_checker::app::check;
+use abada_checker::app::env::Env;
+use abada_checker::app::link;
+use abada_checker::ir::backend_c;
+use abada_checker::ir::interp::{self, Val};
+use abada_checker::ir::link as ir_link;
+use abada_checker::ir::lower::lower_module;
+use abada_checker::lang::ast::Module;
+use abada_checker::syntax::parse_module;
 
 const EX: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../examples");
 
 /// Pipeline de proyecto completo (espejo de `load_project_ir` en main.rs).
-fn load_project(path: &str) -> Result<abaco_checker::ir::IrModule, String> {
+fn load_project(path: &str) -> Result<abada_checker::ir::IrModule, String> {
     let project = link::discover(path)?;
     let flat = link::flatten(&project.deps);
     let out = check::check_project(&project.main, &flat, false);
@@ -67,7 +67,7 @@ fn parse_ok(src: &str) -> Module {
     parse_module(src).expect("parse del módulo")
 }
 
-fn lower_src(src: &str) -> abaco_checker::ir::IrModule {
+fn lower_src(src: &str) -> abada_checker::ir::IrModule {
     let module = parse_ok(src);
     let env = Env::build(&module).expect("entorno");
     let out = check::check_module(&module);
@@ -279,7 +279,7 @@ fn m6_ir_fusionado_califica_y_redirige() {
     assert!(ir.find("pipeline").is_some(), "el principal no se califica");
     let pipeline = ir.find("pipeline").expect("pipeline");
     let llama = pipeline.blocks.iter().flat_map(|b| b.ins.iter()).any(|i| {
-        matches!(i, abaco_checker::ir::Ins::Call { func, .. } if func == "statslib.media")
+        matches!(i, abada_checker::ir::Ins::Call { func, .. } if func == "statslib.media")
     });
     assert!(llama, "la llamada debe apuntar al nombre calificado");
 }
@@ -324,9 +324,9 @@ fn m6_ejecuta_matriz_cross_module() {
 fn m6_header_sin_colisiones_de_simbolos() {
     let ir = load_project(&format!("{}/cliente.aba", EX)).expect("proyecto");
     let h = backend_c::emit_header(&ir).expect("header");
-    assert!(h.contains("abaco_cliente_cierra"), "{}", h);
+    assert!(h.contains("abada_cliente_cierra"), "{}", h);
     assert!(
-        h.contains("abaco_cliente_statslib_media"),
+        h.contains("abada_cliente_statslib_media"),
         "los exports de la dependencia quedan calificados: {}",
         h
     );
@@ -345,8 +345,8 @@ fn m6_c_fusionado_compila_enlaza_y_corre() {
     std::fs::write(
         &mpath,
         "#include <stdio.h>\n\
-         double abaco_cliente_statslib_media(double a, double b);\n\
-         int main(void) { printf(\"%g\\n\", abaco_cliente_statslib_media(3.0, 5.0)); return 0; }\n",
+         double abada_cliente_statslib_media(double a, double b);\n\
+         int main(void) { printf(\"%g\\n\", abada_cliente_statslib_media(3.0, 5.0)); return 0; }\n",
     )
     .expect("escribir driver");
     let comp = Command::new("cc")

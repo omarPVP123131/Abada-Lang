@@ -6,3 +6,4 @@ checker/target/
 .npm/
 .sudo_as_admin_successful
 *.tar.gz
+node_modules/

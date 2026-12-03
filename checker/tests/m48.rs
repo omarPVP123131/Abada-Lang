@@ -28,13 +28,13 @@ use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::time::Duration;
 
-const BIN: &str = env!("CARGO_BIN_EXE_abaco_checker");
+const BIN: &str = env!("CARGO_BIN_EXE_abada_checker");
 const TIMEOUT: Duration = Duration::from_secs(60);
 const EX: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../examples");
 const STD: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/stdlib");
 
-use abaco_checker::lang::fmt::strip_spans;
-use abaco_checker::syntax::parse_module;
+use abada_checker::lang::fmt::strip_spans;
+use abada_checker::syntax::parse_module;
 
 // ═══ A. EL FORMATTER CONSERVA LA TRIVIA Y ES IDEMPOTENTE ════════════════════
 
@@ -62,7 +62,7 @@ const CON_COMENTARIOS: &str = concat!(
 );
 
 fn fmt_file(src: &str) -> String {
-    abaco_checker::tools::fmt::fmt_file(src).expect("fmt_file debía parsear")
+    abada_checker::tools::fmt::fmt_file(src).expect("fmt_file debía parsear")
 }
 
 #[test]
@@ -144,6 +144,7 @@ fn m48_fmt_idempotente_en_todo_el_corpus() {
 // ─── El editor mínimo (mismo harness de m27–m29) ────────────────────────────
 
 struct Editor {
+    #[allow(dead_code)]
     child: Child,
     stdin: ChildStdin,
     rx: Receiver<String>,
@@ -157,7 +158,7 @@ impl Editor {
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
             .spawn()
-            .expect("arrancar abaco_checker lsp");
+            .expect("arrancar abada_checker lsp");
         let stdout = child.stdout.take().expect("stdout");
         let stdin = child.stdin.take().expect("stdin");
         let (tx, rx) = mpsc::channel();
@@ -222,7 +223,7 @@ impl Editor {
         self.notificar(
             "textDocument/didOpen",
             &format!(
-                "{{\"textDocument\":{{\"uri\":\"{}\",\"languageId\":\"abaco\",\"version\":1,\"text\":\"{}\"}}}}",
+                "{{\"textDocument\":{{\"uri\":\"{}\",\"languageId\":\"abada\",\"version\":1,\"text\":\"{}\"}}}}",
                 uri,
                 esc(texto)
             ),
@@ -393,7 +394,7 @@ fn m48_semantic_tokens_leyenda_completa_con_comentarios() {
     let mut hay_function = false;
     let mut hay_type = false;
     let mut hay_keyword = false;
-    for (l, _c, _len, tt) in &data {
+    for (_l, _c, _len, tt) in &data {
         match tt {
             16 => hay_comment = true,   // comment — ¡la trivia es código!
             13 => hay_number = true,    // 75.000
@@ -612,7 +613,7 @@ fn m48_texto_espejo_gcc_byte_a_byte() {
     let mut driver = String::from("#include <stdio.h>\n#include \"mtexto.h\"\nint main(void) {\n");
     for (name, args) in [("linea", "(981)"), ("informe", "()"), ("canal", "()"), ("anidada", "()")] {
         driver.push_str(&format!(
-            "    printf(\"###{}\\n\"); abaco_mtexto_{}{};\n",
+            "    printf(\"###{}\\n\"); abada_mtexto_{}{};\n",
             name, name, args
         ));
     }

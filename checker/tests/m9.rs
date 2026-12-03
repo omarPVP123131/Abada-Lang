@@ -24,20 +24,20 @@
 
 use std::path::PathBuf;
 
-use abaco_checker::app::check;
-use abaco_checker::app::env::Env;
-use abaco_checker::app::link;
-use abaco_checker::app::stdlib;
-use abaco_checker::ir::backend_c;
-use abaco_checker::ir::interp::{self, Val};
-use abaco_checker::ir::link as ir_link;
-use abaco_checker::ir::lower::lower_module;
-use abaco_checker::syntax::parse_module;
+use abada_checker::app::check;
+use abada_checker::app::env::Env;
+use abada_checker::app::link;
+use abada_checker::app::stdlib;
+use abada_checker::ir::backend_c;
+use abada_checker::ir::interp::{self, Val};
+use abada_checker::ir::link as ir_link;
+use abada_checker::ir::lower::lower_module;
+use abada_checker::syntax::parse_module;
 
 const EX: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../examples");
 
 /// Pipeline de proyecto completo (espejo de `load_project_ir` en main.rs).
-fn load_project(path: &str) -> Result<abaco_checker::ir::IrModule, String> {
+fn load_project(path: &str) -> Result<abada_checker::ir::IrModule, String> {
     let project = link::discover(path)?;
     let flat = link::flatten(&project.deps);
     let out = check::check_project(&project.main, &flat, false);
@@ -63,7 +63,7 @@ fn load_project(path: &str) -> Result<abaco_checker::ir::IrModule, String> {
     ir_link::link(main_ir, dep_irs)
 }
 
-fn rom_ir(fuente: &'static str) -> abaco_checker::ir::IrModule {
+fn rom_ir(fuente: &'static str) -> abada_checker::ir::IrModule {
     let module = parse_module(fuente).expect("parse del módulo ROM");
     let out = check::check_module(&module);
     assert!(
@@ -240,7 +240,7 @@ fn m9_ir_fusionado_califica_stat_y_si() {
         .blocks
         .iter()
         .flat_map(|b| b.ins.iter())
-        .any(|i| matches!(i, abaco_checker::ir::Ins::Call { func, .. } if func == "std.stat.media"));
+        .any(|i| matches!(i, abada_checker::ir::Ins::Call { func, .. } if func == "std.stat.media"));
     assert!(llama, "la llamada debe apuntar a la media calificada de la ROM");
 }
 
@@ -264,9 +264,9 @@ fn m9_c_fusionado_compila_enlaza_y_corre() {
          #include \"stdcliente.h\"\n\
          int main(void) {\n\
              static double datos[4] = {1.0, 2.0, 3.0, 4.0};\n\
-             double m = abaco_stdcliente_media_muestras(datos, 4, 1);\n\
+             double m = abada_stdcliente_media_muestras(datos, 4, 1);\n\
              /* kilo(12.34) = 12340.00 → mantisa 1234000 a escala 2. */
-             aba_i128 k = abaco_stdcliente_std_si_kilo(1234);\n\
+             aba_i128 k = abada_stdcliente_std_si_kilo(1234);\n\
              printf(\"%g %lld\\n\", m, (long long)k);\n\
              return 0;\n\
          }\n",

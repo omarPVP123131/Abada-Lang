@@ -15,8 +15,8 @@
 //!   (`const char *` en el ABI, Val::Str en el frame): el checker no ve el
 //!   contenido, el texto compuesto es espejo byte a byte intérprete/C (gcc).
 
-use abaco_checker::app::check;
-use abaco_checker::syntax::parse_module;
+use abada_checker::app::check;
+use abada_checker::syntax::parse_module;
 
 fn render_errores(src: &str) -> String {
     let m = parse_module(src).expect("el parse debe pasar para fallar después");
@@ -28,7 +28,7 @@ fn render_errores(src: &str) -> String {
 }
 
 fn cli(args: &[&str]) -> (bool, String, String) {
-    let out = std::process::Command::new(env!("CARGO_BIN_EXE_abaco_checker"))
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_abada_checker"))
         .args(args)
         .output()
         .expect("invocar CLI");
@@ -250,9 +250,9 @@ fn m49_cstr_param_espejo_c() {
     let (ok_emit, _so, se) = cli(&["--emit-c", f, dir.to_str().expect("ruta")]);
     assert!(ok_emit, "emit-c falló: {}", se);
     let mut driver = String::from("#include <stdio.h>\n#include \"mb49.h\"\nint main(void) {\n");
-    driver.push_str("    printf(\"%s\\n\", abaco_mb49_saluda(\"Mundo\"));\n");
-    driver.push_str("    printf(\"%s\\n\", abaco_mb49_anidada(\"Ábaco\"));\n");
-    driver.push_str("    printf(\"%s\\n\", abaco_mb49_eco(\"eco exacto\"));\n");
+    driver.push_str("    printf(\"%s\\n\", abada_mb49_saluda(\"Mundo\"));\n");
+    driver.push_str("    printf(\"%s\\n\", abada_mb49_anidada(\"Ábada\"));\n");
+    driver.push_str("    printf(\"%s\\n\", abada_mb49_eco(\"eco exacto\"));\n");
     driver.push_str("    return 0;\n}\n");
     std::fs::write(dir.join("main.c"), driver).expect("driver");
     let bpath = dir.join("prog");
@@ -275,7 +275,7 @@ fn m49_cstr_param_espejo_c() {
     let c_out = String::from_utf8_lossy(&run.stdout).into_owned();
     let ls: Vec<&str> = c_out.lines().collect();
     assert_eq!(ls[0], "Hola, Mundo!", "passthrough + composición: {}", c_out);
-    assert_eq!(ls[1], "[Hola, Ábaco!]", "texto anidado con param CStr: {}", c_out);
+    assert_eq!(ls[1], "[Hola, Ábada!]", "texto anidado con param CStr: {}", c_out);
     assert_eq!(ls[2], "eco exacto", "eco sin tocar el contenido: {}", c_out);
 }
 
@@ -289,7 +289,7 @@ fn m49_cstr_param_abi_const_char() {
     assert!(ok, "emit-c: {}{}", out, err);
     let h = std::fs::read_to_string("/tmp/m49_cstr_out2/mb49.h").expect("header");
     assert!(
-        h.contains("abaco_mb49_saluda(const char * nombre)"),
+        h.contains("abada_mb49_saluda(const char * nombre)"),
         "ABI const char *: {}",
         h
     );

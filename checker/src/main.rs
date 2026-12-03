@@ -8,13 +8,13 @@
 //!   `--emit-json <file>` emite el SSA como JSON (M18, para tooling);
 //!   `--bench <file> <fn> [N]` mide ns/iter del oráculo (M18).
 
-use abaco_checker::app::check;
-use abaco_checker::app::env::Env;
-use abaco_checker::tools::corpus::{self, Expect};
-use abaco_checker::domain::diag::Diagnostic;
-use abaco_checker::ir::backend_c;
-use abaco_checker::ir::interp;
-use abaco_checker::ir::lower::lower_module;
+use abada_checker::app::check;
+use abada_checker::app::env::Env;
+use abada_checker::tools::corpus::{self, Expect};
+use abada_checker::domain::diag::Diagnostic;
+use abada_checker::ir::backend_c;
+use abada_checker::ir::interp;
+use abada_checker::ir::lower::lower_module;
 
 mod audit;
 
@@ -54,10 +54,10 @@ fn main() {
             }
         }
         "--fmt" if args.len() >= 2 => fmt_mode(&args[1]),
-        "lsp" | "--lsp" => abaco_checker::tools::lsp::run(),
+        "lsp" | "--lsp" => abada_checker::tools::lsp::run(),
         "pkg" if args.len() >= 2 => {
             let dir = args.get(2).map(|s| s.as_str()).unwrap_or("");
-            match abaco_checker::tools::pkg::run(&args[1], dir, args.get(3).map(|s| s.as_str())) {
+            match abada_checker::tools::pkg::run(&args[1], dir, args.get(3).map(|s| s.as_str())) {
                 Ok(report) => print!("{}", report),
                 Err(e) => {
                     eprintln!("{}", e);
@@ -73,10 +73,10 @@ fn main() {
 /// principal con las firmas exportadas de las dependencias inyectadas,
 /// verifica cada dependencia auto-contenida, baja TODOS los módulos y los
 /// fusiona en un único IR con nombres calificados `{módulo}.{fn}`.
-fn load_project_ir(path: &str, prove: bool) -> Result<abaco_checker::ir::IrModule, String> {
-    use abaco_checker::app::link;
+fn load_project_ir(path: &str, prove: bool) -> Result<abada_checker::ir::IrModule, String> {
+    use abada_checker::app::link;
     let project = link::discover(path)?;
-    let flat: Vec<&abaco_checker::lang::ast::Module> = link::flatten(&project.deps);
+    let flat: Vec<&abada_checker::lang::ast::Module> = link::flatten(&project.deps);
     let out = check::check_project(&project.main, &flat, prove);
     if !out.ok {
         return Err(render_diags(&out.diags));
@@ -95,7 +95,7 @@ fn load_project_ir(path: &str, prove: bool) -> Result<abaco_checker::ir::IrModul
         let e = Env::build(d).map_err(|dd| render_diags(&[dd]))?;
         dep_irs.push(lower_module(d, &e)?);
     }
-    abaco_checker::ir::link::link(main_ir, dep_irs)
+    abada_checker::ir::link::link(main_ir, dep_irs)
 }
 
 fn render_diags(diags: &[Diagnostic]) -> String {
@@ -104,7 +104,7 @@ fn render_diags(diags: &[Diagnostic]) -> String {
 
 fn exec_mode(path: &str, fn_name: &str, inputs: &str, prove: bool, opt: bool) {
     match load_project_ir(path, prove)
-        .map(|ir| if opt { abaco_checker::ir::opt::optimize(ir) } else { ir })
+        .map(|ir| if opt { abada_checker::ir::opt::optimize(ir) } else { ir })
     {
         Err(e) => {
             eprintln!("{}", e);
@@ -143,7 +143,7 @@ fn fmt_mode(path: &str) {
     };
     // M48: el formatter conserva la trivia (comentarios `--`) — fmt_file
     // parsea Y re-emite los comentarios en su posición relativa.
-    match abaco_checker::tools::fmt::fmt_file(&src) {
+    match abada_checker::tools::fmt::fmt_file(&src) {
         Ok(s) => print!("{}", s),
         Err(d) => {
             eprintln!("{}", d.render());
@@ -154,13 +154,13 @@ fn fmt_mode(path: &str) {
 
 fn emit_ir_mode(path: &str, opt: bool) {
     match load_project_ir(path, false)
-        .map(|ir| if opt { abaco_checker::ir::opt::optimize(ir) } else { ir })
+        .map(|ir| if opt { abada_checker::ir::opt::optimize(ir) } else { ir })
     {
         Err(e) => {
             eprintln!("{}", e);
             std::process::exit(1);
         }
-        Ok(ir) => print!("{}", abaco_checker::ir::listing(&ir)),
+        Ok(ir) => print!("{}", abada_checker::ir::listing(&ir)),
     }
 }
 
@@ -168,13 +168,13 @@ fn emit_ir_mode(path: &str, opt: bool) {
 /// Espejo del listing: misma información, formato máquina.
 fn emit_json_mode(path: &str, opt: bool) {
     match load_project_ir(path, false)
-        .map(|ir| if opt { abaco_checker::ir::opt::optimize(ir) } else { ir })
+        .map(|ir| if opt { abada_checker::ir::opt::optimize(ir) } else { ir })
     {
         Err(e) => {
             eprintln!("{}", e);
             std::process::exit(1);
         }
-        Ok(ir) => print!("{}", abaco_checker::ir::json::emit_json(&ir)),
+        Ok(ir) => print!("{}", abada_checker::ir::json::emit_json(&ir)),
     }
 }
 
@@ -184,7 +184,7 @@ fn emit_json_mode(path: &str, opt: bool) {
 /// checker, no certificar números absolutos.
 fn bench_mode(path: &str, fname: &str, iters: u32, opt: bool) {
     let ir = match load_project_ir(path, false)
-        .map(|ir| if opt { abaco_checker::ir::opt::optimize(ir) } else { ir })
+        .map(|ir| if opt { abada_checker::ir::opt::optimize(ir) } else { ir })
     {
         Err(e) => {
             eprintln!("{}", e);
@@ -224,7 +224,7 @@ fn bench_mode(path: &str, fname: &str, iters: u32, opt: bool) {
 
 fn emit_c_mode(path: &str, outdir: Option<&str>, prove: bool, opt: bool) {
     match load_project_ir(path, prove)
-        .map(|ir| if opt { abaco_checker::ir::opt::optimize(ir) } else { ir })
+        .map(|ir| if opt { abada_checker::ir::opt::optimize(ir) } else { ir })
     {
         Err(e) => {
             eprintln!("{}", e);
@@ -272,10 +272,10 @@ fn manifest_mode(path: &str, prove: bool) {
     // Re-ejecuta el check del proyecto para reportar notes/assumes (el IR
     // ya fusionado no conserva las notas del checker).
     let out = {
-        let project = abaco_checker::app::link::discover(path);
+        let project = abada_checker::app::link::discover(path);
         match project {
             Ok(p) => {
-                let flat = abaco_checker::app::link::flatten(&p.deps);
+                let flat = abada_checker::app::link::flatten(&p.deps);
                 check::check_project(&p.main, &flat, prove)
             }
             Err(e) => {
@@ -296,7 +296,7 @@ fn manifest_mode(path: &str, prove: bool) {
             ir.module, a.func, a.span.line, a.span.col, a.detail
         );
     }
-    let budgets = abaco_checker::ir::mem::budget(&ir);
+    let budgets = abada_checker::ir::mem::budget(&ir);
     println!("presupuesto de memoria estática (buffers de pila, cero heap):");
     for b in &budgets {
         println!("  · {}", b.show());
@@ -308,7 +308,7 @@ fn manifest_mode(path: &str, prove: bool) {
             println!("      {} ({}): {}", v, dims, bs);
         }
     }
-    match abaco_checker::ir::mem::module_total(&budgets) {
+    match abada_checker::ir::mem::module_total(&budgets) {
         Some(t) => println!("  total del módulo (peor caso simultáneo): {} B", t),
         None => println!("  total del módulo: indeterminado (hay genéricos libres en el peor caso)"),
     }
@@ -322,7 +322,7 @@ fn manifest_mode(path: &str, prove: bool) {
 }
 
 fn run_suite() {
-    println!("Ábaco M1 — prototipo del type-checker (cero dependencias externas)");
+    println!("Ábada M1 — prototipo del type-checker (cero dependencias externas)");
     println!("{}", "=".repeat(72));
 
     let cases = corpus::suite();
@@ -452,11 +452,11 @@ fn run_files(args: &[String], prove: bool) {
 fn project_parse_and_check(
     path: &str,
     prove: bool,
-) -> Result<(Vec<abaco_checker::domain::diag::Diagnostic>, usize), Vec<abaco_checker::domain::diag::Diagnostic>> {
-    use abaco_checker::domain::diag::DiagCode;
-    let project = abaco_checker::app::link::discover(path)
-        .map_err(|e| vec![abaco_checker::domain::diag::Diagnostic::new(DiagCode::E0100, e)])?;
-    let flat = abaco_checker::app::link::flatten(&project.deps);
+) -> Result<(Vec<abada_checker::domain::diag::Diagnostic>, usize), Vec<abada_checker::domain::diag::Diagnostic>> {
+    use abada_checker::domain::diag::DiagCode;
+    let project = abada_checker::app::link::discover(path)
+        .map_err(|e| vec![abada_checker::domain::diag::Diagnostic::new(DiagCode::E0100, e)])?;
+    let flat = abada_checker::app::link::flatten(&project.deps);
     let out = check::check_project(&project.main, &flat, prove);
     if out.ok {
         Ok((out.diags, out.notes.len()))

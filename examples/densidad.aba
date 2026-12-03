@@ -3,7 +3,7 @@
 -- El workbench clásico del laboratorio: ρ = m/V con sus dos
 -- sensibilidades c_m = ∂ρ/∂m = 1/V y c_V = |∂ρ/∂V| = m/V², evaluadas
 -- en el punto medido (GUM §5.1.2), combinadas en cuadratura EXACTA.
--- Ábaco v0.5 · universo Exact · toda pérdida es explícita
+-- Ábada v0.5 · universo Exact · toda pérdida es explícita
 -- ============================================================
 
 module densidad;

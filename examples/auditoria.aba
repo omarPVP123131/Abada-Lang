@@ -1,8 +1,8 @@
 -- ============================================================
--- auditoria.aba — M35: abaco audit (la superficie de confianza)
+-- auditoria.aba — M35: abada audit (la superficie de confianza)
 -- El "sorry honesto": una obligación assume DECLARADA, una estrategia
 -- 'round EXPLÍCITA y un contrato ensures demostrado en la firma.
--- Ábaco v0.5 · universo Exact · toda pérdida es explícita
+-- Ábada v0.5 · universo Exact · toda pérdida es explícita
 -- ============================================================
 
 module auditoria;

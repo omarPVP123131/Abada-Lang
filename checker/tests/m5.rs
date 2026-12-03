@@ -23,17 +23,17 @@
 
 use std::rc::Rc;
 
-use abaco_checker::ir::backend_c::{self, HArg};
-use abaco_checker::ir::interp::{self, Val};
-use abaco_checker::ir::kernel::DVal;
-use abaco_checker::ir::lower::lower_module;
-use abaco_checker::ir::opt;
-use abaco_checker::{app::check, app::env::Env};
+use abada_checker::ir::backend_c::{self, HArg};
+use abada_checker::ir::interp::{self, Val};
+use abada_checker::ir::kernel::DVal;
+use abada_checker::ir::lower::lower_module;
+use abada_checker::ir::opt;
+use abada_checker::{app::check, app::env::Env};
 
 const EX: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../examples");
 
-fn lower_src(src: &str) -> abaco_checker::ir::IrModule {
-    let module = abaco_checker::syntax::parse_module(src).expect("parse");
+fn lower_src(src: &str) -> abada_checker::ir::IrModule {
+    let module = abada_checker::syntax::parse_module(src).expect("parse");
     let env = Env::build(&module).expect("entorno");
     let out = check::check_module(&module);
     assert!(
@@ -44,15 +44,15 @@ fn lower_src(src: &str) -> abaco_checker::ir::IrModule {
     lower_module(&module, &env).expect("bajada")
 }
 
-fn lower_file(file: &str) -> abaco_checker::ir::IrModule {
+fn lower_file(file: &str) -> abada_checker::ir::IrModule {
     // M32: el check de corpus es de PROYECTO (clausura como el CLI):
     // simstat consume std.random desde M32 — las firmas de la ROM se
     // inyectan al entorno antes de verificar/bajar. Los lower_src con
     // fuentes sintéticas siguen siendo bare (no tienen imports).
     let path = format!("{}/{}", EX, file);
-    let project = abaco_checker::app::link::discover(&path)
+    let project = abada_checker::app::link::discover(&path)
         .unwrap_or_else(|e| panic!("clausura de {}: {}", file, e));
-    let flat = abaco_checker::app::link::flatten(&project.deps);
+    let flat = abada_checker::app::link::flatten(&project.deps);
     let out = check::check_project(&project.main, &flat, false);
     assert!(
         out.ok,
@@ -63,8 +63,8 @@ fn lower_file(file: &str) -> abaco_checker::ir::IrModule {
     lower_module(&project.main, &env).expect("bajada")
 }
 
-fn listing(ir: &abaco_checker::ir::IrModule) -> String {
-    abaco_checker::ir::listing(ir)
+fn listing(ir: &abada_checker::ir::IrModule) -> String {
+    abada_checker::ir::listing(ir)
 }
 
 // ─── A. Folding exacto ──────────────────────────────────────────────────────
@@ -108,7 +108,7 @@ begin
     return x;
 end f;
 "#;
-    let module = abaco_checker::syntax::parse_module(src).expect("parse");
+    let module = abada_checker::syntax::parse_module(src).expect("parse");
     let out = check::check_module(&module);
     // El checker RECHAZA el fuente (presupuesto D = 38+2 > 38 por la
     // multiplicación encadenada) — el folding nunca ve un módulo inválido:

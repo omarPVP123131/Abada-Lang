@@ -18,18 +18,18 @@
 //! Vector cruz de universos: pow(7.5, 0.5) flotante vs 'sqrt EXACTA
 //! (M17) sobre el RMS de [1,2,3,4] — dos universos, UNA respuesta.
 
-use abaco_checker::ir::backend_c;
-use abaco_checker::ir::interp::{self, Val};
-use abaco_checker::ir::lower::lower_module;
-use abaco_checker::{app::check, ir::listing, syntax::parse_module};
+use abada_checker::ir::backend_c;
+use abada_checker::ir::interp::{self, Val};
+use abada_checker::ir::lower::lower_module;
+use abada_checker::{app::check, ir::listing, syntax::parse_module};
 
 const EX: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../examples");
 /// Binario del checker (CLI real: --exec/--emit-json/--bench).
-const BIN: &str = env!("CARGO_BIN_EXE_abaco_checker");
+const BIN: &str = env!("CARGO_BIN_EXE_abada_checker");
 
-fn load_project(path: &str) -> Result<abaco_checker::ir::IrModule, String> {
-    let project = abaco_checker::app::link::discover(path)?;
-    let flat = abaco_checker::app::link::flatten(&project.deps);
+fn load_project(path: &str) -> Result<abada_checker::ir::IrModule, String> {
+    let project = abada_checker::app::link::discover(path)?;
+    let flat = abada_checker::app::link::flatten(&project.deps);
     let out = check::check_project(&project.main, &flat, false);
     if !out.ok {
         return Err(out
@@ -47,13 +47,13 @@ fn load_project(path: &str) -> Result<abaco_checker::ir::IrModule, String> {
     let main_ir = lower_module(&project.main, &env)?;
     let mut dep_irs = Vec::new();
     for d in &flat {
-        let e = abaco_checker::app::env::Env::build(d).expect("entorno de la dependencia");
+        let e = abada_checker::app::env::Env::build(d).expect("entorno de la dependencia");
         dep_irs.push(lower_module(d, &e).expect("bajada de la dependencia"));
     }
-    abaco_checker::ir::link::link(main_ir, dep_irs)
+    abada_checker::ir::link::link(main_ir, dep_irs)
 }
 
-fn ir_of(src: &str) -> abaco_checker::ir::IrModule {
+fn ir_of(src: &str) -> abada_checker::ir::IrModule {
     let m = parse_module(src).expect("parse");
     let out = check::check_project(&m, &[], false);
     assert!(
@@ -330,16 +330,16 @@ fn m18_e2e_gcc() {
         r#"#include <stdio.h>
 #include "geo.h"
 int main(void) {
-    aba_res r = abaco_geo_distancia_2d(3.0, 4.0);
+    aba_res r = abada_geo_distancia_2d(3.0, 4.0);
     if (r.ok) printf("dist=%lld.%06lld\n", (long long)(r.m / 1000000), (long long)(r.m % 1000000));
     else printf("dist=Err(%d)\n", r.err);
-    aba_res q = abaco_geo_raiz_flotante(7.5);
+    aba_res q = abada_geo_raiz_flotante(7.5);
     if (q.ok) printf("raiz=%lld.%06lld\n", (long long)(q.m / 1000000), (long long)(q.m % 1000000));
     else printf("raiz=Err(%d)\n", q.err);
-    aba_res a = abaco_geo_azimut(1.0, 1.0);
+    aba_res a = abada_geo_azimut(1.0, 1.0);
     if (a.ok) printf("azimut=%lld.%06lld\n", (long long)(a.m / 1000000), (long long)(a.m % 1000000));
     else printf("azimut=Err(%d)\n", a.err);
-    aba_res z = abaco_geo_cuarto();
+    aba_res z = abada_geo_cuarto();
     if (z.ok) printf("cuarto=%lld.%06lld\n", (long long)(z.m / 1000000), (long long)(z.m % 1000000));
     else printf("cuarto=Err(%d)\n", z.err);
     return 0;
@@ -382,8 +382,8 @@ int main(void) {
 fn m18_corpus_sigue_verde() {
     for f in ["geo.aba", "simstat.aba", "analisis.aba", "stdcliente.aba"] {
         let p = format!("{}/{}", EX, f);
-        let project = abaco_checker::app::link::discover(&p).expect("clausura");
-        let flat = abaco_checker::app::link::flatten(&project.deps);
+        let project = abada_checker::app::link::discover(&p).expect("clausura");
+        let flat = abada_checker::app::link::flatten(&project.deps);
         let out = check::check_project(&project.main, &flat, false);
         assert!(
             out.ok,

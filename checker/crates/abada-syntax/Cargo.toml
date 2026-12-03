@@ -1,0 +1,10 @@
+[package]
+name = "abada-syntax"
+version.workspace = true
+edition.workspace = true
+description = "El frontend de Ábada: lexer con spans y parser recursivo descendente contra la EBNF de RFC-0003"
+authors.workspace = true
+
+[dependencies]
+abada-domain = { path = "../abada-domain" }
+abada-lang = { path = "../abada-lang" }

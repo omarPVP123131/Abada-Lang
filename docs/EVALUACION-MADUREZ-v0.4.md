@@ -1,4 +1,4 @@
-# Evaluación de madurez — Ábaco v0.4 (post-M21, 2026-11-27)
+# Evaluación de madurez — Ábada v0.4 (post-M21, 2026-11-27)
 
 **Pregunta:** ¿es ya un lenguaje matemático y científico especializado, o seguimos verde?
 
@@ -18,8 +18,8 @@ roadmap M15+.
 | `sqrt` exige exponentes PARES de unidad | [m²]→[m] verificado; impar → E0402 | Nadie |
 | Intervalo que CORRIGE firmas | el dot de `Decimal<6,2>` DICTA `Decimal<13,4>` (vector 83) | Nadie |
 | Oráculo ↔ C99 bit a bit | 87 vectores golden; optimización como contrato (M5) | Raro fuera de proyectos formales |
-| Frontera C que HABLA | ABI aplanado tipado + `abaco_{mod}_error_message` con el catálogo (M12) | Nadie |
-| Cero dependencias, 253 tests, stdlib escrita EN Ábaco | R3 consumida por la propia ROM | — |
+| Frontera C que HABLA | ABI aplanado tipado + `abada_{mod}_error_message` con el catálogo (M12) | Nadie |
+| Cero dependencias, 253 tests, stdlib escrita EN Ábada | R3 consumida por la propia ROM | — |
 
 ## Lo que sigue VERDE para "científico" (brechas reales)
 
@@ -52,7 +52,7 @@ roadmap M15+.
    reescribir sobre std.random).
 7. **Ecosistema: formatter (M26) + base de LSP (M27) ENTREGADOS** —
    `--fmt` canónico con el invariante parse∘fmt∘parse = parse probado
-   sobre el corpus; `abaco_checker lsp` publica diagnósticos E0xxx con
+   sobre el corpus; `abada_checker lsp` publica diagnósticos E0xxx con
    rango, expone la forma canónica (formatting) y los símbolos sobre
    JSON-RPC 2.0/stdio, cero dependencias (`--emit-json`/`--diag=json`
    ya existían) y M28 añade hover (firmas resueltas + firma INFERIDA de
@@ -60,8 +60,8 @@ roadmap M15+.
    module-scope, y M29 cierra la línea del editor: definition (con el
    orden de resolución del checker, saltando al archivo del hermano),
    documentHighlight y re-publicación por didChangeWatchedFiles, y M31
-   entrega el GESTOR DE PAQUETES (O-6): abaco.pkg + vendor
-   content-addressed + abaco.lock determinista, con la regla de linking
+   entrega el GESTOR DE PAQUETES (O-6): abada.pkg + vendor
+   content-addressed + abada.lock determinista, con la regla de linking
    extendida (imports resuelven contra vendor/), y M32 paga la deuda
    del corpus: simstat consume std.random (Monte Carlo real, semilla
    fija, reproducible bit a bit) con oráculos externos de anfitrión.
@@ -144,7 +144,7 @@ roadmap M15+.
   Pendiente: I/O de datos estructurada, intervalo 1ª clase, gestor de
   paquetes (O-6) (v0.5).
 
-- **M27 ✓ — base de LSP** (entregada): `abaco_checker lsp` — JSON-RPC
+- **M27 ✓ — base de LSP** (entregada): `abada_checker lsp` — JSON-RPC
   2.0 sobre stdio SIN dependencias; publishDiagnostics (E0xxx con rango
   LSP 0-based, principal en memoria vía clausura_de, deps de disco,
   std.* de ROM), textDocument/formatting = la forma canónica M26 como
@@ -173,8 +173,8 @@ roadmap M15+.
   runtime; backend C espejo (M11 compila el C emitido). Pendiente:
   SALIDA de texto (v0.5).
 
-- **M31 ✓ — gestor de paquetes (O-6)** (entregada): abaco.pkg +
-  vendor/ content-addressed (FNV-1a 64) + abaco.lock determinista;
+- **M31 ✓ — gestor de paquetes (O-6)** (entregada): abada.pkg +
+  vendor/ content-addressed (FNV-1a 64) + abada.lock determinista;
   pkg init/install/verify con errores PKG-E0100…E0300; la regla de
   linking extendida (import sin hermano → vendor/<nombre>.aba por
   walk-up, los vendidos participan de la clausura y el LSP hereda);
@@ -194,7 +194,7 @@ roadmap M15+.
   ir/tools → facade), la API pública y la suite intactas (439/439);
   tres fugas de capa históricas expuestas y corregidas; README +
   ARQUITECTURA + ABACO-VS-LEAN. La comparación con Lean queda fijada:
-  complementarios — Lean demuestra teoremas ∀ interactivamente; Ábaco
+  complementarios — Lean demuestra teoremas ∀ interactivamente; Ábada
   verifica programas cuantitativos automáticamente y ejecuta exacto.
 
 - **M34 ✓ — property/ensures (el destilado de Lean)** (entregada): la
@@ -206,12 +206,12 @@ roadmap M15+.
   paquete, and/or en cuerpos (una comparación por propiedad hoy —
   varias ensures compensan).
 
-- **M35 ✓ — abaco audit + watermark** (entregada): la superficie de
+- **M35 ✓ — abada audit + watermark** (entregada): la superficie de
   confianza consultable (huella del kernel EMBEBIDA en el binario,
   contratos, assumes por nombre y línea, estrategias, externals, rng;
   --prove descarga antes de reportar) y la honestidad en la cadena de
   suministro (pkg install firma las obligaciones del vendido en
-  abaco.lock; pkg verify las reporta). Pendiente v0.5+: audit --json
+  abada.lock; pkg verify las reporta). Pendiente v0.5+: audit --json
   para CI y export de la huella del kernel a un canal público.
 
 - **M36 ✓ — std.physics (la lección mathlib, parte 1)** (entregada):
@@ -271,7 +271,7 @@ roadmap M15+.
   como respaldo cuando el sitio no aportó .help — la específica manda, la
   canónica entra siempre, también en --diag=json — y una sola mecánica cubre
   los ~220 sitios sin tocarlos. El corpus negativo ×21 familias afirma
-  código + ayuda por CLI. El diagnóstico de Ábaco es ahora COMPLETO:
+  código + ayuda por CLI. El diagnóstico de Ábada es ahora COMPLETO:
   código estable + span + contexto + notas + ayuda. La promesa de
   ABACO-VS-LEAN §5 está CUMPLIDA. Pendiente v0.5+ (marquee restante):
   intervalo 1ª clase, salida de texto, registro remoto de paquetes;
@@ -291,7 +291,7 @@ roadmap M15+.
 | Lección | Hito | Promesa cumplida |
 |---|---|---|
 | §1 property/ensures | M34 | la propiedad se NOMBRA y el solver la descarga en firma y call site |
-| §2 abaco audit | M35 | la superficie de confianza + watermark en el lock |
+| §2 abada audit | M35 | la superficie de confianza + watermark en el lock |
 | §3 mathlib | M36–M39 | constantes SI exactas, GUM por modelo, ajuste de la recta, RK4 — TODO exacto |
 | §4 Exact↔Approx | M40 | la frontera única con Err honesto y diferencial bit a bit |
 | §5 mensajes-sugerencia | M41 | cada E0xxx llega con su corrección |
@@ -316,7 +316,7 @@ roadmap M15+.
   compile-time por reglas algebraicas EXACTAS (d(a·b) = da·b + a·db; el
   cociente hereda la 'div(F, modo) del modelo; los ceros y unos heredan
   unidades por cociente de términos — teorema de construcción) con UNA
-  fuente (abaco-lang::deriv) para checker, intérprete y C emitido; las
+  fuente (abada-lang::deriv) para checker, intérprete y C emitido; las
   sensibilidades de M37 (c_m = 0.0200, c_V = −0.0800) SALEN del modelo
   ρ = m/V y la u_ρ GUM = 0.0050 se recompon con ellas; familia negativa
   E0806/E0807/E0808 y prueba diferencial gcc con las mismas mantisas.
@@ -374,6 +374,14 @@ roadmap M15+.
   (intervalo [0,255] DEMOSTRADO que descarga postcondiciones M49); (3)
   comparación byte-lexicográfica sin mezclas; (4) `texto()` acepta Char;
   `examples/textos.aba` es el 29º cliente con oráculos línea por línea y
-  espejo gcc. 666 tests (m50 añade 15), humo 29/29. Pendiente v0.9:
-  propiedades exportables con el paquete, O-6/O-7 (versión de módulo y
-  cotas inline).
+  espejo gcc. 666 tests (m50 añade 15), humo 29/29.
+- **M51 ✓ — el renombre: Ábaco → Ábada (v0.8.2)** (entregada): identidad,
+  no semántica — mismo `.aba`, mismo ABI `aba_*`, mismos vectores (`Ábada`
+  = 6 bytes UTF-8 igual que `Ábaco`); criterio de adopción: el nombre con
+  MENOS colisiones en software (búsqueda web: Abax = cotizada noruega,
+  Abaris = SaaS + consultoras, Abacum = FP&A Series B; ábada = nadie);
+  crates `abada-*`, binario `abada_checker`, VSIX `abada-lang-0.8.2`,
+  paquetes `abada.pkg`/`abada.lock`, id LSP `abada`; la historia de
+  artefactos no se reescribe. 666 tests (m51 añade 0), humo 29/29.
+  Pendiente v0.9: propiedades exportables con el paquete, O-6/O-7
+  (versión de módulo y cotas inline).

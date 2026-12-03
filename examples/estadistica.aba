@@ -1,6 +1,6 @@
 -- ============================================================
 -- estadistica.aba — cliente M22: percentiles y moda EXACTOS
--- Ábaco v0.4 · consume std.stat (ROM embebida): percentil
+-- Ábada v0.4 · consume std.stat (ROM embebida): percentil
 -- nearest-rank (⌈p·n/100⌉ con 'div ceiling MODE-AWARE — el índice
 -- queda DEMOSTRADO ⊆ [1, C] por la imagen del modo) y moda por
 -- rachas del ordenado (sin contadores; en empates el PRIMER valor

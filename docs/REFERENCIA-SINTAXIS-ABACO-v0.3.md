@@ -1,4 +1,4 @@
-# Ábaco (`.aba`) v0.3 — Tarjeta de Referencia de Sintaxis
+# Ábada (`.aba`) v0.3 — Tarjeta de Referencia de Sintaxis
 
 > **El lenguaje de dominio para todo lo relacionado a números** — finanzas, física, ingeniería, matrices, estadística — con verificación total al compilar: dimensiones, unidades, rangos y escalas. Compila a librería estática con ABI de C (coprocesador certificado).
 >

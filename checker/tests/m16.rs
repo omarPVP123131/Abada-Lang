@@ -27,19 +27,19 @@
 //! C. C: firma sin coma, div guardada, e2e gcc local y con la ROM fusionada.
 //! D. Regresión del corpus de ejemplos.
 
-use abaco_checker::app::check;
-use abaco_checker::app::env::Env;
-use abaco_checker::app::link;
-use abaco_checker::app::stdlib;
-use abaco_checker::ir::backend_c;
-use abaco_checker::ir::interp::{self, Val};
-use abaco_checker::ir::link as ir_link;
-use abaco_checker::ir::lower::lower_module;
-use abaco_checker::syntax::parse_module;
+use abada_checker::app::check;
+use abada_checker::app::env::Env;
+use abada_checker::app::link;
+use abada_checker::app::stdlib;
+use abada_checker::ir::backend_c;
+use abada_checker::ir::interp::{self, Val};
+use abada_checker::ir::link as ir_link;
+use abada_checker::ir::lower::lower_module;
+use abada_checker::syntax::parse_module;
 
 const EX: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../examples");
 
-fn load_project(path: &str) -> Result<abaco_checker::ir::IrModule, String> {
+fn load_project(path: &str) -> Result<abada_checker::ir::IrModule, String> {
     let project = link::discover(path)?;
     let flat = link::flatten(&project.deps);
     let out = check::check_project(&project.main, &flat, false);
@@ -65,7 +65,7 @@ fn load_project(path: &str) -> Result<abaco_checker::ir::IrModule, String> {
     ir_link::link(main_ir, dep_irs)
 }
 
-fn rom_ir(fuente: &'static str) -> abaco_checker::ir::IrModule {
+fn rom_ir(fuente: &'static str) -> abada_checker::ir::IrModule {
     let module = parse_module(fuente).expect("parse del módulo ROM");
     let out = check::check_module(&module);
     assert!(
@@ -77,7 +77,7 @@ fn rom_ir(fuente: &'static str) -> abaco_checker::ir::IrModule {
     lower_module(&module, &env).expect("bajada ROM")
 }
 
-fn ir_of(src: &str) -> abaco_checker::ir::IrModule {
+fn ir_of(src: &str) -> abada_checker::ir::IrModule {
     let m = parse_module(src).expect("parse");
     let out = check::check_project(&m, &[], false);
     assert!(
@@ -357,7 +357,7 @@ fn m16_c_firma_resmat_sin_params_sin_coma() {
         i.to_string()
     });
     let h = backend_c::emit_header(&ir).expect("header");
-    assert!(h.contains("aba_res abaco_m16b_vacia(aba_i128 * out)"), "cabecera con out y sin coma: {}", h);
+    assert!(h.contains("aba_res abada_m16b_vacia(aba_i128 * out)"), "cabecera con out y sin coma: {}", h);
 }
 
 #[test]
@@ -396,12 +396,12 @@ fn m16_e2e_gcc_gauss_y_singular() {
          \x20   static const aba_i128 A[4] = {20000, 10000, 10000, 30000};\n\
          \x20   static const aba_i128 b[2] = {50000, 100000};\n\
          \x20   aba_i128 out[2];\n\
-         \x20   aba_res r = abaco_m16a_gj(A, 2, 2, b, 2, 1, out);\n\
+         \x20   aba_res r = abada_m16a_gj(A, 2, 2, b, 2, 1, out);\n\
          \x20   if (r.ok) printf(\"gj=[%lld.%04lld, %lld.%04lld]\\n\", (long long)(out[0] / 10000), (long long)(out[0] % 10000), (long long)(out[1] / 10000), (long long)(out[1] % 10000));\n\
          \x20   else printf(\"gj=Err(%d)\\n\", r.err);\n\
          \x20   static const aba_i128 S[4] = {10000, 20000, 20000, 40000};\n\
          \x20   static const aba_i128 b2[2] = {30000, 60000};\n\
-         \x20   aba_res s = abaco_m16a_singulo(S, 2, 2, b2, 2, 1, out);\n\
+         \x20   aba_res s = abada_m16a_singulo(S, 2, 2, b2, 2, 1, out);\n\
          \x20   if (!s.ok && s.err == 601) printf(\"sing=Err(601)\\n\");\n\
          \x20   else printf(\"sing=MAL\\n\");\n\
          \x20   return 0;\n\
@@ -472,10 +472,10 @@ fn m16_e2e_gcc_rom_fusionada() {
          #include \"lcliente.h\"\n\
          int main(void) {\n\
          \x20   aba_i128 out[2];\n\
-         \x20   aba_res r = abaco_lcliente_sistema(out);\n\
+         \x20   aba_res r = abada_lcliente_sistema(out);\n\
          \x20   if (r.ok) printf(\"sis=[%lld.%06lld, %lld.%06lld]\\n\", (long long)(out[0] / 1000000), (long long)(out[0] % 1000000), (long long)(out[1] / 1000000), (long long)(out[1] % 1000000));\n\
          \x20   else printf(\"sis=Err(%d)\\n\", r.err);\n\
-         \x20   aba_res s = abaco_lcliente_singular(out);\n\
+         \x20   aba_res s = abada_lcliente_singular(out);\n\
          \x20   if (!s.ok && s.err == 601) printf(\"sing=Err(601)\\n\");\n\
          \x20   else printf(\"sing=MAL\\n\");\n\
          \x20   return 0;\n\

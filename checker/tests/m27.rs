@@ -1,6 +1,6 @@
 //! Batería M27: SERVIDOR DE LENGUAJE — el producto del checker, expuesto.
 //!
-//! El LSP (`abaco_checker lsp`) habla JSON-RPC 2.0 sobre stdio con framing
+//! El LSP (`abada_checker lsp`) habla JSON-RPC 2.0 sobre stdio con framing
 //! `Content-Length` — SIN dependencias (parser y emisor JSON propios, como
 //! `--diag=json`). Lo que publica no es nuevo: son los diagnósticos E0xxx
 //! del checker con el span del lexer convertido a rango LSP (0-based), la
@@ -21,7 +21,7 @@ use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::time::Duration;
 
-const BIN: &str = env!("CARGO_BIN_EXE_abaco_checker");
+const BIN: &str = env!("CARGO_BIN_EXE_abada_checker");
 const EX: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../examples");
 const TIMEOUT: Duration = Duration::from_secs(60);
 
@@ -41,7 +41,7 @@ impl Editor {
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
             .spawn()
-            .expect("arrancar abaco_checker lsp");
+            .expect("arrancar abada_checker lsp");
         let stdout = child.stdout.take().expect("stdout");
         let stdin = child.stdin.take().expect("stdin");
         let (tx, rx) = mpsc::channel();
@@ -109,7 +109,7 @@ impl Editor {
         self.notificar(
             "textDocument/didOpen",
             &format!(
-                "{{\"textDocument\":{{\"uri\":\"{}\",\"languageId\":\"abaco\",\"version\":1,\"text\":\"{}\"}}}}",
+                "{{\"textDocument\":{{\"uri\":\"{}\",\"languageId\":\"abada\",\"version\":1,\"text\":\"{}\"}}}}",
                 uri,
                 esc(texto)
             ),
@@ -180,7 +180,7 @@ fn m27_inicializa_con_capacidades() {
     );
     assert!(resp.contains("\"documentSymbolProvider\":true"), "símbolos: {}", resp);
     assert!(resp.contains("\"positionEncoding\":\"utf-16\""), "{}", resp);
-    assert!(resp.contains("abaco_checker"), "serverInfo: {}", resp);
+    assert!(resp.contains("abada_checker"), "serverInfo: {}", resp);
 }
 
 #[test]
@@ -227,7 +227,7 @@ fn m27_error_de_parse_con_rango_lsp() {
     // span del lexer 1-based, línea 2 → LSP 0-based línea 1
     assert!(pub1.contains("\"start\":{\"line\":1"), "línea 0-based: {}", pub1);
     assert!(pub1.contains("\"severity\":1"), "error: {}", pub1);
-    assert!(pub1.contains("\"source\":\"abaco_checker\""), "{}", pub1);
+    assert!(pub1.contains("\"source\":\"abada_checker\""), "{}", pub1);
 }
 
 #[test]

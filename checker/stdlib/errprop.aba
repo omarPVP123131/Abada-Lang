@@ -1,7 +1,7 @@
 -- ============================================================
 -- stdlib/errprop.aba — std.errprop: propagación GUM por el
 -- MODELO DE MEDICIÓN (M37, la parte 2 de la lección mathlib)
--- Ábaco v0.5 · embebida en el binario (include_str!, ROM).
+-- Ábada v0.5 · embebida en el binario (include_str!, ROM).
 --
 -- GUM §5.1.2: para y = f(x1..xn) con incertidumbres INDEPENDIENTES,
 --   u_c²(y) = Σ (cᵢ·uᵢ)²   con cᵢ = ∂f/∂xᵢ evaluadas en el punto

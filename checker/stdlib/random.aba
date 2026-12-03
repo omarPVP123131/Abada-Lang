@@ -1,6 +1,6 @@
 -- ============================================================
 -- stdlib/random.aba — std.random: RNG determinista EXACTO (M24)
--- Ábaco v0.4 · embebida en el binario (include_str!, ROM).
+-- Ábada v0.4 · embebida en el binario (include_str!, ROM).
 --
 -- La mitad RNG del pendiente "I/O de datos y RNG": azar
 -- REPRODUCIBLE en aritmética EXACTA — el estado es un Decimal y la

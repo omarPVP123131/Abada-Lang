@@ -12,22 +12,22 @@
 use std::rc::Rc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use abaco_checker::app::check;
-use abaco_checker::app::env::Env;
-use abaco_checker::ir::backend_c::{self, HArg};
-use abaco_checker::ir::interp::{self, Val};
-use abaco_checker::ir::kernel::DVal;
-use abaco_checker::ir::lower::lower_module;
-use abaco_checker::ir::Kind;
+use abada_checker::app::check;
+use abada_checker::app::env::Env;
+use abada_checker::ir::backend_c::{self, HArg};
+use abada_checker::ir::interp::{self, Val};
+use abada_checker::ir::kernel::DVal;
+use abada_checker::ir::lower::lower_module;
+use abada_checker::ir::Kind;
 
 const EX: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../examples");
 
 // ─── carga y bajada ─────────────────────────────────────────────────────────
 
-fn load_ir(file: &str) -> abaco_checker::ir::IrModule {
+fn load_ir(file: &str) -> abada_checker::ir::IrModule {
     let path = format!("{}/{}", EX, file);
     let src = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("no se pudo leer {}: {}", path, e));
-    let module = abaco_checker::syntax::parse_module(&src).expect("parse");
+    let module = abada_checker::syntax::parse_module(&src).expect("parse");
     let env = Env::build(&module).expect("entorno");
     let out = check::check_module(&module);
     assert!(out.ok, "{} debía verificar limpio: {:?}", file, out.diags.iter().map(|d| d.render()).collect::<Vec<_>>());
@@ -274,7 +274,7 @@ fn m2_phi_de_bucle_en_trabajo_total() {
     let ds = &f.dim_sources[0];
     assert_eq!(ds.name, "N");
     assert_eq!(f.params[ds.param as usize].0, "fuerzas");
-    assert_eq!(ds.side, abaco_checker::ir::Side::Rows);
+    assert_eq!(ds.side, abada_checker::ir::Side::Rows);
 }
 
 #[test]
@@ -283,7 +283,7 @@ fn m2_dims_resueltas_por_argumento_y_generico_explicito() {
     // vector_columna en patrones resuelve N por COLUMNAS.
     let irp = load_ir("patrones.aba");
     let vc = irp.find("vector_columna").unwrap();
-    assert_eq!(vc.dim_sources[0].side, abaco_checker::ir::Side::Cols);
+    assert_eq!(vc.dim_sources[0].side, abada_checker::ir::Side::Cols);
     // demo_gravedad llama calcular_dinamica<8> con genérico explícito.
     let dg = ir.find("demo_gravedad").unwrap();
     let call = dg
@@ -291,7 +291,7 @@ fn m2_dims_resueltas_por_argumento_y_generico_explicito() {
         .iter()
         .flat_map(|b| b.ins.iter())
         .find_map(|i| match i {
-            abaco_checker::ir::Ins::Call { func, generics, .. } if func == "calcular_dinamica" => {
+            abada_checker::ir::Ins::Call { func, generics, .. } if func == "calcular_dinamica" => {
                 Some(generics.clone())
             }
             _ => None,
@@ -312,11 +312,11 @@ fn m2_kinds_y_escalas_anotados() {
     assert_eq!(vc.scale_of(0), 2); // escala del ELEMENTO
 }
 
-fn irp_vector_columna() -> abaco_checker::ir::IrFn {
+fn irp_vector_columna() -> abada_checker::ir::IrFn {
     let ir = load_ir("patrones.aba");
     let f = ir.find("vector_columna").unwrap();
     // Devuelve una vista "clonable" mínima: reconstruye lo necesario.
-    abaco_checker::ir::IrFn {
+    abada_checker::ir::IrFn {
         name: f.name.clone(),
         export: f.export,
         kinds: f.kinds.clone(),

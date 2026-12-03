@@ -8,8 +8,8 @@
 //! El parser se llama CON la trivia (lex_trivia) y con el formatter real:
 //! los tres caminos de texto (lex, parse, fmt) deben sobrevivir a TODO.
 
-use abaco_checker::syntax::parse_module;
-use abaco_checker::tools::fmt::fmt_file;
+use abada_checker::syntax::parse_module;
+use abada_checker::tools::fmt::fmt_file;
 
 /// LCG determinista (el mismo espíritu del RNG de std.random, M24): el corpus
 /// es reproducible y el fallo (si existiera) queda documentado con la semilla.
@@ -133,7 +133,7 @@ fn m49_bench_oraculo_caida_ok() {
 }
 
 fn cli(args: &[&str]) -> (bool, String, String) {
-    let out = std::process::Command::new(env!("CARGO_BIN_EXE_abaco_checker"))
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_abada_checker"))
         .args(args)
         .output()
         .expect("invocar CLI");

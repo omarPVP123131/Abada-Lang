@@ -23,7 +23,7 @@
 
 use std::process::Command;
 
-const BIN: &str = env!("CARGO_BIN_EXE_abaco_checker");
+const BIN: &str = env!("CARGO_BIN_EXE_abada_checker");
 const SALIDA: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../examples/salida.aba");
 
 fn cli(args: &[&str]) -> (bool, String, String) {
@@ -45,7 +45,7 @@ fn exec(file: &str, fn_name: &str, inputs: &str) -> String {
 
 /// Corpus negativo como literales (patrón m41): archivo temporal por caso.
 fn neg(name: &str, src: &str) -> (bool, String) {
-    let dir = std::env::temp_dir().join("abaco-m44-neg");
+    let dir = std::env::temp_dir().join("abada-m44-neg");
     std::fs::create_dir_all(&dir).expect("tmpdir");
     let path = dir.join(format!("{}.aba", name));
     std::fs::write(&path, src).expect("escribir corpus negativo");
@@ -219,7 +219,7 @@ fn m44_diferencial_rust_c_bit_a_bit() {
     assert!(ok_emit, "emit-c falló: {}", se);
     let mut driver = String::from("#include <stdio.h>\n#include \"salida.h\"\nint main(void) {\n");
     for (name, _) in impreso() {
-        driver.push_str(&format!("    printf(\"###{}\\n\"); abaco_salida_{}();\n", name, name));
+        driver.push_str(&format!("    printf(\"###{}\\n\"); abada_salida_{}();\n", name, name));
     }
     driver.push_str("    return 0;\n}\n");
     std::fs::write(dir.join("main.c"), driver).expect("driver");

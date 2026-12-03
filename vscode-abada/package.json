@@ -1,0 +1,51 @@
+{
+  "name": "abada-lang",
+  "displayName": "Ábada Language",
+  "description": "Ábada: aritmética EXACTA verificada — LSP completo (semanticTokens con comentarios y caracteres, documentSymbol, go-to-def a la stdlib ROM, formatter que conserva comentarios)",
+  "version": "0.8.2",
+  "publisher": "abada",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.75.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "activationEvents": [
+    "onLanguage:abada"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "languages": [
+      {
+        "id": "abada",
+        "aliases": [
+          "Ábada",
+          "abada"
+        ],
+        "extensions": [
+          ".aba"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "configuration": {
+      "title": "Ábada",
+      "properties": {
+        "abada.serverPath": {
+          "type": "string",
+          "default": "abada_checker",
+          "description": "Ruta del binario abada_checker (el servidor LSP: `abada_checker lsp`)"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "dependencies": {
+    "vscode-languageclient": "^12.0.0"
+  }
+}

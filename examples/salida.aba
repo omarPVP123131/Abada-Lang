@@ -23,7 +23,7 @@
 module salida;
 
 -- §1 LA FRASE FUNDACIONAL: el decimal exacto no acumula la suciedad del
--- binario. Un double imprimiría 0.30000000000000004; Ábaco imprime 0.30.
+-- binario. Un double imprimiría 0.30000000000000004; Ábada imprime 0.30.
 export function la_frase () -> Decimal<2, 2>
 is
 begin

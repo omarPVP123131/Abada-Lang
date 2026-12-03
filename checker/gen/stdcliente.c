@@ -1,4 +1,4 @@
-/* Generado por Ábaco M2 — backend C99 del universo Exact. NO editar a mano. */
+/* Generado por Ábada M2 — backend C99 del universo Exact. NO editar a mano. */
 /* módulo: stdcliente · semántica espejo: checker/src/ir/kernel.rs (testing diferencial M2) */
 #include <stdio.h>
 #include <stdlib.h>
@@ -8,7 +8,7 @@
 /* El presupuesto de 38 dígitos (RFC-0002 §3) exige mantisas de 128 bits: */
 /* se usa la extensión __int128 de gcc/clang, documentada como decisión del MVP. */
 #if !defined(__SIZEOF_INT128__)
-#error "Ábaco M2 requiere __int128 (gcc/clang) para mantisas de hasta 38 dígitos"
+#error "Ábada M2 requiere __int128 (gcc/clang) para mantisas de hasta 38 dígitos"
 #endif
 typedef __int128 aba_i128;
 typedef unsigned __int128 aba_u128;
@@ -378,61 +378,61 @@ L1:;
 
 
 /* ABI export: compra (un check en la frontera) */
-aba_i128 abaco_stdcliente_compra(aba_i128 base, aba_i128 tasa) {
+aba_i128 abada_stdcliente_compra(aba_i128 base, aba_i128 tasa) {
     return aba_stdcliente_compra(base, tasa);
 }
 
 
 /* ABI export: a_mitades (un check en la frontera) */
-aba_i128 abaco_stdcliente_a_mitades(aba_i128 monto) {
+aba_i128 abada_stdcliente_a_mitades(aba_i128 monto) {
     return aba_stdcliente_a_mitades(monto);
 }
 
 
 /* ABI export: cierra_precio (un check en la frontera) */
-aba_i128 abaco_stdcliente_cierra_precio(aba_i128 x) {
+aba_i128 abada_stdcliente_cierra_precio(aba_i128 x) {
     return aba_stdcliente_cierra_precio(x);
 }
 
 
 /* ABI export: desglose (un check en la frontera) */
-aba_i128 abaco_stdcliente_desglose(aba_i128 x) {
+aba_i128 abada_stdcliente_desglose(aba_i128 x) {
     return aba_stdcliente_desglose(x);
 }
 
 
 /* ABI export: mitad (un check en la frontera) */
-aba_i128 abaco_stdcliente_mitad(aba_i128 monto) {
+aba_i128 abada_stdcliente_mitad(aba_i128 monto) {
     return aba_stdcliente_mitad(monto);
 }
 
 
 /* ABI export: escinde (un check en la frontera) */
-aba_i128 abaco_stdcliente_escinde(aba_i128 monto) {
+aba_i128 abada_stdcliente_escinde(aba_i128 monto) {
     return aba_stdcliente_escinde(monto);
 }
 
 
 /* ABI export: std.money.centavos (un check en la frontera) */
-aba_i128 abaco_stdcliente_std_money_centavos(aba_i128 x) {
+aba_i128 abada_stdcliente_std_money_centavos(aba_i128 x) {
     return aba_stdcliente_std_money_centavos(x);
 }
 
 
 /* ABI export: std.money.trunca (un check en la frontera) */
-aba_i128 abaco_stdcliente_std_money_trunca(aba_i128 x) {
+aba_i128 abada_stdcliente_std_money_trunca(aba_i128 x) {
     return aba_stdcliente_std_money_trunca(x);
 }
 
 
 /* ABI export: std.money.aplica_tasa (un check en la frontera) */
-aba_i128 abaco_stdcliente_std_money_aplica_tasa(aba_i128 base, aba_i128 tasa) {
+aba_i128 abada_stdcliente_std_money_aplica_tasa(aba_i128 base, aba_i128 tasa) {
     return aba_stdcliente_std_money_aplica_tasa(base, tasa);
 }
 
 
 /* ABI export: std.money.mitad (un check en la frontera) */
-aba_i128 abaco_stdcliente_std_money_mitad(aba_i128 monto) {
+aba_i128 abada_stdcliente_std_money_mitad(aba_i128 monto) {
     return aba_stdcliente_std_money_mitad(monto);
 }
 

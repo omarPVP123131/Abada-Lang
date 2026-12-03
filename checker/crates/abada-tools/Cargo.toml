@@ -1,0 +1,12 @@
+[package]
+name = "abada-tools"
+version.workspace = true
+edition.workspace = true
+description = "Herramientas de Ábada: LSP (diagnósticos, formato canónico, hover, definition), gestor de paquetes y corpus de pruebas"
+authors.workspace = true
+
+[dependencies]
+abada-domain = { path = "../abada-domain" }
+abada-lang = { path = "../abada-lang" }
+abada-syntax = { path = "../abada-syntax" }
+abada-app = { path = "../abada-app" }

@@ -19,16 +19,16 @@
 //! Frentes: A. oráculo (cliente eigen.aba + ROM directa), B. e2e gcc
 //! (con formateador con signo), C. regresión del corpus.
 
-use abaco_checker::app::check;
-use abaco_checker::app::env::Env;
-use abaco_checker::app::link;
-use abaco_checker::ir::interp::{self, Val};
-use abaco_checker::ir::lower::lower_module;
+use abada_checker::app::check;
+use abada_checker::app::env::Env;
+use abada_checker::app::link;
+use abada_checker::ir::interp::{self, Val};
+use abada_checker::ir::lower::lower_module;
 
 const EX: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../examples");
-const BIN: &str = env!("CARGO_BIN_EXE_abaco_checker");
+const BIN: &str = env!("CARGO_BIN_EXE_abada_checker");
 
-fn load_project(path: &str) -> Result<abaco_checker::ir::IrModule, String> {
+fn load_project(path: &str) -> Result<abada_checker::ir::IrModule, String> {
     let project = link::discover(path)?;
     let flat = link::flatten(&project.deps);
     let out = check::check_project(&project.main, &flat, false);
@@ -51,7 +51,7 @@ fn load_project(path: &str) -> Result<abaco_checker::ir::IrModule, String> {
         let e = Env::build(d).expect("entorno de la dependencia");
         dep_irs.push(lower_module(d, &e).expect("bajada de la dependencia"));
     }
-    abaco_checker::ir::link::link(main_ir, dep_irs)
+    abada_checker::ir::link::link(main_ir, dep_irs)
 }
 
 fn dec(m: i128, s: u8) -> Val {
@@ -171,12 +171,12 @@ static void imp(const char *tag, const aba_i128 *m, int n, int s) {
 }
 int main(void) {
     aba_i128 o[4];
-    aba_res r = abaco_eigen_vectores_2x2(o);
+    aba_res r = abada_eigen_vectores_2x2(o);
     if (r.ok) imp("v=", o, 4, 8); else printf("v=Err(%d)\n", r.err);
     aba_i128 d[4];
-    aba_res q = abaco_eigen_vectores_diagonal(d);
+    aba_res q = abada_eigen_vectores_diagonal(d);
     if (q.ok) imp("d=", d, 4, 8); else printf("d=Err(%d)\n", q.err);
-    aba_res t = abaco_eigen_ortonormalidad();
+    aba_res t = abada_eigen_ortonormalidad();
     if (t.ok) printf("orto=%lld.%08lld\n", (long long)(t.m / 100000000), (long long)(t.m % 100000000));
     else printf("orto=Err(%d)\n", t.err);
     return 0;

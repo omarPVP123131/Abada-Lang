@@ -1,6 +1,6 @@
-# Ábaco
+# Ábada
 
-**Ábaco es un lenguaje verificado para aritmética exacta.** Programas `.aba`
+**Ábada es un lenguaje verificado para aritmética exacta.** Programas `.aba`
 cuyos números jamás pierden un dígito sin que el compilador lo vea: decimales
 de presupuesto declarado, intervalos demostrados, unidades dimensionales,
 matrices de dimensiones acotadas y errores cuantificados como parte del
@@ -45,10 +45,10 @@ cargo build --release            # cero dependencias externas — solo std
 cargo test --release --workspace # 609 tests: unit por crate + m0…m46 e2e
 ```
 
-El binario único `target/release/abaco_checker` hace todo:
+El binario único `target/release/abada_checker` hace todo:
 
 ```bash
-B=checker/target/release/abaco_checker
+B=checker/target/release/abada_checker
 
 $B examples/facturacion.aba                  # verificar (o diagnósticos E0xxx)
 $B --exec examples/facturacion.aba total ""  # ejecutar con el oráculo exacto
@@ -68,30 +68,30 @@ $B pkg verify   mi-paquete/                  # hashes íntegros + proyecto verif
 Workspace de **siete crates** con dependencias unidireccionales (hoja → raíz):
 
 ```text
-   abaco-domain      las cuatro álgebras puras + diagnósticos + JSON
+   abada-domain      las cuatro álgebras puras + diagnósticos + JSON
       ↑
-   abaco-lang        AST + forma canónica (invariante parse∘fmt∘parse = parse)
+   abada-lang        AST + forma canónica (invariante parse∘fmt∘parse = parse)
       ↑
-   abaco-syntax      lexer con spans + parser EBNF
+   abada-syntax      lexer con spans + parser EBNF
       ↑
-   abaco-app         pipeline de verificación (env → infer → assign → check)
+   abada-app         pipeline de verificación (env → infer → assign → check)
       ↑                ↑
-   abaco-ir         abaco-tools
+   abada-ir         abada-tools
    IR SSA, intérprete,   LSP · gestor de paquetes · corpus
    backend C99
       ↑                ↑
-   abaco_checker    (facade + CLI único)
+   abada_checker    (facade + CLI único)
 ```
 
 | Crate | Responsabilidad |
 |---|---|
-| `abaco-domain` | decimal exacto (38 dígitos, `i128`), intervalos, unidades, dims lineales, diagnósticos `E0xxx`, JSON mínimo, modos de redondeo |
-| `abaco-lang` | el AST como datos + el formateador canónico (M26) |
-| `abaco-syntax` | lexer (spans 1-based) y parser recursivo descendente (precedencia §5) |
-| `abaco-app` | entorno, inferencia con intervalos demostrados, regla de asignación §3.7, linking (hermanos + `vendor/`), stdlib ROM embebida |
-| `abaco-ir` | bajada a SSA con formas φ, plegado constante, intérprete de referencia, backend C99 Zero-Heap, núcleo exacto compartido Rust/C |
-| `abaco-tools` | LSP (diagnósticos, formatting, hover con firma inferida, definition, highlight, watch), gestor de paquetes (O-6), corpus de pruebas |
-| `abaco_checker` | facade con la API histórica + CLI único |
+| `abada-domain` | decimal exacto (38 dígitos, `i128`), intervalos, unidades, dims lineales, diagnósticos `E0xxx`, JSON mínimo, modos de redondeo |
+| `abada-lang` | el AST como datos + el formateador canónico (M26) |
+| `abada-syntax` | lexer (spans 1-based) y parser recursivo descendente (precedencia §5) |
+| `abada-app` | entorno, inferencia con intervalos demostrados, regla de asignación §3.7, linking (hermanos + `vendor/`), stdlib ROM embebida |
+| `abada-ir` | bajada a SSA con formas φ, plegado constante, intérprete de referencia, backend C99 Zero-Heap, núcleo exacto compartido Rust/C |
+| `abada-tools` | LSP (diagnósticos, formatting, hover con firma inferida, definition, highlight, watch), gestor de paquetes (O-6), corpus de pruebas |
+| `abada_checker` | facade con la API histórica + CLI único |
 
 Documentación completa: [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) ·
 [`docs/ABACO-VS-LEAN.md`](docs/ABACO-VS-LEAN.md) (vs. Lean, el asistente de
@@ -118,6 +118,8 @@ notas con los valores que el solver conocía y ayuda de corrección.
 
 ## Estado
 
+**v0.8.2** — hitos M0…M51 cerrados: **EL RENOMBRE — Ábaco → Ábada: mismo lenguaje, misma extensión `.aba`, mismo ABI `aba_*` — solo cambia la identidad. «Ábaco» es genérico (está en todos los diccionarios); Ábada es IDENTIDAD PROPIA: la bestia de un cuerno del bestiario español (el rinoceronte de las cortes renacentistas, llamado «ábada» en castellano) y — criterio de adopción — el nombre con MENOS colisiones en software: Abax es una cotizada noruega de flotas con API pública, Abaris tiene SaaS de ECM y consultoras, Abacum es una FP&A con Series B de €52.5M; ábada no lo usa NADIE (M51)**. Crates `abada-*`, binario `abada_checker`, VSIX `abada-lang`, paquetes `abada.pkg` + `abada.lock`, id de lenguaje LSP `abada`. Los vectores no cambian NI UNO: `Ábada` = 6 bytes UTF-8, exactamente como `Ábaco` — la honestidad del byte se conserva byte a byte. La historia no se reescribe: los 32 tarballs `abaco-v*` y las versiones históricas de los docs conservan su nombre.
+
 **v0.8.1** — hitos M0…M50 cerrados: **CHAR Y STRINGS — el texto exacto se puede medir: `Char` es UN byte EXACTO de la frontera (literal `#a`, solo ASCII — `#á` son DOS bytes UTF-8 y el byte es INDIVISIBLE; NUL prohibido: así strlen/strcmp de C son el ESPEJO exacto); el byte NO es aritmético (R5) — `codigo(c)` con intervalo [0,255] DEMOSTRADO y `char(n)` con E0903 son el puente explícito byte↔código; CUATRO medidas exactas — `largo(s)` (bytes honestos, UTF-8 sin mentiras; el literal compone CONOCIDO → intervalo [n, n]), `byte(s, i)` (base 1 como las matrices, E0403 estático cuando el literal permite la demostración), `char(n)`, `codigo(c)`; la comparación de la frontera es byte-lexicográfica (strcmp espejo) sin mezclas; `texto()` acepta Char; `examples/textos.aba` es el 29º cliente (M50)**:
 
 **v0.8.0** — hitos M0…M49 cerrados: **la POSTCONDICIÓN del destilado de Lean — `ensures positivo(resultado)`: el identificador reservado `resultado` liga al VALOR DE RETORNO dentro de la descarga (E0209 honesto en cada call site, E0211 estático si el retorno no es escalar Exact) + and/or/not VERIFICADOS en los cuerpos de las propiedades (AND exige ambos, OR basta con uno — sound con intervalos conservadores; E0902 sin coerción) + la CADENA COMO PARÁMETRO de frontera (CStr entra: passthrough exacto `const char *`, sin que el checker vea el contenido) + la extensión VS Code (VSIX abaco-lang-0.7.0: semanticTokens con comentarios, documentSymbol completo, go-to-def a la stdlib REAL, formatter que conserva la trivia) + FUZZING determinista del lexer/formatter (bytes arbitrarios → no panic; idempotencia también en el corpus fuzzeado) (M49)**:
@@ -131,9 +133,9 @@ formateador canónico (M26), LSP completo (M27–M29), I/O de datos (M30),
 gestor de paquetes (O-6, M31), Monte Carlo real (M32), workspace
 profesional (M33), **`property`/`ensures` — el destilado de Lean: la
 propiedad se nombra y el solver de intervalos es la táctica que la
-descarga en la firma y en cada call site (M34)**, **`abaco audit` — la
+descarga en la firma y en cada call site (M34)**, **`abada audit` — la
 superficie de confianza a lo `#print axioms` + watermark de assumes en
-`abaco.lock` (M35)**, **`std.physics` — la lección mathlib para el
+`abada.lock` (M35)**, **`std.physics` — la lección mathlib para el
 físico: constantes SI exactas por definición + propagación GUM exacta
 (M36)**, **`std.errprop` — propagación GUM por el modelo de medición: las sensibilidades de los modelos comunes en cuadratura exacta; ρ = 4.0000 ± 0.0050 g/cm³ todo exacto (M37)**, **`std.fit` — mínimos cuadrados EXACTO sobre Decimal: la recta de calibración sobre las sumas suficientes con s por la identidad de las sumas y u_m/u_b por errprop; el ajuste recupera R₀ = 100 Ω y 0.4 Ω/°C todo exacto (M38)**, **`std.ode` — RK4 con paso EXACTO sobre Decimal: cuatro redondeos declarados por paso, decaimiento con P(z) exacto, proyectil con cinemática exacta y armónico con el error del método documentado (M39)**, **la frontera única Exact↔Approx — `approx()` y `exact_checked<P,F>` con unidades cruzando el puente, Err(E0702) honesto para NaN y prueba diferencial Rust/C bit a bit (M40)**, **mensajes-sugerencia — cada E0xxx sugiere la corrección: el registro canónico por código respalda al render, la ayuda específica manda y ningún error llega sin su corrección (M41)**.
 

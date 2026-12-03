@@ -22,17 +22,17 @@
 //! C. e2e gcc: sqrt + mediana bit a bit con el oráculo.
 //! D. Regresión: corpus de ejemplos.
 
-use abaco_checker::app::check;
-use abaco_checker::app::env::Env;
-use abaco_checker::app::link;
-use abaco_checker::ir::backend_c;
-use abaco_checker::ir::interp::{self, Val};
-use abaco_checker::ir::lower::lower_module;
-use abaco_checker::syntax::parse_module;
+use abada_checker::app::check;
+use abada_checker::app::env::Env;
+use abada_checker::app::link;
+use abada_checker::ir::backend_c;
+use abada_checker::ir::interp::{self, Val};
+use abada_checker::ir::lower::lower_module;
+use abada_checker::syntax::parse_module;
 
 const EX: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../examples");
 
-fn load_project(path: &str) -> Result<abaco_checker::ir::IrModule, String> {
+fn load_project(path: &str) -> Result<abada_checker::ir::IrModule, String> {
     let project = link::discover(path)?;
     let flat = link::flatten(&project.deps);
     let out = check::check_project(&project.main, &flat, false);
@@ -55,11 +55,11 @@ fn load_project(path: &str) -> Result<abaco_checker::ir::IrModule, String> {
         let e = Env::build(d).expect("entorno de la dependencia");
         dep_irs.push(lower_module(d, &e).expect("bajada de la dependencia"));
     }
-    use abaco_checker::ir::link as ir_link;
+    use abada_checker::ir::link as ir_link;
     ir_link::link(main_ir, dep_irs)
 }
 
-fn ir_of(src: &str) -> abaco_checker::ir::IrModule {
+fn ir_of(src: &str) -> abada_checker::ir::IrModule {
     let m = parse_module(src).expect("parse");
     let out = check::check_project(&m, &[], false);
     assert!(
@@ -316,10 +316,10 @@ fn m17_e2e_gcc_sqrt_y_mediana() {
          #include \"m17a.h\"\n\
          #include \"m17m.h\"\n\
          int main(void) {\n\
-         \x20   printf(\"raiz2=%lld.%06lld\\n\", (long long)(abaco_m17a_raiz2() / 1000000), (long long)(abaco_m17a_raiz2() % 1000000));\n\
-         \x20   printf(\"pisos=%lld.%04lld techos=%lld.%04lld\\n\", (long long)(abaco_m17a_pisos() / 10000), (long long)(abaco_m17a_pisos() % 10000), (long long)(abaco_m17a_techos() / 10000), (long long)(abaco_m17a_techos() % 10000));\n\
+         \x20   printf(\"raiz2=%lld.%06lld\\n\", (long long)(abada_m17a_raiz2() / 1000000), (long long)(abada_m17a_raiz2() % 1000000));\n\
+         \x20   printf(\"pisos=%lld.%04lld techos=%lld.%04lld\\n\", (long long)(abada_m17a_pisos() / 10000), (long long)(abada_m17a_pisos() % 10000), (long long)(abada_m17a_techos() / 10000), (long long)(abada_m17a_techos() % 10000));\n\
          \x20   static const aba_i128 v[4] = {4000000, 1000000, 3000000, 2000000};\n\
-         \x20   aba_res r = abaco_m17m_mediana4(v, 4, 1);\n\
+         \x20   aba_res r = abada_m17m_mediana4(v, 4, 1);\n\
          \x20   if (r.ok) printf(\"mediana=%lld.%06lld\\n\", (long long)(r.m / 1000000), (long long)(r.m % 1000000));\n\
          \x20   else printf(\"mediana=Err(%d)\\n\", r.err);\n\
          \x20   return 0;\n\

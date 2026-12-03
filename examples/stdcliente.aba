@@ -1,6 +1,6 @@
 -- ============================================================
 -- stdcliente.aba — primer cliente de la stdlib EMBEBIDA (M7)
--- Ábaco v0.4 · `import std.money.*;` resuelve contra la ROM del
+-- Ábada v0.4 · `import std.money.*;` resuelve contra la ROM del
 -- binario (checker/stdlib/money.aba vía include_str!) — no hay
 -- archivo std/ en el disco. Compara con cliente.aba (M6), cuyo
 -- import resuelve contra el hermano statslib.aba.

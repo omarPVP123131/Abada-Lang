@@ -28,16 +28,16 @@
 //! C. IR y C: listing con φ/assert/`:=`, e2e gcc (suma + reversa).
 //! D. Regresión: corpus completo.
 
-use abaco_checker::app::check;
-use abaco_checker::app::link;
-use abaco_checker::ir::backend_c;
-use abaco_checker::ir::interp::{self, Val};
-use abaco_checker::ir::lower::lower_module;
-use abaco_checker::syntax::parse_module;
+use abada_checker::app::check;
+use abada_checker::app::link;
+use abada_checker::ir::backend_c;
+use abada_checker::ir::interp::{self, Val};
+use abada_checker::ir::lower::lower_module;
+use abada_checker::syntax::parse_module;
 
 const EX: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../examples");
 
-fn ir_of(src: &str) -> abaco_checker::ir::IrModule {
+fn ir_of(src: &str) -> abada_checker::ir::IrModule {
     let m = parse_module(src).expect("parse");
     let out = check::check_project(&m, &[], false);
     assert!(
@@ -194,7 +194,7 @@ fn m15_setindex_indice_fuera_e0403() {
 #[test]
 fn m15_listing_muestra_while_y_setindex() {
     let ir = ir_of(SONDA);
-    let l = abaco_checker::ir::listing(&ir);
+    let l = abada_checker::ir::listing(&ir);
     // while: φ del contador + Assert + rama condicional.
     assert!(l.contains("φ"), "phis del while en listing: {}", l);
     assert!(l.contains("assert"), "presupuesto en listing: {}", l);
@@ -214,10 +214,10 @@ fn m15_e2e_gcc_while_y_setindex() {
         "#include <stdio.h>\n\
          #include \"m15.h\"\n\
          int main(void) {\n\
-             printf(\"suma=%lld\\n\", (long long)abaco_m15_suma());\n\
+             printf(\"suma=%lld\\n\", (long long)abada_m15_suma());\n\
              static const aba_i128 dv[4] = {100, 200, 300, 400};\n\
              aba_i128 out[4];\n\
-             abaco_m15_reversa(dv, 4, 1, out);\n\
+             abada_m15_reversa(dv, 4, 1, out);\n\
              printf(\"rev=%lld %lld %lld %lld\\n\", (long long)out[0], (long long)out[1], (long long)out[2], (long long)out[3]);\n\
              return 0;\n\
          }\n",

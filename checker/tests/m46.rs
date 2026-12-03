@@ -22,7 +22,7 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-const BIN: &str = env!("CARGO_BIN_EXE_abaco_checker");
+const BIN: &str = env!("CARGO_BIN_EXE_abada_checker");
 
 fn cli(args: &[&str]) -> (bool, String, String) {
     let out = Command::new(BIN).args(args).output().expect("invocar CLI");
@@ -54,7 +54,7 @@ begin\n\
 end uso;\n";
 
 fn dir_de(tag: &str) -> PathBuf {
-    let d = std::env::temp_dir().join(format!("abaco-m46-{}-{}", tag, std::process::id()));
+    let d = std::env::temp_dir().join(format!("abada-m46-{}-{}", tag, std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).expect("tmpdir");
     d
@@ -69,7 +69,7 @@ fn mundo(tag: &str) -> (PathBuf, PathBuf, PathBuf) {
     let cons = dir_de(&format!("{}-cons", tag));
     std::fs::write(paq.join("geometria.aba"), GEOMETRIA).expect("módulo");
     std::fs::write(
-        paq.join("abaco.pkg"),
+        paq.join("abada.pkg"),
         "{\"pkg\":\"geometria\",\"version\":\"1.0.0\",\"entry\":null,\"deps\":[]}\n",
     )
     .expect("manifiesto");
@@ -77,7 +77,7 @@ fn mundo(tag: &str) -> (PathBuf, PathBuf, PathBuf) {
     assert!(ok, "el publish inicial debía salir: {}{}", out, err);
     std::fs::write(cons.join("main.aba"), MAIN).expect("main");
     std::fs::write(
-        cons.join("abaco.pkg"),
+        cons.join("abada.pkg"),
         format!(
             "{{\"pkg\":\"consumidor\",\"version\":\"0.1.0\",\"entry\":\"main.aba\",\"registry\":\"{}\",\"deps\":[{{\"name\":\"geometria\",\"version\":\"1.0.0\"}}]}}\n",
             reg.to_str().expect("ruta")
@@ -94,7 +94,7 @@ fn m46_publish_crea_indice_y_artefacto() {
     let (reg, paq, _cons) = mundo("pub");
     // el índice existe con el formato canónico y el artefacto viaja
     let idx = std::fs::read_to_string(reg.join("index.json")).expect("índice");
-    assert!(idx.contains("\"format\":\"abaco-registry-v1\""), "{}", idx);
+    assert!(idx.contains("\"format\":\"abada-registry-v1\""), "{}", idx);
     assert!(
         idx.contains("\"hash\":\"fnv64:") && idx.contains("pkgs/geometria@1.0.0.abapkg"),
         "{}",
@@ -129,7 +129,7 @@ fn m46_e0403_la_version_es_inmutable() {
     assert!(err.contains("INMUTABLE"), "{}", err);
     // y con versión NUEVA sí sale (el historial crece, no se reescribe)
     std::fs::write(
-        paq.join("abaco.pkg"),
+        paq.join("abada.pkg"),
         "{\"pkg\":\"geometria\",\"version\":\"1.0.1\",\"entry\":null,\"deps\":[]}\n",
     )
     .expect("manifiesto 1.0.1");
@@ -144,7 +144,7 @@ fn m46_e0101_el_modulo_lleva_el_nombre_del_paquete() {
     let paq = dir_de("e0101-pkg");
     std::fs::write(paq.join("geometria.aba"), "module otra_cosa;\nexport function f () -> Decimal<4, 2> is begin return 1.00; end f;\n").expect("módulo");
     std::fs::write(
-        paq.join("abaco.pkg"),
+        paq.join("abada.pkg"),
         "{\"pkg\":\"geometria\",\"version\":\"1.0.0\",\"entry\":null,\"deps\":[]}\n",
     )
     .expect("manifiesto");
@@ -158,7 +158,7 @@ fn m46_e0100_publicar_sin_modulo() {
     let reg = dir_de("e0100-reg");
     let paq = dir_de("e0100-pkg");
     std::fs::write(
-        paq.join("abaco.pkg"),
+        paq.join("abada.pkg"),
         "{\"pkg\":\"fantasma\",\"version\":\"1.0.0\",\"entry\":null,\"deps\":[]}\n",
     )
     .expect("manifiesto");
@@ -179,7 +179,7 @@ fn m46_fetch_verify_y_exec_end_to_end() {
     assert!(out.contains("del registro: geometria@1.0.0"), "{}", out);
     let vendido = cons.join("vendor").join("geometria.aba");
     assert!(vendido.exists(), "el vendor debe tener el módulo");
-    let lock = std::fs::read_to_string(cons.join("abaco.lock")).expect("lock");
+    let lock = std::fs::read_to_string(cons.join("abada.lock")).expect("lock");
     assert!(
         lock.contains("\"source\":\"registry:geometria@1.0.0\""),
         "la procedencia del REGISTRO queda firmada: {}",
@@ -223,9 +223,9 @@ fn m46_e0404_el_registro_no_puede_mentir() {
 
 #[test]
 fn m46_e0400_version_ausente_con_ayuda_de_versiones() {
-    let (reg, _paq, cons) = mundo("e0400");
-    let man = std::fs::read_to_string(cons.join("abaco.pkg")).expect("manifiesto");
-    std::fs::write(cons.join("abaco.pkg"), man.replace("\"version\":\"1.0.0\"", "\"version\":\"9.9.9\""))
+    let (_reg, _paq, cons) = mundo("e0400");
+    let man = std::fs::read_to_string(cons.join("abada.pkg")).expect("manifiesto");
+    std::fs::write(cons.join("abada.pkg"), man.replace("\"version\":\"1.0.0\"", "\"version\":\"9.9.9\""))
         .expect("manifiesto 9.9.9");
     let (ok, _, err) = cli(&["pkg", "fetch", cons.to_str().expect("ruta")]);
     assert!(!ok, "9.9.9 no existe");
@@ -237,12 +237,12 @@ fn m46_e0400_version_ausente_con_ayuda_de_versiones() {
 fn m46_e0401_sin_registro_y_el_cli_manda() {
     let (reg, _paq, cons) = mundo("e0401");
     // 1. sin "registry" en el manifiesto NI arg → PKG-E0401
-    let man = std::fs::read_to_string(cons.join("abaco.pkg")).expect("manifiesto");
+    let man = std::fs::read_to_string(cons.join("abada.pkg")).expect("manifiesto");
     let sin_reg = man.replace(
         &format!("\"registry\":\"{}\",", reg.to_str().expect("ruta")),
         "",
     );
-    std::fs::write(cons.join("abaco.pkg"), sin_reg).expect("manifiesto sin registro");
+    std::fs::write(cons.join("abada.pkg"), sin_reg).expect("manifiesto sin registro");
     let (ok, _, err) = cli(&["pkg", "fetch", cons.to_str().expect("ruta")]);
     assert!(!ok, "sin registro no hay de dónde resolver");
     assert!(err.contains("PKG-E0401"), "{}", err);
@@ -259,7 +259,7 @@ fn m46_e0402_indice_corrupto() {
     let (ok, _, err) = cli(&["pkg", "fetch", cons.to_str().expect("ruta")]);
     assert!(!ok, "el índice corrupto no resuelve nada");
     assert!(err.contains("PKG-E0402"), "{}", err);
-    // y si el índice NO es abaco-registry-v1, tampoco
+    // y si el índice NO es abada-registry-v1, tampoco
     std::fs::write(reg.join("index.json"), "{\"format\":\"otro\",\"pkgs\":[]}").expect("formato ajeno");
     let (ok2, _, err2) = cli(&["pkg", "fetch", cons.to_str().expect("ruta")]);
     assert!(!ok2, "un índice de OTRO formato no se acepta");
@@ -268,7 +268,7 @@ fn m46_e0402_indice_corrupto() {
 
 #[test]
 fn m46_fetch_mixto_local_y_registro() {
-    let (reg, _paq, cons) = mundo("mixto");
+    let (_reg, _paq, cons) = mundo("mixto");
     // el consumidor ahora tiene DOS deps: una del registro (sin path) y
     // una LOCAL (con path, el camino M31) — fetch resuelve AMBAS.
     std::fs::write(
@@ -281,17 +281,17 @@ fn m46_fetch_mixto_local_y_registro() {
         "module main;\nimport geometria.*;\nimport local.*;\nexport function uso () -> Decimal<20, 6> is\nbegin\n    return volumen(2.00, 3.00, 4.00);\nend uso;\nexport function dobles () -> Decimal<5, 2> is\nbegin\n    return duplica(2.50);\nend dobles;\n",
     )
     .expect("main mixto");
-    let man = std::fs::read_to_string(cons.join("abaco.pkg")).expect("manifiesto");
+    let man = std::fs::read_to_string(cons.join("abada.pkg")).expect("manifiesto");
     let mixto = man.replace(
         "\"deps\":[{\"name\":\"geometria\",\"version\":\"1.0.0\"}]",
         "\"deps\":[{\"name\":\"geometria\",\"version\":\"1.0.0\"},{\"name\":\"local\",\"version\":\"1.0.0\",\"path\":\"local.aba\"}]",
     );
-    std::fs::write(cons.join("abaco.pkg"), mixto).expect("manifiesto mixto");
+    std::fs::write(cons.join("abada.pkg"), mixto).expect("manifiesto mixto");
     let (ok, out, err) = cli(&["pkg", "fetch", cons.to_str().expect("ruta")]);
     assert!(ok, "fetch mixto debía salir: {}{}", out, err);
     assert!(out.contains("del registro: geometria@1.0.0"), "{}", out);
     assert!(out.contains("desde local.aba"), "{}", out);
-    let lock = std::fs::read_to_string(cons.join("abaco.lock")).expect("lock");
+    let lock = std::fs::read_to_string(cons.join("abada.lock")).expect("lock");
     assert!(lock.contains("\"source\":\"registry:geometria@1.0.0\""), "{}", lock);
     assert!(lock.contains("\"source\":\"local.aba\""), "{}", lock);
     let (ok2, out2, _) = cli(&["pkg", "verify", cons.to_str().expect("ruta")]);
@@ -327,7 +327,7 @@ fn m46_list_ordenado_y_registro_vacio() {
     let roto = GEOMETRIA.replace("return a * b;", "return b * a;");
     std::fs::write(paq.join("geometria.aba"), roto).expect("módulo 1.0.1");
     std::fs::write(
-        paq.join("abaco.pkg"),
+        paq.join("abada.pkg"),
         "{\"pkg\":\"geometria\",\"version\":\"1.0.1\",\"entry\":null,\"deps\":[]}\n",
     )
     .expect("manifiesto 1.0.1");
@@ -342,6 +342,6 @@ fn m46_list_ordenado_y_registro_vacio() {
     assert!(out.contains("1 paquete(s), 2 versión(es)"), "{}", out);
     // registro VACÍO (solo el dir): list es honesto
     let vacio = dir_de("list-vacio");
-    let (ok3, out3, _) = cli(&["pkg", "list", vacio.to_str().expect("ruta")]);
+    let (ok3, _out3, _) = cli(&["pkg", "list", vacio.to_str().expect("ruta")]);
     assert!(!ok3, "un dir sin index.json NO es un registro");
 }

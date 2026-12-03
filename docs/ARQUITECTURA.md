@@ -1,4 +1,4 @@
-# Arquitectura de Ábaco
+# Arquitectura de Ábada
 
 Documento de referencia de la arquitectura (M33). Para la semántica del
 lenguaje, RFC-0002; para la gramática, RFC-0003; para los oráculos,
@@ -33,41 +33,41 @@ GOLDEN-CORPUS; para el balance de madurez, EVALUACION-MADUREZ.
 ## 2. Los crates y sus dependencias
 
 ```text
-                abaco-domain  (hoja: álgebras puras)
+                abada-domain  (hoja: álgebras puras)
                    ↑        ↑
-              abaco-lang   (AST + fmt canónico)
+              abada-lang   (AST + fmt canónico)
                    ↑
-              abaco-syntax (lexer + parser)
+              abada-syntax (lexer + parser)
                    ↑
-              abaco-app    (env → infer → assign → check → link → stdlib)
+              abada-app    (env → infer → assign → check → link → stdlib)
                 ↑    ↑           ↑
-           abaco-ir  │      abaco-tools (lsp · pkg · corpus)
+           abada-ir  │      abada-tools (lsp · pkg · corpus)
            (SSA, interp,  │
             backend C99)  │
                 ↑         ↑
-              abaco_checker (facade + CLI) ── depende de TODOS
+              abada_checker (facade + CLI) ── depende de TODOS
 ```
 
 | Crate | Contiene | Depende de | Prohibido usar |
 |---|---|---|---|
-| `abaco-domain` | `decimal`, `interval`, `units`, `dims`, `diag` (E0xxx + `Span`), `json`, `rmode` | — | todo |
-| `abaco-lang` | `ast` (Module/Stmt/Expr), `fmt` (forma canónica) | domain | syntax, app, ir |
-| `abaco-syntax` | `lexer` (Tok/Kw/Op + spans), `parser` (EBNF §5), `parse_module` | domain, lang | app, ir |
-| `abaco-app` | `env`, `infer`, `assign`, `check`, `link` (hermanos + vendor), `stdlib` (ROM) | domain, lang, syntax | ir |
-| `abaco-ir` | `kernel` (núcleo exacto Rust/C), `lower`, `opt`, `interp`, `backend_c`, `link` (fusión), `mem`, `json` | domain, lang, app | syntax, tools |
-| `abaco-tools` | `lsp` (M27–29), `pkg` (O-6), `corpus` (M0) | domain, lang, syntax, app | ir |
-| `abaco_checker` | facade (`pub use` bajo nombres históricos) + CLI | todos | — |
+| `abada-domain` | `decimal`, `interval`, `units`, `dims`, `diag` (E0xxx + `Span`), `json`, `rmode` | — | todo |
+| `abada-lang` | `ast` (Module/Stmt/Expr), `fmt` (forma canónica) | domain | syntax, app, ir |
+| `abada-syntax` | `lexer` (Tok/Kw/Op + spans), `parser` (EBNF §5), `parse_module` | domain, lang | app, ir |
+| `abada-app` | `env`, `infer`, `assign`, `check`, `link` (hermanos + vendor), `stdlib` (ROM) | domain, lang, syntax | ir |
+| `abada-ir` | `kernel` (núcleo exacto Rust/C), `lower`, `opt`, `interp`, `backend_c`, `link` (fusión), `mem`, `json` | domain, lang, app | syntax, tools |
+| `abada-tools` | `lsp` (M27–29), `pkg` (O-6), `corpus` (M0) | domain, lang, syntax, app | ir |
+| `abada_checker` | facade (`pub use` bajo nombres históricos) + CLI | todos | — |
 
 **Contrato de capas:** las flechas jamás se cruzan al revés. El refactor
 M33 lo hizo EJECUTABLE (un crate no puede usar lo que no declara) y
 exhibió tres fugas históricas que se corrigieron en el momento:
 
 * `RMode` (modos de redondeo §3.5) vivía en `ir/kernel` y lo usaba el
-  dominio → movido a `abaco_domain::rmode` (el IR re-exporta).
+  dominio → movido a `abada_domain::rmode` (el IR re-exporta).
 * `fmt_val` (presentación del exacto) vivía en `app/infer` y la usaba el
-  lexer → movida a `abaco_domain::decimal` (infer re-exporta).
+  lexer → movida a `abada_domain::decimal` (infer re-exporta).
 * `parse_module` vivía en `syntax/mod.rs` → ahora es el punto de entrada
-  documentado de `abaco_syntax`.
+  documentado de `abada_syntax`.
 
 ## 3. El pipeline (de la fuente al binario)
 
@@ -75,9 +75,9 @@ exhibió tres fugas históricas que se corrigieron en el momento:
   fuente .aba
      │  lexer        tokens con Span(1-based), comentarios --, literales con _
      ▼
-  parser (EBNF)  →  Module (AST con spans)          abaco-syntax
+  parser (EBNF)  →  Module (AST con spans)          abada-syntax
      │
-     ├─→ fmt_module → forma canónica                 abaco-lang  (--fmt, LSP formatting)
+     ├─→ fmt_module → forma canónica                 abada-lang  (--fmt, LSP formatting)
      │     INVARIANTE: parse∘fmt∘parse = parse + idempotencia
      │
      ▼
@@ -85,7 +85,7 @@ exhibió tres fugas históricas que se corrigieron en el momento:
      │                hermano directo → vendor/<nombre>.aba (walk-up ≤ 4, M31)
      │                std.* → ROM embebida (include_str!)
      ▼
-  Env::build + inject_external   firmas exportadas de las deps   abaco-app
+  Env::build + inject_external   firmas exportadas de las deps   abada-app
      │
      ▼
   check_project     por función: infer (intervalos + unidades + dims)
@@ -94,7 +94,7 @@ exhibió tres fugas históricas que se corrigieron en el momento:
      │  salida: CheckOutcome { ok, diags: Vec<Diagnostic>, notes, assumes }
      │
      ▼
-  lower_module      AST verificado → IR SSA (formas φ, nombres {mod}.{fn})   abaco-ir
+  lower_module      AST verificado → IR SSA (formas φ, nombres {mod}.{fn})   abada-ir
      │
      ├─→ opt         plegado constante + copy-prop (idempotente)
      ├─→ interp      oráculos exactos (--exec) — RtErr solo si el checker falló
@@ -123,7 +123,7 @@ exhibió tres fugas históricas que se corrigieron en el momento:
   el span convertido a rango LSP (0-based); el hover muestra la firma
   INFERIDA con el MISMO `FnCtx` del checker; la re-publicación por
   `didChangeWatchedFiles` re-descubre la clausura del DISCO en cada pase.
-* **El vendor es content-addressed.** `abaco.lock` firma el contenido
+* **El vendor es content-addressed.** `abada.lock` firma el contenido
   (FNV-1a 64) ordenado por nombre (BTreeMap): reproducible byte a byte;
   `pkg verify` re-computa y compara — PKG-E0200 con ambas huellas si el
   vendido fue manipulado.
@@ -188,10 +188,22 @@ exhibió tres fugas históricas que se corrigieron en el momento:
   exacto (`const char *` en el ABI, Val::Str en el frame): el checker NO
   ve el contenido (one check at the border), sin operaciones de contenido
   — solo passthrough y composición con `texto`.
-* **La extensión VS Code** (vscode-abaco/): el VSIX empaqueta el LSP
+* **La extensión VS Code** (vscode-abada/): el VSIX empaqueta el LSP
   completo — semanticTokens con comentarios, documentSymbol completo,
   go-to-def a la stdlib real, formatter que conserva la trivia. El MISMO
   binario del CI verifica en el editor (sin servidores "lite").
+
+### El renombre (M51)
+
+* **Ábaco → Ábada** — identidad, no semántica. «Ábaco» es genérico; Ábada
+  es la bestia de un cuerno del bestiario español y el único de los cuatro
+  candidatos (Abax/Abaris/Abada/Abacum, criterio: el menos usado) sin
+  colisiones en software. NO cambia: la extensión `.aba`, el ABI `aba_*`,
+  el prefijo C de símbolos `<módulo>_*`, los vectores GOLDEN (`Ábada` = 6
+  bytes UTF-8, igual que `Ábaco` — los 109 vectores intactos). CAMBIA:
+  crates `abada-*`, binario `abada_checker`, VSIX `abada-lang-0.8.2`,
+  paquetes `abada.pkg` + `abada.lock`, id LSP `abada`. La historia de
+  artefactos (tarballs `abaco-v*`, versiones de docs) no se reescribe.
 
 ### El texto exacto se puede medir (M50)
 
@@ -216,7 +228,7 @@ exhibió tres fugas históricas que se corrigieron en el momento:
 ### La trivia es primera clase (M48)
 
 * **El lexer produce `(tokens, comentarios)`** — `lex_trivia` es la
-  materia prima del formatter (`abaco-tools::fmt::fmt_file`) y del LSP
+  materia prima del formatter (`abada-tools::fmt::fmt_file`) y del LSP
   (`semanticTokens` pinta los comentarios). El AST porta el span de
   module/unit/type/const; las notas se emiten ANTES de la línea de su decl
   y los trailing en la MISMA línea.

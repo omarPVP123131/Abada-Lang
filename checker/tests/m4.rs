@@ -19,22 +19,22 @@
 
 use std::rc::Rc;
 
-use abaco_checker::app::check;
-use abaco_checker::app::env::Env;
-use abaco_checker::ir::backend_c::{self, HArg};
-use abaco_checker::ir::interp::{self, Val};
-use abaco_checker::ir::lower::lower_module;
+use abada_checker::app::check;
+use abada_checker::app::env::Env;
+use abada_checker::ir::backend_c::{self, HArg};
+use abada_checker::ir::interp::{self, Val};
+use abada_checker::ir::lower::lower_module;
 
 const EX: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../examples");
 
-fn load_checked(file: &str) -> (abaco_checker::lang::ast::Module, Env, check::CheckOutcome) {
+fn load_checked(file: &str) -> (abada_checker::lang::ast::Module, Env, check::CheckOutcome) {
     // M32: el check es de PROYECTO (la clausura de imports como el CLI):
     // simstat consume std.random desde M32 — las firmas de la ROM se
     // inyectan al entorno antes de verificar/bajar.
     let path = format!("{}/{}", EX, file);
-    let project = abaco_checker::app::link::discover(&path)
+    let project = abada_checker::app::link::discover(&path)
         .unwrap_or_else(|e| panic!("clausura de {}: {}", file, e));
-    let flat = abaco_checker::app::link::flatten(&project.deps);
+    let flat = abada_checker::app::link::flatten(&project.deps);
     let env = check::project_env(&project.main, &flat).expect("entorno de proyecto");
     let out = check::check_project(&project.main, &flat, false);
     assert!(
@@ -46,17 +46,17 @@ fn load_checked(file: &str) -> (abaco_checker::lang::ast::Module, Env, check::Ch
     (project.main, env, out)
 }
 
-fn load_ir(file: &str) -> abaco_checker::ir::IrModule {
+fn load_ir(file: &str) -> abada_checker::ir::IrModule {
     let (m, env, _) = load_checked(file);
     lower_module(&m, &env).expect("bajada")
 }
 
 fn check_src(src: &str) -> check::CheckOutcome {
-    let module = abaco_checker::syntax::parse_module(src).expect("parse");
+    let module = abada_checker::syntax::parse_module(src).expect("parse");
     check::check_module(&module)
 }
 
-fn diag_code(out: &check::CheckOutcome) -> Option<abaco_checker::domain::diag::DiagCode> {
+fn diag_code(out: &check::CheckOutcome) -> Option<abada_checker::domain::diag::DiagCode> {
     out.diags.first().map(|d| d.code)
 }
 
@@ -108,8 +108,8 @@ fn m4_simstat_acepta_con_obligaciones() {
 #[test]
 fn m4_prove_descarga_tautologia_por_intervalos() {
     let path = format!("{}/simstat.aba", EX);
-    let project = abaco_checker::app::link::discover(&path).expect("clausura");
-    let flat = abaco_checker::app::link::flatten(&project.deps);
+    let project = abada_checker::app::link::discover(&path).expect("clausura");
+    let flat = abada_checker::app::link::flatten(&project.deps);
     let out = check::check_project(&project.main, &flat, true);
     assert!(out.ok);
     // La tautología (0.0 ≤ 1.0) se descarga; la obligación real queda.
@@ -289,7 +289,7 @@ fn m4_checked_prohibido_en_approx_e9990() {
 
 // ─── 6. Oráculo: aritmética flotante, matmul, half-even, E0702 ─────────────
 
-fn run_oracle(ir: &abaco_checker::ir::IrModule, func: &str, args: &[HArg]) -> Val {
+fn run_oracle(ir: &abada_checker::ir::IrModule, func: &str, args: &[HArg]) -> Val {
     let args: Vec<Val> = args.iter().map(harg_to_val).collect();
     interp::Interp::run_entry(ir, func, &args)
         .unwrap_or_else(|e| panic!("oráculo {}: {}", func, e))
@@ -373,7 +373,7 @@ begin
     return a / 0.0f64;
 end f;
 "#;
-    let module = abaco_checker::syntax::parse_module(src).expect("parse");
+    let module = abada_checker::syntax::parse_module(src).expect("parse");
     let env = Env::build(&module).expect("entorno");
     let out = check::check_module(&module);
     assert!(out.ok, "div/0 flotante es RUNTIME (E0601), no compile-time");
@@ -559,7 +559,7 @@ fn m4_abi_decl_flotante_en_header() {
     let ir = load_ir("simstat.aba");
     let f = ir.find("tiempo_a_real").expect("fn export");
     let decl = backend_c::emit_abi_decl(&ir, f).expect("decl");
-    assert!(decl.contains("double abaco_simstat_tiempo_a_real"), "firma: {}", decl);
+    assert!(decl.contains("double abada_simstat_tiempo_a_real"), "firma: {}", decl);
     assert!(decl.contains("const aba_i128 *"), "matriz exacta por puntero");
     let header = backend_c::emit_header(&ir).expect("header");
     assert!(header.contains("ABA_ABI_VERSION"), "header con versión");

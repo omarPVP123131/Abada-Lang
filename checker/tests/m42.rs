@@ -18,7 +18,7 @@
 
 use std::process::Command;
 
-const BIN: &str = env!("CARGO_BIN_EXE_abaco_checker");
+const BIN: &str = env!("CARGO_BIN_EXE_abada_checker");
 const FISICO: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../examples/fisico.aba");
 
 fn cli(args: &[&str]) -> (bool, String, String) {
@@ -53,7 +53,7 @@ fn m42_el_fisico_verifica_con_las_cuatro_rom() {
 
 #[test]
 fn m42_la_familia_de_nueve_rom_persiste() {
-    let names = abaco_checker::app::stdlib::names();
+    let names = abada_checker::app::stdlib::names();
     assert_eq!(
         names.len(),
         9,
@@ -61,7 +61,7 @@ fn m42_la_familia_de_nueve_rom_persiste() {
         names
     );
     for n in names {
-        let src = abaco_checker::app::stdlib::lookup(n).expect(n);
+        let src = abada_checker::app::stdlib::lookup(n).expect(n);
         assert!(src.contains(&format!("module {};", n)), "{} autoconsistente", n);
     }
 }

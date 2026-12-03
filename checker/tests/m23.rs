@@ -26,16 +26,16 @@
 //! C = 8), B. negativas (E0601 contraste + E0501 where), C. e2e gcc,
 //! D. regresión del corpus.
 
-use abaco_checker::app::check;
-use abaco_checker::app::env::Env;
-use abaco_checker::app::link;
-use abaco_checker::ir::interp::{self, Val};
-use abaco_checker::ir::lower::lower_module;
+use abada_checker::app::check;
+use abada_checker::app::env::Env;
+use abada_checker::app::link;
+use abada_checker::ir::interp::{self, Val};
+use abada_checker::ir::lower::lower_module;
 
 const EX: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../examples");
-const BIN: &str = env!("CARGO_BIN_EXE_abaco_checker");
+const BIN: &str = env!("CARGO_BIN_EXE_abada_checker");
 
-fn load_project(path: &str) -> Result<abaco_checker::ir::IrModule, String> {
+fn load_project(path: &str) -> Result<abada_checker::ir::IrModule, String> {
     let project = link::discover(path)?;
     let flat = link::flatten(&project.deps);
     let out = check::check_project(&project.main, &flat, false);
@@ -58,7 +58,7 @@ fn load_project(path: &str) -> Result<abaco_checker::ir::IrModule, String> {
         let e = Env::build(d).expect("entorno de la dependencia");
         dep_irs.push(lower_module(d, &e).expect("bajada de la dependencia"));
     }
-    abaco_checker::ir::link::link(main_ir, dep_irs)
+    abada_checker::ir::link::link(main_ir, dep_irs)
 }
 
 fn dec(m: i128, s: u8) -> Val {
@@ -266,8 +266,8 @@ static void imp(const char *tag, const aba_i128 *m, int n) {
 int main(void) {
     aba_i128 x1[3];
     aba_i128 x3[3];
-    abaco_iterativo_barrido_1(x1);
-    abaco_iterativo_barrido_3(x3);
+    abada_iterativo_barrido_1(x1);
+    abada_iterativo_barrido_3(x3);
     imp("x1=", x1, 3);
     imp("x3=", x3, 3);
     return 0;

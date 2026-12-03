@@ -28,16 +28,16 @@
 //! reflexiva + dot de la ROM), B. negativas de soundness, C. e2e gcc,
 //! D. regresión del corpus.
 
-use abaco_checker::app::check;
-use abaco_checker::app::env::Env;
-use abaco_checker::app::link;
-use abaco_checker::ir::interp::{self, Val};
-use abaco_checker::ir::lower::lower_module;
+use abada_checker::app::check;
+use abada_checker::app::env::Env;
+use abada_checker::app::link;
+use abada_checker::ir::interp::{self, Val};
+use abada_checker::ir::lower::lower_module;
 
 const EX: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../examples");
-const BIN: &str = env!("CARGO_BIN_EXE_abaco_checker");
+const BIN: &str = env!("CARGO_BIN_EXE_abada_checker");
 
-fn load_project(path: &str) -> Result<abaco_checker::ir::IrModule, String> {
+fn load_project(path: &str) -> Result<abada_checker::ir::IrModule, String> {
     let project = link::discover(path)?;
     let flat = link::flatten(&project.deps);
     let out = check::check_project(&project.main, &flat, false);
@@ -60,7 +60,7 @@ fn load_project(path: &str) -> Result<abaco_checker::ir::IrModule, String> {
         let e = Env::build(d).expect("entorno de la dependencia");
         dep_irs.push(lower_module(d, &e).expect("bajada de la dependencia"));
     }
-    abaco_checker::ir::link::link(main_ir, dep_irs)
+    abada_checker::ir::link::link(main_ir, dep_irs)
 }
 
 fn dec(m: i128, s: u8) -> Val {
@@ -268,8 +268,8 @@ static void imp12(const char *tag, aba_i128 v) {
 }
 int main(void) {
     aba_i128 v[4] = {3000000, -4000000, 1000000, 2000000};
-    imp12("energia=", abaco_analisis_energia_no_negativa(v, 4, 1));
-    aba_res r = abaco_analisis_raiz_media(v, 4, 1);
+    imp12("energia=", abada_analisis_energia_no_negativa(v, 4, 1));
+    aba_res r = abada_analisis_raiz_media(v, 4, 1);
     if (r.ok) printf("rms=%lld.%06lld\n", (long long)(r.m / 1000000), (long long)(r.m % 1000000));
     else printf("rms=Err(%d)\n", r.err);
     return 0;

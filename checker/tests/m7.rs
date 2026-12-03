@@ -15,20 +15,20 @@
 
 use std::path::PathBuf;
 
-use abaco_checker::app::check;
-use abaco_checker::app::env::Env;
-use abaco_checker::app::link;
-use abaco_checker::app::stdlib;
-use abaco_checker::ir::backend_c;
-use abaco_checker::ir::interp::{self, Val};
-use abaco_checker::ir::link as ir_link;
-use abaco_checker::ir::lower::lower_module;
-use abaco_checker::syntax::parse_module;
+use abada_checker::app::check;
+use abada_checker::app::env::Env;
+use abada_checker::app::link;
+use abada_checker::app::stdlib;
+use abada_checker::ir::backend_c;
+use abada_checker::ir::interp::{self, Val};
+use abada_checker::ir::link as ir_link;
+use abada_checker::ir::lower::lower_module;
+use abada_checker::syntax::parse_module;
 
 const EX: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../examples");
 
 /// Pipeline de proyecto completo (espejo de `load_project_ir` en main.rs).
-fn load_project(path: &str) -> Result<abaco_checker::ir::IrModule, String> {
+fn load_project(path: &str) -> Result<abada_checker::ir::IrModule, String> {
     let project = link::discover(path)?;
     let flat = link::flatten(&project.deps);
     let out = check::check_project(&project.main, &flat, false);
@@ -55,7 +55,7 @@ fn load_project(path: &str) -> Result<abaco_checker::ir::IrModule, String> {
 }
 
 /// El IR de `std.money` tal cual viaja embebido en el binario.
-fn money_ir() -> abaco_checker::ir::IrModule {
+fn money_ir() -> abada_checker::ir::IrModule {
     let module = parse_module(stdlib::MONEY).expect("parse de std.money");
     let out = check::check_module(&module);
     assert!(
@@ -298,7 +298,7 @@ fn m7_ir_fusionado_califica_la_stdlib() {
         .blocks
         .iter()
         .flat_map(|b| b.ins.iter())
-        .any(|i| matches!(i, abaco_checker::ir::Ins::Call { func, .. } if func == "std.money.aplica_tasa"));
+        .any(|i| matches!(i, abada_checker::ir::Ins::Call { func, .. } if func == "std.money.aplica_tasa"));
     assert!(llama, "la llamada debe apuntar al nombre calificado de la ROM");
 }
 
@@ -306,9 +306,9 @@ fn m7_ir_fusionado_califica_la_stdlib() {
 fn m7_header_sin_colisiones_con_la_rom() {
     let ir = load_project(&format!("{}/stdcliente.aba", EX)).expect("proyecto");
     let h = backend_c::emit_header(&ir).expect("header");
-    assert!(h.contains("abaco_stdcliente_compra"), "{}", h);
+    assert!(h.contains("abada_stdcliente_compra"), "{}", h);
     assert!(
-        h.contains("abaco_stdcliente_std_money_aplica_tasa"),
+        h.contains("abada_stdcliente_std_money_aplica_tasa"),
         "los exports de la ROM quedan calificados: {}",
         h
     );
@@ -333,8 +333,8 @@ fn m7_c_fusionado_compila_enlaza_y_corre() {
         "#include <stdio.h>\n\
          #include \"stdcliente.h\"\n\
          int main(void) {\n\
-             printf(\"%lld %lld\\n\", (long long)abaco_stdcliente_std_money_centavos(12345),\n\
-                    (long long)abaco_stdcliente_std_money_aplica_tasa(10000, 1600));\n\
+             printf(\"%lld %lld\\n\", (long long)abada_stdcliente_std_money_centavos(12345),\n\
+                    (long long)abada_stdcliente_std_money_aplica_tasa(10000, 1600));\n\
              return 0;\n\
          }\n",
     )

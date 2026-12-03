@@ -26,18 +26,18 @@
 //! C. IR y C: listing `'mod(`, helper `aba_imod`, e2e gcc.
 //! D. Regresión: corpus completo.
 
-use abaco_checker::app::check;
-use abaco_checker::app::env::Env;
-use abaco_checker::app::link;
-use abaco_checker::ir::backend_c;
-use abaco_checker::ir::interp::{self, Val};
-use abaco_checker::ir::link as ir_link;
-use abaco_checker::ir::lower::lower_module;
-use abaco_checker::syntax::parse_module;
+use abada_checker::app::check;
+use abada_checker::app::env::Env;
+use abada_checker::app::link;
+use abada_checker::ir::backend_c;
+use abada_checker::ir::interp::{self, Val};
+use abada_checker::ir::link as ir_link;
+use abada_checker::ir::lower::lower_module;
+use abada_checker::syntax::parse_module;
 
 const EX: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../examples");
 
-fn load_project(path: &str) -> Result<abaco_checker::ir::IrModule, String> {
+fn load_project(path: &str) -> Result<abada_checker::ir::IrModule, String> {
     let project = link::discover(path)?;
     let flat = link::flatten(&project.deps);
     let out = check::check_project(&project.main, &flat, false);
@@ -65,7 +65,7 @@ fn load_project(path: &str) -> Result<abaco_checker::ir::IrModule, String> {
 
 /// Módulo independiente desde fuente: verifica (vía proyecto), baja y
 /// devuelve el IR.
-fn ir_of(src: &str) -> abaco_checker::ir::IrModule {
+fn ir_of(src: &str) -> abada_checker::ir::IrModule {
     let m = parse_module(src).expect("parse");
     let out = check::check_project(&m, &[], false);
     assert!(
@@ -220,7 +220,7 @@ fn m13_residuo_como_divisor_e0601() {
 #[test]
 fn m13_listing_muestra_mod() {
     let ir = load_project(&format!("{}/stdcliente.aba", EX)).expect("proyecto");
-    let l = abaco_checker::ir::listing(&ir);
+    let l = abada_checker::ir::listing(&ir);
     assert!(l.contains("'mod("), "el listing debe mostrar 'mod: {}", l);
 }
 
@@ -251,7 +251,7 @@ fn m13_e2e_gcc_residuo() {
          #include \"stdcliente.h\"\n\
          int main(void) {\n\
              /* 1234.56 (mantisa 123456 a escala 2) mod 100.00 = 34.56 */\n\
-             aba_i128 m = abaco_stdcliente_residuo(123456);\n\
+             aba_i128 m = abada_stdcliente_residuo(123456);\n\
              printf(\"%lld.%02lld\\n\", (long long)(m / 100), (long long)(m % 100 < 0 ? -(m % 100) : m % 100));\n\
              return 0;\n\
          }\n",

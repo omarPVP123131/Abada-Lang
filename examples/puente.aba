@@ -2,7 +2,7 @@
 -- puente.aba — M40: la frontera ÚNICA Exact↔Approx (§4 del
 -- destilado de Lean: el físico NECESITA transcendentes, y la
 -- honestidad exige que el cruce sea explícito y único)
--- Ábaco v0.5 · universo Exact · toda pérdida es explícita
+-- Ábada v0.5 · universo Exact · toda pérdida es explícita
 --
 -- La frontera tiene dos puertas y una regla:
 --   approx(e)          Exact → Approx64 (la unidad CRUZA intacta)

@@ -20,20 +20,20 @@
 
 use std::path::PathBuf;
 
-use abaco_checker::app::check;
-use abaco_checker::app::env::{inject_external, Env};
-use abaco_checker::app::link;
-use abaco_checker::ir::backend_c;
-use abaco_checker::ir::interp::{self, Val};
-use abaco_checker::ir::link as ir_link;
-use abaco_checker::ir::lower::lower_module;
-use abaco_checker::syntax::parse_module;
+use abada_checker::app::check;
+use abada_checker::app::env::{inject_external, Env};
+use abada_checker::app::link;
+use abada_checker::ir::backend_c;
+use abada_checker::ir::interp::{self, Val};
+use abada_checker::ir::link as ir_link;
+use abada_checker::ir::lower::lower_module;
+use abada_checker::syntax::parse_module;
 
 const EX: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../examples");
 const STATSLIB: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../examples/statslib.aba");
 
 /// Pipeline de proyecto completo (espejo de `load_project_ir` en main.rs).
-fn load_project(path: &str) -> Result<abaco_checker::ir::IrModule, String> {
+fn load_project(path: &str) -> Result<abada_checker::ir::IrModule, String> {
     let project = link::discover(path)?;
     let flat = link::flatten(&project.deps);
     let out = check::check_project(&project.main, &flat, false);
@@ -59,7 +59,7 @@ fn load_project(path: &str) -> Result<abaco_checker::ir::IrModule, String> {
     ir_link::link(main_ir, dep_irs)
 }
 
-fn parse_ok(src: &str) -> abaco_checker::lang::ast::Module {
+fn parse_ok(src: &str) -> abada_checker::lang::ast::Module {
     parse_module(src).expect("parse del módulo")
 }
 
@@ -268,7 +268,7 @@ fn m8_ir_fusionado_califica_el_generico() {
         .blocks
         .iter()
         .flat_map(|b| b.ins.iter())
-        .any(|i| matches!(i, abaco_checker::ir::Ins::Call { func, .. } if func == "statslib.sumaN"));
+        .any(|i| matches!(i, abada_checker::ir::Ins::Call { func, .. } if func == "statslib.sumaN"));
     assert!(llama, "la llamada debe apuntar al genérico calificado");
 }
 
@@ -292,7 +292,7 @@ fn m8_c_fusionado_generico_compila_enlaza_y_corre() {
          #include \"cliente.h\"\n\
          int main(void) {\n\
              static double datos[3] = {1.0, 2.0, 3.0};\n\
-             printf(\"%g\\n\", abaco_cliente_totalN(datos, 3, 1));\n\
+             printf(\"%g\\n\", abada_cliente_totalN(datos, 3, 1));\n\
              return 0;\n\
          }\n",
     )

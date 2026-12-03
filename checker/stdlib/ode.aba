@@ -1,10 +1,10 @@
 -- ============================================================
 -- stdlib/ode.aba — std.ode: integración RK4 con paso EXACTO
 -- (M39, la cuarta pieza de la lección mathlib para el físico)
--- Ábaco v0.5 · embebida en el binario (include_str!, ROM).
+-- Ábada v0.5 · embebida en el binario (include_str!, ROM).
 --
 -- Runge-Kutta clásico de 4 etapas sobre Decimal, etapa a etapa
--- EXACTO para el corpus. La política RK4 de Ábaco declara CUATRO
+-- EXACTO para el corpus. La política RK4 de Ábada declara CUATRO
 -- redondeos por paso, todos en la escala de trabajo 12: el medio paso
 -- de cada etapa ('div(2, 12) — R3), la compresión de la combinación
 -- Σk a la escala de trabajo ('round(12) — sin ella, el producto h·Σ

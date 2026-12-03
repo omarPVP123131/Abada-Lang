@@ -4,9 +4,9 @@
 //! Esta es la prueba del eslabón completo: **fuente → lexer → parser →
 //! checker**, es decir, la especificación v0.3 tal como la leerá un usuario.
 
-use abaco_checker::app::check;
-use abaco_checker::domain::diag::DiagCode;
-use abaco_checker::syntax::parse_module;
+use abada_checker::app::check;
+use abada_checker::domain::diag::DiagCode;
+use abada_checker::syntax::parse_module;
 
 /// Parsea y verifica un fuente; devuelve (ok, códigos de diagnóstico).
 fn check_src(src: &str) -> (bool, Vec<DiagCode>) {

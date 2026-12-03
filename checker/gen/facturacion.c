@@ -1,4 +1,4 @@
-/* Generado por Ábaco M2 — backend C99 del universo Exact. NO editar a mano. */
+/* Generado por Ábada M2 — backend C99 del universo Exact. NO editar a mano. */
 /* módulo: facturacion · semántica espejo: checker/src/ir/kernel.rs (testing diferencial M2) */
 #include <stdio.h>
 #include <stdlib.h>
@@ -8,7 +8,7 @@
 /* El presupuesto de 38 dígitos (RFC-0002 §3) exige mantisas de 128 bits: */
 /* se usa la extensión __int128 de gcc/clang, documentada como decisión del MVP. */
 #if !defined(__SIZEOF_INT128__)
-#error "Ábaco M2 requiere __int128 (gcc/clang) para mantisas de hasta 38 dígitos"
+#error "Ábada M2 requiere __int128 (gcc/clang) para mantisas de hasta 38 dígitos"
 #endif
 typedef __int128 aba_i128;
 typedef unsigned __int128 aba_u128;
@@ -255,19 +255,19 @@ L1:;
 
 
 /* ABI export: aplicar_iva (un check en la frontera) */
-aba_res abaco_facturacion_aplicar_iva(aba_i128 subtotal, aba_i128 tasa) {
+aba_res abada_facturacion_aplicar_iva(aba_i128 subtotal, aba_i128 tasa) {
     return aba_facturacion_aplicar_iva(subtotal, tasa);
 }
 
 
 /* ABI export: convertir_eur_a_usd (un check en la frontera) */
-aba_i128 abaco_facturacion_convertir_eur_a_usd(aba_i128 monto, aba_i128 fx) {
+aba_i128 abada_facturacion_convertir_eur_a_usd(aba_i128 monto, aba_i128 fx) {
     return aba_facturacion_convertir_eur_a_usd(monto, fx);
 }
 
 
 /* ABI export: cobro_total (un check en la frontera) */
-aba_res abaco_facturacion_cobro_total(const aba_i128 * precios, int64_t precios_rows, int64_t precios_cols, const aba_i128 * cantidades, int64_t cantidades_rows, int64_t cantidades_cols) {
+aba_res abada_facturacion_cobro_total(const aba_i128 * precios, int64_t precios_rows, int64_t precios_cols, const aba_i128 * cantidades, int64_t cantidades_rows, int64_t cantidades_cols) {
     int64_t g_C = precios_rows;
     if (!(g_C == cantidades_rows)) aba_abort("frontera: la dim C está ligada a valores distintos en los argumentos");
     if (!(g_C >= 1 && g_C <= 1000)) aba_abort("frontera: la dim C sale de la cota declarada 1..1000");

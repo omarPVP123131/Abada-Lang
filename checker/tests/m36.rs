@@ -25,7 +25,7 @@
 
 use std::process::Command;
 
-const BIN: &str = env!("CARGO_BIN_EXE_abaco_checker");
+const BIN: &str = env!("CARGO_BIN_EXE_abada_checker");
 const FISICA: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../examples/fisica.aba");
 
 fn cli(args: &[&str]) -> (bool, String, String) {
@@ -47,9 +47,9 @@ fn exec(file: &str, fn_name: &str, inputs: &str) -> String {
 
 #[test]
 fn m36_stdphysics_registrada_en_la_rom() {
-    let names = abaco_checker::app::stdlib::names();
+    let names = abada_checker::app::stdlib::names();
     assert!(names.contains(&"std.physics"), "names: {:?}", names);
-    let src = abaco_checker::app::stdlib::lookup("std.physics").expect("lookup");
+    let src = abada_checker::app::stdlib::lookup("std.physics").expect("lookup");
     assert!(src.contains("module std.physics;"), "el fuente es el módulo correcto");
     assert!(src.contains("299792458"), "c exacta en la ROM");
     assert!(src.contains("6.02214076"), "N_A en la ROM");
@@ -126,12 +126,12 @@ fn m36_faraday_excede_presupuesto_es_e0102() {
 fn m36_los_seis_modulos_de_la_rom() {
     // M37: la ROM CRECIÓ a 7 módulos (std.errprop se suma); el test exige
     // que la familia M36 siga entera dentro de la ROM actual.
-    let names = abaco_checker::app::stdlib::names();
+    let names = abada_checker::app::stdlib::names();
     for base in ["std.money", "std.si", "std.stat", "std.linalg", "std.random", "std.physics"] {
         assert!(names.contains(&base), "la familia M36 debía seguir: {:?}", names);
     }
     for n in names {
-        let src = abaco_checker::app::stdlib::lookup(n).expect(n);
+        let src = abada_checker::app::stdlib::lookup(n).expect(n);
         assert!(src.contains(&format!("module {};", n)), "{} autoconsistente", n);
     }
 }

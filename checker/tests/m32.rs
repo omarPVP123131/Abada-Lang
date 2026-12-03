@@ -24,7 +24,7 @@
 
 use std::process::Command;
 
-const BIN: &str = env!("CARGO_BIN_EXE_abaco_checker");
+const BIN: &str = env!("CARGO_BIN_EXE_abada_checker");
 const EX: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../examples");
 const SIMSTAT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../examples/simstat.aba");
 

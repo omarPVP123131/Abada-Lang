@@ -23,7 +23,7 @@
 
 use std::process::Command;
 
-const BIN: &str = env!("CARGO_BIN_EXE_abaco_checker");
+const BIN: &str = env!("CARGO_BIN_EXE_abada_checker");
 const TEXTOS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../examples/textos.aba");
 
 fn cli(args: &[&str]) -> (bool, String, String) {
@@ -45,7 +45,7 @@ fn exec(file: &str, fn_name: &str, inputs: &str) -> String {
 
 /// Corpus negativo como literales (patrón m44/m41): archivo temporal.
 fn neg(name: &str, src: &str) -> (bool, String) {
-    let dir = std::env::temp_dir().join("abaco-m50-neg");
+    let dir = std::env::temp_dir().join("abada-m50-neg");
     std::fs::create_dir_all(&dir).expect("tmpdir");
     let path = dir.join(format!("{}.aba", name));
     std::fs::write(&path, src).expect("escribir corpus negativo");
@@ -87,7 +87,7 @@ fn m50_oraculos_linea_por_linea() {
     assert_eq!(
         exec(TEXTOS, "el_orden", "[]"),
         "\"abc\" < \"abd\" → true\n\
-         \"Ábaco\" > \"Abaco\" → true (Á = 195.. > A = 65 en bytes)\n\
+         \"Ábada\" > \"Abada\" → true (Á = 195.. > A = 65 en bytes)\n\
          \"abc\" = \"abc\" → true\n\
          1"
     );
@@ -96,10 +96,10 @@ fn m50_oraculos_linea_por_linea() {
         exec(TEXTOS, "la_palabra", "[]"),
         "char(72), char(111), char(108), char(97) componen: Hola\n\
          y miden 4 bytes\n\
-         Ábaco"
+         Ábada"
     );
     // §6 el passthrough por el intérprete (param CStr + param Char)
-    assert_eq!(exec(TEXTOS, "el_llamador", "[]"), "Hola!Ábaco!");
+    assert_eq!(exec(TEXTOS, "el_llamador", "[]"), "Hola!Ábada!");
     // §7 el puente en los contratos: codigo(char(200)) = 200, la
     // postcondición `byte_valido` se descarga con el intervalo [0, 255]
     assert_eq!(exec(TEXTOS, "un_byte", "[]"), "200");
@@ -111,7 +111,7 @@ fn m50_oraculos_linea_por_linea() {
 
 #[test]
 fn m50_cadenas_se_comparan_byte_lexicografico() {
-    let src = concat!(
+    let _src = concat!(
         "module cmpstr;\n",
         "export function f () -> Decimal<1, 0> is\n",
         "begin\n",
@@ -134,7 +134,7 @@ fn m50_cadenas_se_comparan_byte_lexicografico() {
 fn m50_char_escapes_en_texto() {
     // los 4 escapes del literal de carácter: `#\n` y `#\t` renderizan
     // EXACTOS (y la cadena sale cruda — la honestidad de M44)
-    let dir = std::env::temp_dir().join("abaco-m50-esc");
+    let dir = std::env::temp_dir().join("abada-m50-esc");
     std::fs::create_dir_all(&dir).expect("tmpdir");
     let path = dir.join("esc.aba");
     std::fs::write(
@@ -337,7 +337,7 @@ fn m50_fmt_conserva_caracteres_y_es_idempotente() {
     assert!(s1.contains("#!"), "el literal #! en la forma canónica");
     assert!(s1.contains("#\\n") || s1.contains("#A"), "los escapes/bytes en la forma canónica");
     // idempotencia byte a byte: fmt(fmt(x)) == fmt(x)
-    let dir = std::env::temp_dir().join("abaco-m50-fmt");
+    let dir = std::env::temp_dir().join("abada-m50-fmt");
     std::fs::create_dir_all(&dir).expect("tmpdir");
     let path = dir.join("fmt1.aba");
     std::fs::write(&path, &s1).expect("escribir");
@@ -360,20 +360,20 @@ fn m50_diferencial_gcc_abi_cstr_char() {
     // el header declara SIN prefijo p_ y con los tipos de frontera (M49/M50)
     let h = std::fs::read_to_string(dir.join("textos.h")).expect("header");
     assert!(
-        h.contains("abaco_textos_saluda_bytes(const char * nombre, unsigned char sep)"),
+        h.contains("abada_textos_saluda_bytes(const char * nombre, unsigned char sep)"),
         "el ABI de frontera en el header: {}",
         h
     );
     assert!(
-        h.contains("abaco_textos_cuenta_bytes(const char * s)"),
+        h.contains("abada_textos_cuenta_bytes(const char * s)"),
         "el ABI de la cadena en el header: {}",
         h
     );
 
     let mut driver = String::from("#include <stdio.h>\n#include \"textos.h\"\nint main(void) {\n");
-    driver.push_str("    printf(\"%s\\n\", abaco_textos_saluda_bytes(\"Mundo\", '!'));\n");
-    driver.push_str("    printf(\"%lld\\n\", (long long)abaco_textos_cuenta_bytes(\"Ábaco\"));\n");
-    driver.push_str("    printf(\"%s\\n\", abaco_textos_la_palabra());\n");
+    driver.push_str("    printf(\"%s\\n\", abada_textos_saluda_bytes(\"Mundo\", '!'));\n");
+    driver.push_str("    printf(\"%lld\\n\", (long long)abada_textos_cuenta_bytes(\"Ábada\"));\n");
+    driver.push_str("    printf(\"%s\\n\", abada_textos_la_palabra());\n");
     driver.push_str("    return 0;\n}\n");
     std::fs::write(dir.join("main.c"), driver).expect("driver");
     let bpath = dir.join("prog");
@@ -396,8 +396,8 @@ fn m50_diferencial_gcc_abi_cstr_char() {
     let c_out = String::from_utf8_lossy(&run.stdout).into_owned();
     let ls: Vec<&str> = c_out.lines().collect();
     assert_eq!(ls[0], "Hola!Mundo!", "el espejo C del passthrough: {}", c_out);
-    // la honestidad del byte: Ábaco mide 6 BYTES (á son 2)
-    assert_eq!(ls[1], "6", "largo(\"Ábaco\") = 6 bytes UTF-8: {}", c_out);
+    // la honestidad del byte: Ábada mide 6 BYTES (á son 2)
+    assert_eq!(ls[1], "6", "largo(\"Ábada\") = 6 bytes UTF-8: {}", c_out);
     // la_palabra también imprime (print + texto con Char + largo en C)
     assert_eq!(
         ls[2],
@@ -406,5 +406,5 @@ fn m50_diferencial_gcc_abi_cstr_char() {
         c_out
     );
     assert_eq!(ls[3], "y miden 4 bytes", "el espejo C del largo runtime: {}", c_out);
-    assert_eq!(ls[4], "Ábaco", "el retorno CStr crudo: {}", c_out);
+    assert_eq!(ls[4], "Ábada", "el retorno CStr crudo: {}", c_out);
 }

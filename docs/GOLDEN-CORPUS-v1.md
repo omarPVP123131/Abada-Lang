@@ -1,4 +1,4 @@
-# Golden Corpus v1 — Ábaco M2
+# Golden Corpus v1 — Ábada M2
 
 > **Entregable del hito M2** (RFC-0002 §12): vectores concretos con valor
 > esperado EXACTO para las funciones del corpus canónico. Cada caso se
@@ -69,9 +69,9 @@
 
 | Paso | Llamada ABI | Salida exacta |
 |---|---|---|
-| fuerzas | `abaco_dinamica_calcular_dinamica(masas, 8, 1, acel, 1, 3, out)` | `F[1][x] = 0.0500` |
-| trabajo | `abaco_dinamica_trabajo_total(colx, 8, 1, distancias, 8, 1)` | `Ok(363.1200000)` |
-| factura | `abaco_facturacion_cobro_total(precios, 1, 1, cantidades, 1, 1)` | `Ok(421.22)` |
+| fuerzas | `abada_dinamica_calcular_dinamica(masas, 8, 1, acel, 1, 3, out)` | `F[1][x] = 0.0500` |
+| trabajo | `abada_dinamica_trabajo_total(colx, 8, 1, distancias, 8, 1)` | `Ok(363.1200000)` |
+| factura | `abada_facturacion_cobro_total(precios, 1, 1, cantidades, 1, 1)` | `Ok(421.22)` |
 
 Notas del pipeline: `7.125×0.050 = 0.356250` → empate `half_even` a par →
 `0.3562`; el trabajo acumulado `363.1200000` (no `363.125`: el empate anterior
@@ -146,7 +146,7 @@ Notas del corpus M4:
 - **--prove**: `assume(0.0f64[s] <= 1.0f64[s])` se DESCARGA (nota
   "assume DESCARGADO por --prove (intervalos exactos)"); `assume(x >=
   0.0f64[s])` queda como obligación kind "cond" (1 de 2 en simstat).
-- **Frontera FFI flotante**: `double abaco_simstat_tiempo_a_real(const
+- **Frontera FFI flotante**: `double abada_simstat_tiempo_a_real(const
   aba_i128 *t, int64_t t_rows, int64_t t_cols)`; matrices flotantes como
   `(const double *datos, int64_t rows, int64_t cols)` — misma forma
   aplanada que las exactas.
@@ -188,7 +188,7 @@ módulo: es un PROYECTO (descubrir → inyectar firmas → verificar → fusiona
 Notas del corpus M6:
 
 - **Símbolos C calificados y únicos**: el header del módulo fusionado declara
-  `double abaco_cliente_statslib_media(double a, double b);` y el C emitido
+  `double abada_cliente_statslib_media(double a, double b);` y el C emitido
   enlaza tal cual con un driver externo: `emit_module` adelanta prototipos de
   TODAS las funciones del módulo fusionado (el principal se emite antes que
   sus dependencias).
@@ -271,8 +271,8 @@ Notas del corpus M9:
 - **El retorno honesto**: `media_exacta` retorna `Decimal<13,6>` porque
   con n=1 la media ES la suma completa (8 × 10⁶/10⁶ → 13 dígitos) — el
   checker lo demostró y el tipo lo declara.
-- **C enlaza la ROM v2**: `abaco_stdcliente_media_muestras(datos, 4, 1,
-  4.0)` → `2.5` y `abaco_stdcliente_std_si_kilo(1234)` → mantisa
+- **C enlaza la ROM v2**: `abada_stdcliente_media_muestras(datos, 4, 1,
+  4.0)` → `2.5` y `abada_stdcliente_std_si_kilo(1234)` → mantisa
   `1234000` (12340.00 a escala 2), bit a bit con el oráculo.
 - **Limitación documentada**: las unidades de la stdlib son CONCRETAS
   (`[s]`) — para `[m]` u otra unidad el llamador compone en su módulo;
@@ -338,13 +338,13 @@ E-code con el título canónico sin que el anfitrión lea la RFC.
 
 | # | verificación | entrada | esperado |
 |---|---------|------|-----------|
-| 72 | `version() -> CStr` | retorno de literal | `abaco v0.4 (ROM: money+stat+si)` — interp `Val::Str` y C `const char *` |
+| 72 | `version() -> CStr` | retorno de literal | `stdcliente v0.4 (ROM: money+stat+si)` — interp `Val::Str` y C `const char *` |
 | 73 | escapes del lexer | `"hola\t\"mundo\"\n"` | tab/comillas/newline intactos en el oráculo; el C emite escapado (`c_escape`) |
 | 74 | literal → no-CStr | `return "hola"` a `Decimal<12,2>`; `let x : Decimal<12,2> = "hola"` | `E0301` — "solo asigna/retorna a CStr" |
 | 75 | parámetro CStr | `function f(s : CStr) -> …` | `E9990` — "la cadena de frontera solo como RETORNO" (al construir la firma) |
 | 76 | valor → CStr | `let s : CStr = n;` con n Decimal | `E0301` — el literal es la única fuente |
-| 77 | el catálogo viaja | `abaco_{mod}_error_message(501)` y `(4242)` | `intervalo fuera del rango del destino` / `error desconocido` (fallback) |
-| 78 | dos módulos enlazados | moda.c + modb.c + driver | SIN colisión de símbolos — catálogo calificado `abaco_{mod}_error_message` |
+| 77 | el catálogo viaja | `abada_{mod}_error_message(501)` y `(4242)` | `intervalo fuera del rango del destino` / `error desconocido` (fallback) |
+| 78 | dos módulos enlazados | moda.c + modb.c + driver | SIN colisión de símbolos — catálogo calificado `abada_{mod}_error_message` |
 
 Notas del corpus M12:
 
@@ -873,15 +873,15 @@ Suite: 384 tests verdes (m26 añade 6).
 
 ## M27 — Base de LSP: el producto del checker, expuesto (post-MVP, 2026-11-27)
 
-`abaco_checker lsp` habla JSON-RPC 2.0 sobre stdio SIN dependencias
+`abada_checker lsp` habla JSON-RPC 2.0 sobre stdio SIN dependencias
 (parser y emisor JSON propios). Los tests son E2E sobre el binario real:
 cada test es un editor mínimo que le habla por stdio y afirma sobre lo
 que recibe.
 
 | # | verificación | entrada | esperado |
 |---|---------|------|-----------|
-| 148 | handshake | `initialize` | capabilities: sync FULL (1), formatting, symbols, utf-16; serverInfo abaco_checker 0.4.8; método desconocido → -32601; shutdown → null; exit → el proceso sale |
-| 149 | diagnóstico de parse | didOpen con fuente rota | publishDiagnostics E0900, rango LSP 0-based (línea 2 del archivo → línea 1), severity 1, source abaco_checker |
+| 148 | handshake | `initialize` | capabilities: sync FULL (1), formatting, symbols, utf-16; serverInfo abada_checker 0.4.8; método desconocido → -32601; shutdown → null; exit → el proceso sale |
+| 149 | diagnóstico de parse | didOpen con fuente rota | publishDiagnostics E0900, rango LSP 0-based (línea 2 del archivo → línea 1), severity 1, source abada_checker |
 | 150 | diagnóstico semántico + republicación | didOpen E0501 → didChange que arregla | línea 5 (0-based) con la ayuda en el mensaje; el didChange RE-PUBLICA vacío (`"diagnostics":[]`, versión nueva) |
 | 151 | forma canónica como servicio | textDocument/formatting sobre buffer desordenado / roto | TextEdit de documento completo con `module demo;
 
@@ -1012,14 +1012,14 @@ Suite: 423 tests verdes (m30 añade 12).
 
 ## M31 — Gestor de paquetes: el ecosistema de módulos sale del directorio (post-MVP, 2026-11-30)
 
-`abaco_checker pkg init|install|verify` — manifiesto + vendor
+`abada_checker pkg init|install|verify` — manifiesto + vendor
 content-addressed + lock determinista, cero dependencias. La
 integración con el lenguaje: `link::discover_deps` resuelve imports
 contra `vendor/` (walk-up, máx 4 niveles).
 
 | # | verificación | entrada | esperado |
 |---|---------|------|-----------|
-| 168 | install vendoriza y firma | abaco.pkg con dep helper | `vendida: helper fnv64:…` + vendor/helper.aba + abaco.lock con la huella; install ×2 → lock IDÉNTICO byte a byte (BTreeMap determinista) |
+| 168 | install vendoriza y firma | abada.pkg con dep helper | `vendida: helper fnv64:…` + vendor/helper.aba + abada.lock con la huella; install ×2 → lock IDÉNTICO byte a byte (BTreeMap determinista) |
 | 169 | verify verde / manipulado / sin lock | verify ×3 | `ok: 1 dep(s) con hash íntegro · proyecto verifica` (entry corre el check) · PKG-E0200 con AMBAS huellas al vandalizar el vendido · PKG-E0201 sin lock |
 | 170 | install negativos | dep `module otro;` / dep que no parsea / path ausente | PKG-E0101 / PKG-E0102 (con el render del diag) / PKG-E0100 |
 | 171 | el vendido ES la clausura | main SIN hermano que importa helper (solo en vendor/) | `[OK]` por el checker + oráculo EXACTO `5.00` por `--exec` (duplica honesto: x + x → Decimal<5, 2>; el exec que verifica deps standalone OBLIGÓ a la honestidad del vendido) |
@@ -1078,9 +1078,9 @@ Suite: 439 tests verdes (m32 añade 7).
 ## M33 — Refactor arquitectónico: workspace de 7 crates (post-MVP, 2026-11-30)
 
 Hito sin oráculos nuevos: la ACEPTACIÓN es que la suite completa NO
-cambia. El monocrate se divide en abaco-domain / abaco-lang /
-abaco-syntax / abaco-app / abaco-ir / abaco-tools + facade
-abaco_checker (re-exporta los nombres históricos: los 33 archivos de
+cambia. El monocrate se divide en abada-domain / abada-lang /
+abada-syntax / abada-app / abada-ir / abada-tools + facade
+abada_checker (re-exporta los nombres históricos: los 33 archivos de
 tests y el CLI no cambian de API).
 
 - **Evidencia**: `cargo test --release --workspace` → 439/439 (391 de
@@ -1089,13 +1089,13 @@ tests y el CLI no cambian de API).
   2035015474); LSP initialize con serverInfo 0.5.0; pkg install/verify
   con lock determinista.
 - **Tres fugas de capa expuestas** (lo que un crate no puede usar si no
-  lo declara): RMode → abaco_domain::rmode (el IR re-exporta); fmt_val →
-  abaco_domain::decimal (infer re-exporta); parse_module → punto de
-  entrada documentado de abaco_syntax.
+  lo declara): RMode → abada_domain::rmode (el IR re-exporta); fmt_val →
+  abada_domain::decimal (infer re-exporta); parse_module → punto de
+  entrada documentado de abada_syntax.
 - **Documentación profesional nueva**: README raíz; docs/ARQUITECTURA.md
   (principios, grafo de crates, pipeline, decisiones clave, testing);
   docs/ABACO-VS-LEAN.md (comparación honesta con el asistente de
-  demostración: en Lean la PRUEBA es el programa; en Ábaco el PROGRAMA
+  demostración: en Lean la PRUEBA es el programa; en Ábada el PROGRAMA
   es la garantía).
 
 Suite: 439 tests verdes (m33 añade 0 — la aceptación del refactor es que la suite NO cambia).
@@ -1120,10 +1120,10 @@ intervalos reales de los argumentos — el dato del Flujo C afina el `where`.
 
 Suite: 452 tests verdes --workspace (m34 añade 13); 0 warnings; humo 17/17.
 
-## M35 — abaco audit: la superficie de confianza (post-MVP, 2026-11-30)
+## M35 — abada audit: la superficie de confianza (post-MVP, 2026-11-30)
 
 Herramienta nueva `--audit <fuente> [--prove]` + WATERMARK de assumes en
-abaco.lock. Oráculos EXACTOS, todos al primer tiro:
+abada.lock. Oráculos EXACTOS, todos al primer tiro:
 
 | Vector | Valor | Fuente |
 |---|---|---|
@@ -1146,7 +1146,7 @@ contratos:    1 ensures · 1 descargada(s) en firma · 0 obligación(es) de call
 assumes:      1 obligación(es) de prueba
   · retiene: base ≥ 1000.00[u] (línea 35)
 estrategias:  'round=1 · 'div=0 · checked=0 · saturate=0 · auto-descargado=0
-externals:    csv=0 · rom=0 módulo(s) std.* · vendor: sin abaco.lock (no es un paquete vendorizado)
+externals:    csv=0 · rom=0 módulo(s) std.* · vendor: sin abada.lock (no es un paquete vendorizado)
 rng:          ausente
 veredicto:    OBLIGACIONES DECLARADAS: 1 — honestidad sobre presunción (--prove las intenta descargar)
 ```
@@ -1296,7 +1296,7 @@ Suite: 521 tests verdes --workspace (m40 añade 13); 0 warnings; humo 23/23.
 
 El corpus de M41 es el NEGATIVO (no hay workbench nuevo): la batería m41.rs
 dispara 21 familias por CLI y afirma código + `ayuda:`. El registro canónico
-vive en `DiagCode::sugerencia()` (abaco-domain/diag.rs) — exhaustivo por
+vive en `DiagCode::sugerencia()` (abada-domain/diag.rs) — exhaustivo por
 construcción:
 
 | Código | Disparador | Ayuda renderizada (marquee) |
@@ -1350,7 +1350,7 @@ Suite: 555 tests verdes --workspace (m42 añade 9); 0 warnings; humo 24/24.
 ## M43 — INTERVALOS DE PRIMERA CLASE (post-MVP, 2026-12-01)
 
 Workbench `examples/intervalo.aba` (25º cliente): `a..b` es un VALOR del
-universo Exact. Kernels compartidos infer/interp/C (abaco-domain::interval,
+universo Exact. Kernels compartidos infer/interp/C (abada-domain::interval,
 bloque M43): iv_add/iv_sub/iv_mul/iv_neg/iv_div_out/iv_width/
 iv_contains_point/iv_subset — UNA sola semántica hacia afuera en los tres
 mundos.
@@ -1403,7 +1403,7 @@ Suite: 584 tests verdes --workspace (m44 añade 14); 0 warnings; humo 26/26.
 Workbench `examples/derivada.aba` (27º cliente): el NOMBRE de una función
 local es un VALOR — `f'deriv(p, v1, …, vn)` construye en compile-time la
 expresión EXACTA de ∂f/∂p por reglas algebraicas (UNA fuente:
-abaco-lang::deriv para checker, intérprete y C emitido) y la evalúa
+abada-lang::deriv para checker, intérprete y C emitido) y la evalúa
 sustituyendo los parámetros por los argumentos, que HEREDAN la unidad del
 parámetro. La consistencia de unidades es TEOREMA de la construcción: cada
 término de d(e)/dx tiene unidad U(e)/U(x). El oráculo estrella: las
@@ -1524,7 +1524,7 @@ superficie completa (VSIX) y el fuzzer garantiza el no-panic.
 | property con cuerpo aritmético | E0208 | el cuerpo debe ser comparación o and/or/not |
 | `function saluda(nombre : CStr) -> CStr` | `Hola, Mundo!` | passthrough de frontera — espejo gcc byte a byte |
 | ABI del param CStr | `const char * nombre` | el header declara la frontera honesta |
-| `texto("[", saluda(nombre), "]")` | `[Hola, Ábaco!]` | composición con cadena entrante |
+| `texto("[", saluda(nombre), "]")` | `[Hola, Ábada!]` | composición con cadena entrante |
 | VSIX | abaco-lang-0.7.0.vsix | 6 files — el LSP M27–M29+M48 completo en el editor |
 | fuzz LCG semilla 0xABAC0DE | NO PANIC ×3000 | bytes arbitrarios + truncamientos token a token |
 | fuzz idempotencia | fmt(fmt(fuzz)) == fmt(fuzz) | la forma canónica es idempotente también fuzzeada |
@@ -1553,9 +1553,24 @@ bytes. El texto se MIDE sin mentir y sin perder el espejo con C.
 | `#a + 1` | E9990 | el byte no es aritmético (R5) |
 | `"a" = #a` / `#a = 97` | E9990 | sin mezclas — codigo() es el puente |
 | `#a and true` | E0902 | sin coerción booleana del byte |
-| `"Ábaco" > "Abaco"` | true | byte-lexicográfico (strcmp espejo) |
+| `"Ábada" > "Abada"` | true | byte-lexicográfico (strcmp espejo) |
 | `ensures byte_valido(resultado)` con codigo | descargada | el intervalo [0,255] demuestra la postcondición |
 | ABI `saluda_bytes(nombre : CStr, sep : Char)` | `Hola!Mundo!` | espejo gcc — `const char *` + `unsigned char` |
-| `cuenta_bytes("Ábaco")` | 6 bytes | la honestidad del UTF-8 cruza el ABI |
+| `cuenta_bytes("Ábada")` | 6 bytes | la honestidad del UTF-8 cruza el ABI |
 
 Suite: 666 tests verdes --workspace (m50 añade 15); 0 warnings; humo 29/29 (textos.aba, el 29º cliente).
+
+## M51 — EL RENOMBRE: ÁBACO → ÁBADA (post-MVP, 2026-11-27)
+
+La identidad, no el lenguaje: mismo `.aba`, mismo ABI `aba_*`, mismos
+vectores. `Ábada` = 6 bytes UTF-8, exactamente como `Ábaco` — los 109
+vectores anteriores no cambian NI UNO (el byte es indivisible también en
+el nombre del lenguaje). Crates `abada-*`, binario `abada_checker`, VSIX
+`abada-lang-0.8.2`, paquetes `abada.pkg`/`abada.lock`, id LSP `abada`.
+Corrección honesta de paso: el vector 72 decía `abaco v0.4 (ROM: …)` y el
+oráculo real de `version()` es `stdcliente v0.4 (ROM: money+stat+si)` —
+la transcripción histórica divergía del stdout. La historia de artefactos
+(tarballs `abaco-v*`) conserva su nombre como hecho histórico.
+
+Suite: 666 tests verdes --workspace (m51 añade 0 — el renombre no cambia
+semántica); 0 warnings; humo 29/29.

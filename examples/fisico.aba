@@ -21,7 +21,7 @@
 --   §5  mensajes-sugerencia (M41): cada E0xxx de este archivo
 --       sugeriría su corrección — el diagnóstico es parte del producto.
 --
--- Ábaco v0.6.0 · universo Exact · toda pérdida es explícita
+-- Ábada v0.6.0 · universo Exact · toda pérdida es explícita
 -- ============================================================
 
 module fisico;

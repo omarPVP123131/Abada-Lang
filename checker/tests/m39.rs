@@ -29,7 +29,7 @@
 
 use std::process::Command;
 
-const BIN: &str = env!("CARGO_BIN_EXE_abaco_checker");
+const BIN: &str = env!("CARGO_BIN_EXE_abada_checker");
 const EVOL: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../examples/evolucion.aba");
 
 fn cli(args: &[&str]) -> (bool, String, String) {
@@ -58,9 +58,9 @@ fn dir_de(tag: &str) -> std::path::PathBuf {
 
 #[test]
 fn m39_stdode_registrada_en_la_rom() {
-    let names = abaco_checker::app::stdlib::names();
+    let names = abada_checker::app::stdlib::names();
     assert!(names.contains(&"std.ode"), "names: {:?}", names);
-    let src = abaco_checker::app::stdlib::lookup("std.ode").expect("lookup");
+    let src = abada_checker::app::stdlib::lookup("std.ode").expect("lookup");
     assert!(src.contains("module std.ode;"));
     assert!(
         src.contains("paso_decaimiento")
@@ -178,7 +178,7 @@ fn m39_e0102_presupuesto_de_producto() {
 
 #[test]
 fn m39_las_nueve_rom() {
-    let names = abaco_checker::app::stdlib::names();
+    let names = abada_checker::app::stdlib::names();
     assert_eq!(
         names.len(),
         9,
@@ -186,7 +186,7 @@ fn m39_las_nueve_rom() {
         names
     );
     for n in names {
-        let src = abaco_checker::app::stdlib::lookup(n).expect(n);
+        let src = abada_checker::app::stdlib::lookup(n).expect(n);
         assert!(src.contains(&format!("module {};", n)), "{} autoconsistente", n);
     }
 }

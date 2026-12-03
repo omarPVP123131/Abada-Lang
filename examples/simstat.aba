@@ -1,6 +1,6 @@
 -- ============================================================
 -- simstat.aba — estadística de simulación en universo Approx
--- Ábaco v0.4 · corpus de aceptación de M4 (RFC-0002 §2.6, §12)
+-- Ábada v0.4 · corpus de aceptación de M4 (RFC-0002 §2.6, §12)
 -- Ejercita: f64/f32 IEEE-754 con unidades y dims verificadas,
 -- mezclas controladas approx()/exact_checked<P,F>, assume(cond)
 -- descargable con --prove, y el orden de reducción ascendente.

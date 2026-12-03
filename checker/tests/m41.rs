@@ -2,7 +2,7 @@
 //!
 //! "Cada E0xxx sugiere la corrección": el diagnóstico ES parte del producto
 //! (RFC-0002 §10). M41 añade el REGISTRO de sugerencias canónicas por código
-//! (`DiagCode::sugerencia()` en abaco-domain/diag.rs): el render la usa como
+//! (`DiagCode::sugerencia()` en abada-domain/diag.rs): el render la usa como
 //! RESPALDO cuando el sitio emisor no aportó una `.help(...)` más específica
 //! — la específica MANDA, la canónica entra SIEMPRE. Ningún error llega al
 //! usuario sin decirle cómo corregirlo.
@@ -19,7 +19,7 @@
 
 use std::process::Command;
 
-const BIN: &str = env!("CARGO_BIN_EXE_abaco_checker");
+const BIN: &str = env!("CARGO_BIN_EXE_abada_checker");
 
 fn cli(args: &[&str]) -> (bool, String, String) {
     let out = Command::new(BIN).args(args).output().expect("invocar CLI");
@@ -61,8 +61,8 @@ fn m41_el_registro_es_exhaustivo() {
         "E0209", "E0210", "E0301", "E0401", "E0402", "E0403", "E0501", "E0601", "E0602", "E0701",
         "E0801", "E0802", "E0900", "E9990",
     ];
-    let d = abaco_checker::domain::diag::Diagnostic::new(
-        abaco_checker::domain::diag::DiagCode::E0100,
+    let d = abada_checker::domain::diag::Diagnostic::new(
+        abada_checker::domain::diag::DiagCode::E0100,
         "muestra",
     );
     assert!(d.render().contains("ayuda:"), "el render respalda siempre");
@@ -77,7 +77,7 @@ fn m41_el_registro_es_exhaustivo() {
 
 #[test]
 fn m41_la_ayuda_especifica_manda() {
-    use abaco_checker::domain::diag::{DiagCode, Diagnostic};
+    use abada_checker::domain::diag::{DiagCode, Diagnostic};
     // el sitio aporta .help → el render usa ESA
     let d = Diagnostic::new(DiagCode::E0601, "divisor").help("ayuda específica del sitio");
     assert!(d.render().contains("ayuda: ayuda específica del sitio"));

@@ -1,7 +1,7 @@
-//! Batería M34: PROPERTY / ENSURES — el destilado de Lean para Ábaco.
+//! Batería M34: PROPERTY / ENSURES — el destilado de Lean para Ábada.
 //!
 //! En Lean el usuario CONSTRUYE la prueba con tácticas; el kernel la
-//! comprueba. En Ábaco la verificación ES el compilador: una `property`
+//! comprueba. En Ábada la verificación ES el compilador: una `property`
 //! nombra la proposición y el SOLVER de intervalos es la táctica que la
 //! descarga — sin sesión interactiva, sin `sorry`.
 //!
@@ -26,11 +26,11 @@
 
 use std::process::Command;
 
-use abaco_checker::app::check::{self, CheckOutcome};
-use abaco_checker::lang::ast::{ExprKind, Module};
-use abaco_checker::syntax::parse_module;
+use abada_checker::app::check::{self, CheckOutcome};
+use abada_checker::lang::ast::{ExprKind, Module};
+use abada_checker::syntax::parse_module;
 
-const BIN: &str = env!("CARGO_BIN_EXE_abaco_checker");
+const BIN: &str = env!("CARGO_BIN_EXE_abada_checker");
 const CONTRATOS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../examples/contratos.aba");
 
 fn cli(args: &[&str]) -> (bool, String, String) {
@@ -123,19 +123,19 @@ end reparte;
         BASE
     );
     let m1 = parse_ok(&src);
-    let f1 = abaco_checker::lang::fmt::fmt_module(&m1);
+    let f1 = abada_checker::lang::fmt::fmt_module(&m1);
     assert!(f1.contains("property no_negativo"), "{}", f1);
     assert!(f1.contains("property cubre"), "{}", f1);
     assert!(f1.contains("ensures no_negativo(ingreso);"), "{}", f1);
     assert!(f1.contains("ensures cubre(ingreso, gasto);"), "{}", f1);
     // INVARIANTE M26 se conserva CON contratos: parse∘fmt∘parse = parse.
     let m2 = parse_ok(&f1);
-    let f2 = abaco_checker::lang::fmt::fmt_module(&m2);
+    let f2 = abada_checker::lang::fmt::fmt_module(&m2);
     assert_eq!(f1, f2, "idempotencia del formatter con property/ensures");
     let mut a = m1;
-    abaco_checker::lang::fmt::strip_spans(&mut a);
+    abada_checker::lang::fmt::strip_spans(&mut a);
     let mut b = m2;
-    abaco_checker::lang::fmt::strip_spans(&mut b);
+    abada_checker::lang::fmt::strip_spans(&mut b);
     assert_eq!(format!("{:?}", a), format!("{:?}", b), "AST sin spans idéntico");
 }
 
@@ -346,9 +346,9 @@ end cliente;
     let main_path = dir.join("main.aba");
     std::fs::write(&main_path, main).expect("main");
 
-    let project = abaco_checker::app::link::discover(main_path.to_str().expect("ruta"))
+    let project = abada_checker::app::link::discover(main_path.to_str().expect("ruta"))
         .expect("descubrir proyecto");
-    let flat = abaco_checker::app::link::flatten(&project.deps);
+    let flat = abada_checker::app::link::flatten(&project.deps);
     let out = check::check_project(&project.main, &flat, false);
     assert!(!out.ok, "el contrato del importado debía fallar el call site");
     assert!(tiene_codigo(&out, "E0209"), "{}", diags_str(&out));

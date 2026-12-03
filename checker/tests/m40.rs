@@ -27,7 +27,7 @@
 
 use std::process::Command;
 
-const BIN: &str = env!("CARGO_BIN_EXE_abaco_checker");
+const BIN: &str = env!("CARGO_BIN_EXE_abada_checker");
 const PUENTE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../examples/puente.aba");
 
 fn cli(args: &[&str]) -> (bool, String, String) {
@@ -205,14 +205,14 @@ static void imp(const char *tag, const aba_res *r) {
     printf("%s=%d:%d:%lld\n", tag, r->ok, r->err, (long long)r->m);
 }
 int main(void) {
-    aba_res a = abaco_puente_pi12();               imp("pi", &a);
-    aba_res b = abaco_puente_sin_pi_sextos();      imp("sin", &b);
-    aba_res c = abaco_puente_pendulo_lab();        imp("pen", &c);
-    aba_res d = abaco_puente_pitagoras();          imp("pit", &d);
-    aba_res e = abaco_puente_log_identidad();      imp("log", &e);
-    aba_res f = abaco_puente_raiz_de_dos();        imp("r2", &f);
-    aba_res g = abaco_puente_numero_e();           imp("e", &g);
-    aba_res h = abaco_puente_lado_del_cuadrado();  imp("lado", &h);
+    aba_res a = abada_puente_pi12();               imp("pi", &a);
+    aba_res b = abada_puente_sin_pi_sextos();      imp("sin", &b);
+    aba_res c = abada_puente_pendulo_lab();        imp("pen", &c);
+    aba_res d = abada_puente_pitagoras();          imp("pit", &d);
+    aba_res e = abada_puente_log_identidad();      imp("log", &e);
+    aba_res f = abada_puente_raiz_de_dos();        imp("r2", &f);
+    aba_res g = abada_puente_numero_e();           imp("e", &g);
+    aba_res h = abada_puente_lado_del_cuadrado();  imp("lado", &h);
     return 0;
 }
 "#,

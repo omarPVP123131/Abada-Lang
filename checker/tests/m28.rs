@@ -26,7 +26,7 @@ use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::time::Duration;
 
-const BIN: &str = env!("CARGO_BIN_EXE_abaco_checker");
+const BIN: &str = env!("CARGO_BIN_EXE_abada_checker");
 const TIMEOUT: Duration = Duration::from_secs(60);
 
 // ─── El cliente de pruebas (el mismo editor mínimo de m27) ───────────────────
@@ -45,7 +45,7 @@ impl Editor {
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
             .spawn()
-            .expect("arrancar abaco_checker lsp");
+            .expect("arrancar abada_checker lsp");
         let stdout = child.stdout.take().expect("stdout");
         let stdin = child.stdin.take().expect("stdin");
         let (tx, rx) = mpsc::channel();
@@ -110,7 +110,7 @@ impl Editor {
         self.notificar(
             "textDocument/didOpen",
             &format!(
-                "{{\"textDocument\":{{\"uri\":\"{}\",\"languageId\":\"abaco\",\"version\":1,\"text\":\"{}\"}}}}",
+                "{{\"textDocument\":{{\"uri\":\"{}\",\"languageId\":\"abada\",\"version\":1,\"text\":\"{}\"}}}}",
                 uri,
                 esc(texto)
             ),

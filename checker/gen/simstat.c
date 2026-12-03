@@ -1,4 +1,4 @@
-/* Generado por Ábaco M2 — backend C99 del universo Exact. NO editar a mano. */
+/* Generado por Ábada M2 — backend C99 del universo Exact. NO editar a mano. */
 /* módulo: simstat · semántica espejo: checker/src/ir/kernel.rs (testing diferencial M2) */
 #include <stdio.h>
 #include <stdlib.h>
@@ -8,7 +8,7 @@
 /* El presupuesto de 38 dígitos (RFC-0002 §3) exige mantisas de 128 bits: */
 /* se usa la extensión __int128 de gcc/clang, documentada como decisión del MVP. */
 #if !defined(__SIZEOF_INT128__)
-#error "Ábaco M2 requiere __int128 (gcc/clang) para mantisas de hasta 38 dígitos"
+#error "Ábada M2 requiere __int128 (gcc/clang) para mantisas de hasta 38 dígitos"
 #endif
 typedef __int128 aba_i128;
 typedef unsigned __int128 aba_u128;
@@ -351,26 +351,26 @@ L1:;
 
 
 /* ABI export: tiempo_a_real (un check en la frontera) */
-double abaco_simstat_tiempo_a_real(const aba_i128 * t, int64_t t_rows, int64_t t_cols) {
+double abada_simstat_tiempo_a_real(const aba_i128 * t, int64_t t_rows, int64_t t_cols) {
     aba_mat a_t = { t_rows, t_cols, t_rows > 0 ? t : (const aba_i128 *)0 };
     return aba_simstat_tiempo_a_real(a_t);
 }
 
 
 /* ABI export: tick_desde_real (un check en la frontera) */
-aba_res abaco_simstat_tick_desde_real(double x) {
+aba_res abada_simstat_tick_desde_real(double x) {
     return aba_simstat_tick_desde_real(x);
 }
 
 
 /* ABI export: normaliza (un check en la frontera) */
-double abaco_simstat_normaliza(double x) {
+double abada_simstat_normaliza(double x) {
     return aba_simstat_normaliza(x);
 }
 
 
 /* ABI export: resumen (un check en la frontera) */
-aba_res abaco_simstat_resumen(const aba_i128 * t, int64_t t_rows, int64_t t_cols) {
+aba_res abada_simstat_resumen(const aba_i128 * t, int64_t t_rows, int64_t t_cols) {
     aba_mat a_t = { t_rows, t_cols, t_rows > 0 ? t : (const aba_i128 *)0 };
     return aba_simstat_resumen(a_t);
 }

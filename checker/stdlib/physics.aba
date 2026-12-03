@@ -1,6 +1,6 @@
 -- ============================================================
 -- stdlib/physics.aba — std.physics: constantes SI exactas (M36)
--- Ábaco v0.5 · embebida en el binario (include_str!, ROM).
+-- Ábada v0.5 · embebida en el binario (include_str!, ROM).
 --
 -- El destilado de mathlib para el físico: las constantes DEFINIDORAS
 -- del SI (2019) son EXACTAS POR DEFINICIÓN y aquí viven como Decimal

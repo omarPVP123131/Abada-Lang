@@ -68,7 +68,7 @@ export function el_orden () -> Decimal<1, 0>
 is
 begin
     print("\"abc\" < \"abd\" → ", "abc" < "abd");
-    print("\"Ábaco\" > \"Abaco\" → ", "Ábaco" > "Abaco", " (Á = 195.. > A = 65 en bytes)");
+    print("\"Ábada\" > \"Abada\" → ", "Ábada" > "Abada", " (Á = 195.. > A = 65 en bytes)");
     print("\"abc\" = \"abc\" → ", "abc" = "abc");
     return 1;
 end el_orden;
@@ -81,7 +81,7 @@ begin
     let s = texto(char(72), char(111), char(108), char(97));
     print("char(72), char(111), char(108), char(97) componen: ", s);
     print("y miden ", largo(s), " bytes");
-    return texto("Ábaco");
+    return texto("Ábada");
 end la_palabra;
 
 -- §6 LA FRONTERA CRUZADA: la cadena ENTRA como CStr y el byte como Char —
@@ -104,7 +104,7 @@ end cuenta_bytes;
 export function el_llamador () -> CStr
 is
 begin
-    return saluda_bytes("Ábaco", #!);
+    return saluda_bytes("Ábada", #!);
 end el_llamador;
 
 -- §7 EL PUENTE EN LOS CONTRATOS: codigo(c) tiene intervalo [0, 255]

@@ -3,60 +3,60 @@
 version = 4
 
 [[package]]
-name = "abaco-app"
-version = "0.8.1"
+name = "abada-app"
+version = "0.8.2"
 dependencies = [
- "abaco-domain",
- "abaco-lang",
- "abaco-syntax",
+ "abada-domain",
+ "abada-lang",
+ "abada-syntax",
 ]
 
 [[package]]
-name = "abaco-domain"
-version = "0.8.1"
+name = "abada-domain"
+version = "0.8.2"
 
 [[package]]
-name = "abaco-ir"
-version = "0.8.1"
+name = "abada-ir"
+version = "0.8.2"
 dependencies = [
- "abaco-app",
- "abaco-domain",
- "abaco-lang",
+ "abada-app",
+ "abada-domain",
+ "abada-lang",
 ]
 
 [[package]]
-name = "abaco-lang"
-version = "0.8.1"
+name = "abada-lang"
+version = "0.8.2"
 dependencies = [
- "abaco-domain",
+ "abada-domain",
 ]
 
 [[package]]
-name = "abaco-syntax"
-version = "0.8.1"
+name = "abada-syntax"
+version = "0.8.2"
 dependencies = [
- "abaco-domain",
- "abaco-lang",
+ "abada-domain",
+ "abada-lang",
 ]
 
 [[package]]
-name = "abaco-tools"
-version = "0.8.1"
+name = "abada-tools"
+version = "0.8.2"
 dependencies = [
- "abaco-app",
- "abaco-domain",
- "abaco-lang",
- "abaco-syntax",
+ "abada-app",
+ "abada-domain",
+ "abada-lang",
+ "abada-syntax",
 ]
 
 [[package]]
-name = "abaco_checker"
-version = "0.8.1"
+name = "abada_checker"
+version = "0.8.2"
 dependencies = [
- "abaco-app",
- "abaco-domain",
- "abaco-ir",
- "abaco-lang",
- "abaco-syntax",
- "abaco-tools",
+ "abada-app",
+ "abada-domain",
+ "abada-ir",
+ "abada-lang",
+ "abada-syntax",
+ "abada-tools",
 ]

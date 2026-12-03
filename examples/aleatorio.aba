@@ -1,6 +1,6 @@
 -- ============================================================
 -- aleatorio.aba — cliente M24: RNG determinista EXACTO
--- Ábaco v0.4 · consume std.random (ROM embebida): LCG clásico
+-- Ábada v0.4 · consume std.random (ROM embebida): LCG clásico
 -- ANSI C (x' = (1103515245·x + 12345) mod 2^31) con período
 -- completo 2^31 (Hull-Dobell) y 'mod de FORMA EXACTA (los rangos
 -- where de dado/moneda/azar_pct son demostrados, sin clamps).

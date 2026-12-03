@@ -27,16 +27,16 @@
 //! Frentes: A. oráculo (cliente aleatorio.aba + ROM directa, contra
 //! python), B. negativa E0501, C. e2e gcc, D. regresión del corpus.
 
-use abaco_checker::app::check;
-use abaco_checker::app::env::Env;
-use abaco_checker::app::link;
-use abaco_checker::ir::interp::{self, Val};
-use abaco_checker::ir::lower::lower_module;
+use abada_checker::app::check;
+use abada_checker::app::env::Env;
+use abada_checker::app::link;
+use abada_checker::ir::interp::{self, Val};
+use abada_checker::ir::lower::lower_module;
 
 const EX: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../examples");
-const BIN: &str = env!("CARGO_BIN_EXE_abaco_checker");
+const BIN: &str = env!("CARGO_BIN_EXE_abada_checker");
 
-fn load_project(path: &str) -> Result<abaco_checker::ir::IrModule, String> {
+fn load_project(path: &str) -> Result<abada_checker::ir::IrModule, String> {
     let project = link::discover(path)?;
     let flat = link::flatten(&project.deps);
     let out = check::check_project(&project.main, &flat, false);
@@ -59,7 +59,7 @@ fn load_project(path: &str) -> Result<abaco_checker::ir::IrModule, String> {
         let e = Env::build(d).expect("entorno de la dependencia");
         dep_irs.push(lower_module(d, &e).expect("bajada de la dependencia"));
     }
-    abaco_checker::ir::link::link(main_ir, dep_irs)
+    abada_checker::ir::link::link(main_ir, dep_irs)
 }
 
 fn dec(m: i128, s: u8) -> Val {
@@ -229,14 +229,14 @@ static void impmat(const char *tag, const aba_i128 *m, int n, int s) {
     printf("]\n");
 }
 int main(void) {
-    printf("x5=%lld\n", (long long)abaco_aleatorio_cadena5());
+    printf("x5=%lld\n", (long long)abada_aleatorio_cadena5());
     aba_i128 d[5];
-    abaco_aleatorio_dados_5(d);
+    abada_aleatorio_dados_5(d);
     impmat("dados=", d, 5, 0);
     aba_i128 m[8];
-    abaco_aleatorio_monedas_8(m);
+    abada_aleatorio_monedas_8(m);
     impmat("monedas=", m, 8, 0);
-    printf("caras=%lld\n", (long long)abaco_aleatorio_conteo_caras());
+    printf("caras=%lld\n", (long long)abada_aleatorio_conteo_caras());
     return 0;
 }
 "#,

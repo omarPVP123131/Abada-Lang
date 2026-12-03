@@ -1,6 +1,6 @@
 -- ============================================================
 -- stdlib/money.aba — std.money: funciones monetarias exactas (M7)
--- Ábaco v0.4 · stdlib EMBEBIDA en el binario (include_str!, ROM):
+-- Ábada v0.4 · stdlib EMBEBIDA en el binario (include_str!, ROM):
 -- no se busca en disco; añadir módulo = archivo aquí + fila en
 -- `app::stdlib::lookup`.
 --

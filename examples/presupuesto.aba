@@ -1,6 +1,6 @@
 -- ============================================================
 -- presupuesto.aba — manifiesto de supuestos y recorte explícito
--- Ábaco v0.3 · corpus extendido de M3
+-- Ábada v0.3 · corpus extendido de M3
 -- Ejercita: saturate (recorte al techo, registrado con advertencia)
 -- y assume (obligación de prueba declarada por el programador, R7)
 -- ============================================================

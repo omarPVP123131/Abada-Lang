@@ -1,4 +1,4 @@
-/* Generado por Ábaco M2 — backend C99 del universo Exact. NO editar a mano. */
+/* Generado por Ábada M2 — backend C99 del universo Exact. NO editar a mano. */
 /* módulo: patrones · semántica espejo: checker/src/ir/kernel.rs (testing diferencial M2) */
 #include <stdio.h>
 #include <stdlib.h>
@@ -8,7 +8,7 @@
 /* El presupuesto de 38 dígitos (RFC-0002 §3) exige mantisas de 128 bits: */
 /* se usa la extensión __int128 de gcc/clang, documentada como decisión del MVP. */
 #if !defined(__SIZEOF_INT128__)
-#error "Ábaco M2 requiere __int128 (gcc/clang) para mantisas de hasta 38 dígitos"
+#error "Ábada M2 requiere __int128 (gcc/clang) para mantisas de hasta 38 dígitos"
 #endif
 typedef __int128 aba_i128;
 typedef unsigned __int128 aba_u128;
@@ -211,19 +211,19 @@ L1:;
 
 
 /* ABI export: mitad (un check en la frontera) */
-aba_i128 abaco_patrones_mitad(aba_i128 monto) {
+aba_i128 abada_patrones_mitad(aba_i128 monto) {
     return aba_patrones_mitad(monto);
 }
 
 
 /* ABI export: mitad_cuota (un check en la frontera) */
-aba_res abaco_patrones_mitad_cuota(aba_i128 sub, aba_i128 tasa) {
+aba_res abada_patrones_mitad_cuota(aba_i128 sub, aba_i128 tasa) {
     return aba_patrones_mitad_cuota(sub, tasa);
 }
 
 
 /* ABI export: vector_columna (un check en la frontera) */
-void abaco_patrones_vector_columna(const aba_i128 * fila, int64_t fila_rows, int64_t fila_cols, aba_i128 * out) {
+void abada_patrones_vector_columna(const aba_i128 * fila, int64_t fila_rows, int64_t fila_cols, aba_i128 * out) {
     int64_t g_N = fila_cols;
     if (!(g_N >= 1 && g_N <= 100)) aba_abort("frontera: la dim N sale de la cota declarada 1..100");
     aba_mat a_fila = { fila_rows, fila_cols, fila_rows > 0 ? fila : (const aba_i128 *)0 };
@@ -232,7 +232,7 @@ void abaco_patrones_vector_columna(const aba_i128 * fila, int64_t fila_rows, int
 
 
 /* ABI export: diferencia (un check en la frontera) */
-aba_i128 abaco_patrones_diferencia(aba_i128 a, aba_i128 b) {
+aba_i128 abada_patrones_diferencia(aba_i128 a, aba_i128 b) {
     return aba_patrones_diferencia(a, b);
 }
 

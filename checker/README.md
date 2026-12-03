@@ -1,4 +1,4 @@
-# `checker/` — Cadena Completa de Ábaco: checker + IR SSA + oráculo + C99
+# `checker/` — Cadena Completa de Ábada: checker + IR SSA + oráculo + C99
 
 > **Estado: M0 ✔ + M1 ✔ + M2 ✔ + M3 ✔** — **100 pruebas verdes** (48 unitarias + integración M0 + 28 M1 + 10 M2 + 13 M3), 10/10 corpus, **golden corpus v1 (22 vectores) + golden presupuesto (4 vectores) ejecutados por el oráculo Y por el C99 con coincidencia bit a bit**, **frontera ABI C99 con un check en la frontera**, **manifiesto de supuestos y presupuesto de memoria estática**, **cero dependencias externas** (solo `std`).
 >
@@ -9,7 +9,7 @@
 
 ```text
 $ cargo run --release
-Ábaco M0 — prototipo del type-checker (cero dependencias externas)
+Ábada M0 — prototipo del type-checker (cero dependencias externas)
 ========================================================================
 [OK  ] dinamica.aba (corpus v0.3) · aceptado
 [OK  ] facturacion.aba (corpus v0.3) · aceptado
@@ -134,8 +134,8 @@ presupuesto de memoria estática (buffers de pila, cero heap):
   · techo_de_gasto: 4 registros + buffers → 64 B
   · excedente: 3 registros + buffers → 48 B
 frontera ABI C99 (solo export, un check en la frontera):
-  aba_i128 abaco_presupuesto_techo_de_gasto(aba_i128 a, aba_i128 b);
-  aba_res abaco_presupuesto_excedente(aba_i128 a, aba_i128 techo);
+  aba_i128 abada_presupuesto_techo_de_gasto(aba_i128 a, aba_i128 b);
+  aba_res abada_presupuesto_excedente(aba_i128 a, aba_i128 techo);
 ```
 
 * **`assume`/`saturate` reales (checker)**: la regla §3.7 ahora distingue la
@@ -144,7 +144,7 @@ frontera ABI C99 (solo export, un check en la frontera):
   `assume` acepta bajo declaración del programador y registra la obligación
   estructurada (`CheckOutcome.assumes`: función, condición, span).
 * **Frontera FFI**: `--emit-c` genera `<módulo>.c` + `<módulo>.h` (ABI v1).
-  Cada función `export` recibe un wrapper público `abaco_<módulo>_<fn>` que
+  Cada función `export` recibe un wrapper público `abada_<módulo>_<fn>` que
   aplana matrices a `(datos, filas, cols)` — la escala la fijó el tipo del
   fuente — y aplica **un check en la frontera**: las dims genéricas se
   derivan de los datos REALES (el llamador no las declara), se exige
@@ -221,7 +221,7 @@ composición:
   se fusiona en un único `IrModule` con nombres calificados `{módulo}.{fn}`;
   las llamadas se redirigen (las funciones propias del principal quedan
   intactas) y las constantes entran calificadas. Símbolos C únicos vía
-  `san()`: `abaco_cliente_statslib_media`.
+  `san()`: `abada_cliente_statslib_media`.
 - **Backend C**: `emit_module` emite prototipos adelantados de TODAS las
   funciones del módulo fusionado (el principal se emite antes que sus deps) —
   el C emitido compila y enlaza con un driver cualquiera.
@@ -395,7 +395,7 @@ El ABI C HABLA: `CStr` cruza la frontera del módulo al anfitrión.
 - **IR**: `Ins::StrLit` (`Kind::Str`), listing con texto crudo y
   `fn f() -> cstr`; el oráculo produce `Val::Str` (show = texto tal cual).
 - **C**: retorno `const char *`, `c_escape` en los literales, driver con
-  `fputs`, y cada módulo emite `abaco_{modulo}_error_message(int)` — el
+  `fputs`, y cada módulo emite `abada_{modulo}_error_message(int)` — el
   catálogo canónico del Apéndice B (misma fuente que el checker,
   `DiagCode::catalog()`), con fallback `error desconocido`. El nombre va
   CALIFICADO por módulo: dos `.c` enlazados juntos no colisionan

@@ -23,18 +23,18 @@
 //! E. Regresión del corpus.
 
 
-use abaco_checker::app::check;
-use abaco_checker::app::env::Env;
-use abaco_checker::app::link;
-use abaco_checker::app::stdlib;
-use abaco_checker::ir::interp::{self, Val};
-use abaco_checker::ir::link as ir_link;
-use abaco_checker::ir::lower::lower_module;
-use abaco_checker::syntax::parse_module;
+use abada_checker::app::check;
+use abada_checker::app::env::Env;
+use abada_checker::app::link;
+use abada_checker::app::stdlib;
+use abada_checker::ir::interp::{self, Val};
+use abada_checker::ir::link as ir_link;
+use abada_checker::ir::lower::lower_module;
+use abada_checker::syntax::parse_module;
 
 const EX: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../examples");
 
-fn load_project(path: &str) -> Result<abaco_checker::ir::IrModule, String> {
+fn load_project(path: &str) -> Result<abada_checker::ir::IrModule, String> {
     let project = link::discover(path)?;
     let flat = link::flatten(&project.deps);
     let out = check::check_project(&project.main, &flat, false);
@@ -196,7 +196,7 @@ fn m10_ir_borra_unidades_y_califica() {
             .blocks
             .iter()
             .flat_map(|b| b.ins.iter())
-            .any(|i| matches!(i, abaco_checker::ir::Ins::Call { func, .. } if func == callee));
+            .any(|i| matches!(i, abada_checker::ir::Ins::Call { func, .. } if func == callee));
         assert!(llama, "{} debe llamar a {}", f.name, callee);
     }
 }

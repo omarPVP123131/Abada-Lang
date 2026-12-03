@@ -1,4 +1,4 @@
-/* Generado por Ábaco M2 — backend C99 del universo Exact. NO editar a mano. */
+/* Generado por Ábada M2 — backend C99 del universo Exact. NO editar a mano. */
 /* módulo: cliente · semántica espejo: checker/src/ir/kernel.rs (testing diferencial M2) */
 #include <stdio.h>
 #include <stdlib.h>
@@ -8,7 +8,7 @@
 /* El presupuesto de 38 dígitos (RFC-0002 §3) exige mantisas de 128 bits: */
 /* se usa la extensión __int128 de gcc/clang, documentada como decisión del MVP. */
 #if !defined(__SIZEOF_INT128__)
-#error "Ábaco M2 requiere __int128 (gcc/clang) para mantisas de hasta 38 dígitos"
+#error "Ábada M2 requiere __int128 (gcc/clang) para mantisas de hasta 38 dígitos"
 #endif
 typedef __int128 aba_i128;
 typedef unsigned __int128 aba_u128;
@@ -520,71 +520,71 @@ L1:;
 
 
 /* ABI export: pipeline (un check en la frontera) */
-double abaco_cliente_pipeline(double a, double b) {
+double abada_cliente_pipeline(double a, double b) {
     return aba_cliente_pipeline(a, b);
 }
 
 
 /* ABI export: cierra (un check en la frontera) */
-aba_res abaco_cliente_cierra(aba_i128 x, aba_i128 y) {
+aba_res abada_cliente_cierra(aba_i128 x, aba_i128 y) {
     return aba_cliente_cierra(x, y);
 }
 
 
 /* ABI export: total (un check en la frontera) */
-double abaco_cliente_total(const double * t, int64_t t_rows, int64_t t_cols) {
+double abada_cliente_total(const double * t, int64_t t_rows, int64_t t_cols) {
     aba_fmat a_t = { t_rows, t_cols, t_rows > 0 ? t : (const double *)0 };
     return aba_cliente_total(a_t);
 }
 
 
 /* ABI export: totalN (un check en la frontera) */
-double abaco_cliente_totalN(const double * v, int64_t v_rows, int64_t v_cols) {
+double abada_cliente_totalN(const double * v, int64_t v_rows, int64_t v_cols) {
     aba_fmat a_v = { v_rows, v_cols, v_rows > 0 ? v : (const double *)0 };
     return aba_cliente_totalN(a_v);
 }
 
 
 /* ABI export: totalE (un check en la frontera) */
-aba_i128 abaco_cliente_totalE(const aba_i128 * v, int64_t v_rows, int64_t v_cols) {
+aba_i128 abada_cliente_totalE(const aba_i128 * v, int64_t v_rows, int64_t v_cols) {
     aba_mat a_v = { v_rows, v_cols, v_rows > 0 ? v : (const aba_i128 *)0 };
     return aba_cliente_totalE(a_v);
 }
 
 
 /* ABI export: triplica (un check en la frontera) */
-double abaco_cliente_triplica(double a) {
+double abada_cliente_triplica(double a) {
     return aba_cliente_triplica(a);
 }
 
 
 /* ABI export: statslib.duplica (un check en la frontera) */
-double abaco_cliente_statslib_duplica(double x) {
+double abada_cliente_statslib_duplica(double x) {
     return aba_cliente_statslib_duplica(x);
 }
 
 
 /* ABI export: statslib.media (un check en la frontera) */
-double abaco_cliente_statslib_media(double a, double b) {
+double abada_cliente_statslib_media(double a, double b) {
     return aba_cliente_statslib_media(a, b);
 }
 
 
 /* ABI export: statslib.redondeo3 (un check en la frontera) */
-aba_i128 abaco_cliente_statslib_redondeo3(aba_i128 x) {
+aba_i128 abada_cliente_statslib_redondeo3(aba_i128 x) {
     return aba_cliente_statslib_redondeo3(x);
 }
 
 
 /* ABI export: statslib.suma4 (un check en la frontera) */
-double abaco_cliente_statslib_suma4(const double * t, int64_t t_rows, int64_t t_cols) {
+double abada_cliente_statslib_suma4(const double * t, int64_t t_rows, int64_t t_cols) {
     aba_fmat a_t = { t_rows, t_cols, t_rows > 0 ? t : (const double *)0 };
     return aba_cliente_statslib_suma4(a_t);
 }
 
 
 /* ABI export: statslib.sumaN (un check en la frontera) */
-double abaco_cliente_statslib_sumaN(const double * v, int64_t v_rows, int64_t v_cols) {
+double abada_cliente_statslib_sumaN(const double * v, int64_t v_rows, int64_t v_cols) {
     int64_t g_C = v_rows;
     if (!(g_C >= 1 && g_C <= 16)) aba_abort("frontera: la dim C sale de la cota declarada 1..16");
     aba_fmat a_v = { v_rows, v_cols, v_rows > 0 ? v : (const double *)0 };
@@ -593,7 +593,7 @@ double abaco_cliente_statslib_sumaN(const double * v, int64_t v_rows, int64_t v_
 
 
 /* ABI export: statslib.suma_exacta (un check en la frontera) */
-aba_i128 abaco_cliente_statslib_suma_exacta(const aba_i128 * v, int64_t v_rows, int64_t v_cols) {
+aba_i128 abada_cliente_statslib_suma_exacta(const aba_i128 * v, int64_t v_rows, int64_t v_cols) {
     int64_t g_C = v_rows;
     if (!(g_C >= 1 && g_C <= 8)) aba_abort("frontera: la dim C sale de la cota declarada 1..8");
     aba_mat a_v = { v_rows, v_cols, v_rows > 0 ? v : (const aba_i128 *)0 };

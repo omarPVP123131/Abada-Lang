@@ -1,8 +1,8 @@
 //! Batería M31: GESTOR DE PAQUETES (O-6) — paquetes de módulos `.aba` con
 //! vendor content-addressed y lock determinista, CERO dependencias.
 //!
-//! Un paquete = `abaco.pkg` (manifiesto JSON) + `vendor/` (caché local,
-//! un `<nombre>.aba` por dep) + `abaco.lock` (resolución FIRMADA por
+//! Un paquete = `abada.pkg` (manifiesto JSON) + `vendor/` (caché local,
+//! un `<nombre>.aba` por dep) + `abada.lock` (resolución FIRMADA por
 //! contenido: huella FNV-1a 64 por dep). La INTEGRACIÓN con el lenguaje:
 //! cuando un import no encuentra hermano directo, `link::discover_deps`
 //! busca `vendor/<nombre>.aba` caminando hacia arriba (máx 4) — los
@@ -20,7 +20,7 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-const BIN: &str = env!("CARGO_BIN_EXE_abaco_checker");
+const BIN: &str = env!("CARGO_BIN_EXE_abada_checker");
 
 fn cli(args: &[&str]) -> (bool, String, String) {
     let out = Command::new(BIN).args(args).output().expect("invocar CLI");
@@ -55,7 +55,7 @@ fn paquete(tag: &str, entry: Option<&str>) -> PathBuf {
         "{{\n  \"pkg\": \"demo\",\n  \"version\": \"1.0.0\",\n  \"entry\": {},\n  \"deps\": [ {{ \"name\": \"helper\", \"version\": \"1.0.0\", \"path\": \"lib/helper.aba\" }} ]\n}}\n",
         entry_json
     );
-    std::fs::write(dir.join("abaco.pkg"), man).expect("manifiesto");
+    std::fs::write(dir.join("abada.pkg"), man).expect("manifiesto");
     dir
 }
 
@@ -63,7 +63,7 @@ fn paquete(tag: &str, entry: Option<&str>) -> PathBuf {
 
 #[test]
 fn m31_fnv1a64_vector_y_estabilidad() {
-    use abaco_checker::tools::pkg::fnv1a64;
+    use abada_checker::tools::pkg::fnv1a64;
     // offset basis: la cadena vacía ES el estado inicial de FNV-1a 64
     assert_eq!(fnv1a64(""), "fnv64:cbf29ce484222325");
     // estable byte a byte y distinto por un carácter
@@ -76,12 +76,12 @@ fn m31_fnv1a64_vector_y_estabilidad() {
 
 #[test]
 fn m31_manifiesto_invalido_es_pkg_e0100() {
-    use abaco_checker::tools::pkg::read_manifest;
+    use abada_checker::tools::pkg::read_manifest;
     let dir = dir_de("man");
     assert!(read_manifest(&dir).unwrap_err().contains("PKG-E0100"));
-    std::fs::write(dir.join("abaco.pkg"), "{ no es json }").expect("pkg");
+    std::fs::write(dir.join("abada.pkg"), "{ no es json }").expect("pkg");
     assert!(read_manifest(&dir).unwrap_err().contains("PKG-E0100"));
-    std::fs::write(dir.join("abaco.pkg"), "{\"pkg\":\"x\",\"deps\":[{\"path\":\"a.aba\"}]}").expect("pkg");
+    std::fs::write(dir.join("abada.pkg"), "{\"pkg\":\"x\",\"deps\":[{\"path\":\"a.aba\"}]}").expect("pkg");
     let err = read_manifest(&dir).unwrap_err();
     assert!(err.contains("PKG-E0100") && err.contains("name"), "{}", err);
 }
@@ -93,7 +93,7 @@ fn m31_init_crea_esqueleto() {
     let dir = dir_de("init");
     let (ok, out, _) = cli(&["pkg", "init", dir.to_str().expect("ruta")]);
     assert!(ok, "{}", out);
-    assert!(dir.join("abaco.pkg").exists(), "manifiesto");
+    assert!(dir.join("abada.pkg").exists(), "manifiesto");
     assert!(dir.join("vendor").exists(), "vendor/");
     // init dos veces es error (no pisa)
     let (ok2, _, err2) = cli(&["pkg", "init", dir.to_str().expect("ruta")]);
@@ -108,14 +108,14 @@ fn m31_install_vendoriza_y_lock_es_determinista() {
     assert!(out.contains("vendida: helper"), "{}", out);
     assert!(out.contains("fnv64:"), "huella en el reporte: {}", out);
     assert!(dir.join("vendor/helper.aba").exists(), "el vendido");
-    let lock = std::fs::read_to_string(dir.join("abaco.lock")).expect("lock");
+    let lock = std::fs::read_to_string(dir.join("abada.lock")).expect("lock");
     assert!(lock.contains("\"name\":\"helper\""), "{}", lock);
     assert!(lock.contains("fnv64:cbf29ce484222325") == false, "el lock NO trae la huella vacía");
     // determinismo: la misma entrada produce los MISMOS bytes
     let lock1 = lock.clone();
     let (ok2, _, err2) = cli(&["pkg", "install", dir.to_str().expect("ruta")]);
     assert!(ok2, "{}", err2);
-    let lock2 = std::fs::read_to_string(dir.join("abaco.lock")).expect("lock");
+    let lock2 = std::fs::read_to_string(dir.join("abada.lock")).expect("lock");
     assert_eq!(lock1, lock2, "el lock es reproducible byte a byte");
 }
 
@@ -158,7 +158,7 @@ fn m31_verify_verde_y_manipulacion_detectada() {
     assert!(!ok3 && err3.contains("PKG-E0200"), "{}", err3);
     assert!(err3.contains("lock") && err3.contains("vendor"), "contraejemplo: {}", err3);
     // lock ausente → PKG-E0201
-    std::fs::remove_file(dir.join("abaco.lock")).expect("borrar lock");
+    std::fs::remove_file(dir.join("abada.lock")).expect("borrar lock");
     let (ok4, _, err4) = cli(&["pkg", "verify", dir.to_str().expect("ruta")]);
     assert!(!ok4 && err4.contains("PKG-E0201"), "{}", err4);
 }

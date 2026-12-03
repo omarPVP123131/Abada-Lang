@@ -1,6 +1,6 @@
 -- ============================================================
 -- stdlib/si.aba — std.si: prefijos SI exactos (M9)
--- Ábaco v0.4 · embebida en el binario (include_str!, ROM).
+-- Ábada v0.4 · embebida en el binario (include_str!, ROM).
 --
 -- Cambios de escala EXACTOS por potencias de diez (Decimal, sin
 -- unidad: el llamador compone la suya — con unidades, un literal

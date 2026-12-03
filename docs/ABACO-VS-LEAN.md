@@ -1,16 +1,16 @@
-# Ábaco vs. Lean — dos ideas distintas de "verificado"
+# Ábada vs. Lean — dos ideas distintas de "verificado"
 
 Lean (Lean 4, con mathlib) es el asistente de demostración científica de
-referencia. Ábaco es un lenguaje de dominio para aritmética exacta
+referencia. Ábada es un lenguaje de dominio para aritmética exacta
 verificada. Ambos dicen "verificado" y **no compiten**: la palabra significa
 cosas diferentes en cada mundo. Este documento fija la comparación con
-honestidad — lo que Lean hace y Ábaco no, y viceversa.
+honestidad — lo que Lean hace y Ábada no, y viceversa.
 
 ---
 
 ## 1. La diferencia esencial
 
-| | **Lean** | **Ábaco** |
+| | **Lean** | **Ábada** |
 |---|---|---|
 | **Qué es** | Asistente de demostración + lenguaje de programación de propósito general (teoría de tipos dependiente, familia CIC) | DSL verificado para programas cuantitativos: dinero, ingeniería, ciencia de datos exactos |
 | **Objeto central** | La PRUEBA: `theorem` con `∀`, `→`, inducción; el kernel comprueba términos de prueba | El PROGRAMA: cada `function` se verifica automáticamente contra sus contratos al compilar |
@@ -29,7 +29,7 @@ prácticamente ilimitado: topología, análisis, teoría de números, la
 compilación de `ℝ` como cortaduras de Dedekind, reflexión, autómata de
 tácticas propias en Lean meta.
 
-**Ábaco** verifica proposiciones CUANTITATIVAS sobre UN programa concreto:
+**Ábada** verifica proposiciones CUANTITATIVAS sobre UN programa concreto:
 "esta función, para su firma declarada, jamás excede el presupuesto de
 dígitos, jamás mezcla metros con segundos, jamás divide por un cero no
 controlado, y su intervalo de retorno cabe en el contrato". La verificación
@@ -39,7 +39,7 @@ cuatro álgebras del dominio.
 
 ## 3. La aritmética: el corazón de la diferencia
 
-| | Lean | Ábaco |
+| | Lean | Ábada |
 |---|---|---|
 | Enteros | `Nat`/`Int` arbitrarios, exactos | Exactos de presupuesto declarado (`Decimal<P, 0>`, `i128`, 38 dígitos) |
 | Reales | `ℝ` (constructivo, Dedekind/Cauchy) — para ENUNCIADOS; el cómputo numérico eficiente va por tácticas o `Float` no verificado | **No hay reales** en el Exact: decimales a escala fija; el redondeo es una operación EXPLÍCITA con modo (`'round(f, half_even)`) |
@@ -53,29 +53,29 @@ En Lean, las unidades se MODELAN como biblioteca (estructuras con
 multiplicación canónica; mathlib tiene análisis dimensional). Funciona, pero
 cada instancia, coerción y lema los escribe el usuario.
 
-En Ábaco son **gramática**: `unit N = kg * m / s^2;`, `Matrix<N, 1,
+En Ábada son **gramática**: `unit N = kg * m / s^2;`, `Matrix<N, 1,
 Decimal<8, 3>[kg]>`, genéricos de dimensión con cotas demostradas
 (`: Dim in 1..1024`). El checker infiere la unidad de CADA expresión y
 rechaza con contraejemplo (E0301/E0401) — sin que el usuario escriba una
 sola línea de "teoría".
 
-## 5. Lo que Lean hace y Ábaco no (por diseño)
+## 5. Lo que Lean hace y Ábada no (por diseño)
 
 * **Demostrar teoremas generales**: ∀, inducción estructural, topología,
-  probabilidades — fuera de alcance. Ábaco no tiene `theorem` ni lógica de
+  probabilidades — fuera de alcance. Ábada no tiene `theorem` ni lógica de
   orden superior.
 * **Pruebas interactivas y tácticas**: no hay sesión de prueba; el "sorry"
-  de Ábaco no existe — `assume(...)` es una obligación VISIBLE en el
+  de Ábada no existe — `assume(...)` es una obligación VISIBLE en el
   manifiesto que dev/test descarga con demostración o inserta como assert
   en runtime.
 * **Reflexión y automatización abierta**: mathlib crece porque la
-  automatización (tácticas escritas en Lean) crece. Ábaco automatiza
+  automatización (tácticas escritas en Lean) crece. Ábada automatiza
   exactamente su gramática de contratos y nada más.
 * **Ecosistema matemático**: miles de resultados formalizados y
-  revisados. Ábaco trae una stdlib de dominio (money, stat, si, linalg,
+  revisados. Ábada trae una stdlib de dominio (money, stat, si, linalg,
   random) con oráculos exactos — pequeña y honesta.
 
-## 6. Lo que Ábaco trae de fábrica y Lean no
+## 6. Lo que Ábada trae de fábrica y Lean no
 
 * **`Decimal<P, F>` como sistema de tipos del lenguaje**, con presupuesto
   que la inferencia PROPAGA (+1 de acarreo en sumas) y errores específicos
@@ -103,15 +103,15 @@ sola línea de "teoría".
 * **Lean**: formalizar matemáticas; verificar que un ALGORITMO cumple una
   propiedad ∀; publicar la prueba revisada por la comunidad (mathlib);
   investigación donde la prueba ES el entregable.
-* **Ábaco**: ejecutar programas donde un centavo o un newton perdidos son
+* **Ábada**: ejecutar programas donde un centavo o un newton perdidos son
   el bug: nómina, facturación, ingeniería con unidades, simulación que debe
   ser reproducible, pipelines de datos exactos con contrato explícito; y
   generar C embebible sin heap para esos dominios.
 
 **En una frase**: en Lean *la prueba es el programa* (el teorema es el
-entregable y se construye interactivamente); en Ábaco *el programa es la
+entregable y se construye interactivamente); en Ábada *el programa es la
 garantía* (la verificación es automática y el entregable es la ejecución
-exacta). Por eso Ábaco no tiene tácticas y Lean no trae `Decimal<8, 2>`
+exacta). Por eso Ábada no tiene tácticas y Lean no trae `Decimal<8, 2>`
 con presupuesto propagado: resuelven preguntas distintas del mismo mundo
 "verificado".
 
@@ -120,5 +120,5 @@ con presupuesto propagado: resuelven preguntas distintas del mismo mundo
 *Referencias: Lean 4 (cálculo de construcciones inductivas, kernel pequeño
 de confianza), mathlib (la biblioteca matemática formal más grande),
 proyectos históricos como el Liquid Tensor Experiment que muestran el
-modelo de trabajo interactivo. Ábaco: RFC-0001/0002/0003, GOLDEN-CORPUS
+modelo de trabajo interactivo. Ábada: RFC-0001/0002/0003, GOLDEN-CORPUS
 (vectores 1–177), EVALUACION-MADUREZ.*

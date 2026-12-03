@@ -1,6 +1,6 @@
 -- ============================================================
 -- iterativo.aba — cliente M23: dominancia diagonal DEMOSTRADA
--- Ábaco v0.4 · consume std.linalg (ROM embebida): barrido_gs es UN
+-- Ábada v0.4 · consume std.linalg (ROM embebida): barrido_gs es UN
 -- barrido de Gauss-Seidel sobre la partición D + F del sistema.
 -- La dominancia estricta vive en las cotas where de la ROM
 -- (d ∈ [10, 100] > 7 ≥ Σ|f| con C ≤ 8) — la división es 'div PLANA,

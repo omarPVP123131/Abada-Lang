@@ -1,7 +1,7 @@
 -- ============================================================
 -- stdlib/fit.aba — std.fit: ajuste por mínimos cuadrados EXACTO
 -- (M38, la tercera pieza de la lección mathlib para el físico)
--- Ábaco v0.5 · embebida en el binario (include_str!, ROM).
+-- Ábada v0.5 · embebida en el binario (include_str!, ROM).
 --
 -- La recta de calibración y = m·x + b por mínimos cuadrados, sobre
 -- las SUMAS SUFICIENTES (n, Sx, Sy, Sxx, Sxy, Syy) que el llamador

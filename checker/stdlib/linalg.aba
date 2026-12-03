@@ -1,6 +1,6 @@
 -- ============================================================
 -- stdlib/linalg.aba — std.linalg: álgebra lineal EXACTA (M16)
--- Ábaco v0.4 · embebida en el binario (include_str!, ROM).
+-- Ábada v0.4 · embebida en el binario (include_str!, ROM).
 --
 -- Reglas de la stdlib M16 (además de las de M7/M9/M11):
 --   * solve es GAUSS-JORDAN exacto sobre Decimal: cada 'div va

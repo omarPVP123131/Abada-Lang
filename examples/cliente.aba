@@ -1,6 +1,6 @@
 -- ============================================================
--- cliente.aba — primer CLIENTE de una biblioteca Ábaco (M6)
--- Ábaco v0.4 · linking multi-módulo end-to-end
+-- cliente.aba — primer CLIENTE de una biblioteca Ábada (M6)
+-- Ábada v0.4 · linking multi-módulo end-to-end
 -- `import statslib.*;` resuelve contra el archivo hermano
 -- `statslib.aba`: sus funciones EXPORTADAS se verifican con
 -- comparación estructural y enlazan al IR calificado

@@ -1,7 +1,7 @@
-# RFC-0003: Especificación de Sintaxis y Gramática — Ábaco (`.aba`) v0.4
+# RFC-0003: Especificación de Sintaxis y Gramática — Ábada (`.aba`) v0.4
 
 **Autor:** Omar Palomares Velasco (`@omarPVP123131`)
-**Estado:** Borrador v0.4.42 para revisión de ingeniería (M0–M50 implementados y verdes; v0.8.1 — Char byte exacto y el texto medible)
+**Estado:** Borrador v0.4.43 para revisión de ingeniería (M0–M51 implementados y verdes; v0.8.2 — EL RENOMBRE Ábaco → Ábada)
 **Depende de:** RFC-0001, RFC-0002
 **Cierra:** D5 y todas las decisiones de sintaxis (Rondas 1, 2 y 3)
 **Fecha:** 2026-11-27
@@ -17,7 +17,7 @@
 | **Estilo de sintaxis** | Híbrido **Ada/Pascal/COBOL + científico** | Bloques `is … begin … end nombre;`, terminadores por sentencia, literales matriciales compactos, operadores vectorizados |
 | **Objetivo del lenguaje** | **Todo lo relacionado a números** | Un solo lenguaje de dominio numérico; lo no numérico (I/O, UI, red) se delega al anfitrión vía ABI C |
 | **Filosofía de rigor** | **Máximo rigor: nada implícito** | Toda pérdida de información es sintácticamente explícita; solo lo exacto puede ser implícito (y queda registrado) |
-| **Nombre y extensión** | **Ábaco** (`.aba`) | Honra la herencia COBOL del cómputo decimal exacto; D5 cerrada |
+| **Nombre y extensión** | **Ábada** (`.aba`) | Honra la herencia COBOL del cómputo decimal exacto; D5 cerrada |
 
 ### Ronda 2 — Sintaxis propia
 
@@ -32,12 +32,12 @@
 
 | Eje | Decisión | Consecuencia |
 |---|---|---|
-| **Nombre del tipo exacto** | **`Decimal<D, F>`** (antes `Fixed`) | Alineado con Ada.Decimal; elimina la confusión con el fixed-point *binario* que Ábaco explícitamente no usa. Renombrado global; RFC-0002 actualizado en v0.3.1 (§8) |
+| **Nombre del tipo exacto** | **`Decimal<D, F>`** (antes `Fixed`) | Alineado con Ada.Decimal; elimina la confusión con el fixed-point *binario* que Ábada explícitamente no usa. Renombrado global; RFC-0002 actualizado en v0.3.1 (§8) |
 | **Acumulador mutable** | **`var`** — única binding mutable; `:=` solo opera sobre `var` | `loop` queda exclusivamente para bucles; la mutabilidad es visible al primer vistazo (herencia Pascal); la anotación de `var` es el *presupuesto* del acumulador |
 | **Operaciones de precisión** | **Atributos Ada**: `x'round(2, half_even)`, `x'div(y, 4, floor)`, `x'abs`, `A'transpose` | `<>` queda reservado **solo** para genéricos del usuario (`f<8>(…)`); cierra O-3; una sola regla mental: *atributos para precisión y matemática incorporada, genéricos para tus funciones* |
 | **Cuerpo de función** | **Se conserva `is begin`** | Ancla visual del auditor (herencia COBOL); fiel a Ada, donde if/for/case tampoco llevan `begin` |
 
-**Posicionamiento:** Ábaco es *el* lenguaje de dominio para cómputo numérico certificado. El binario resultante es una librería estática con ABI de C que LÚMEN, Zaphyr, Rust o Python enlazan como coprocesador matemático (RFC-0001 §5.3).
+**Posicionamiento:** Ábada es *el* lenguaje de dominio para cómputo numérico certificado. El binario resultante es una librería estática con ABI de C que LÚMEN, Zaphyr, Rust o Python enlazan como coprocesador matemático (RFC-0001 §5.3).
 
 ---
 
@@ -219,7 +219,7 @@ Semántica (v0.4.4): el literal SOLO retorna/asigna a `CStr` (E0301 en
 otro destino) y ningún valor calculado puede volverse `CStr`; un
 parámetro `CStr` se rechaza (E9990) — la cadena de frontera SOLO viaja
 del módulo al anfitrión. El C lo recibe como `const char *` y cada
-módulo exporta `abaco_{modulo}_error_message(int)` con el catálogo de
+módulo exporta `abada_{modulo}_error_message(int)` con el catálogo de
 E-codes (RFC-0002 Apéndice B).
 
 
@@ -352,7 +352,7 @@ Obsérvese lo que la v0.3 eliminó respecto a la v0.2: la anotación de `trabajo
 | O-6 | Encabezado de módulo con versión | Pendiente del gestor de paquetes |
 | O-7 | Cotas inline `Matrix<1..1024, 3, T>` | Postergado post-M1 |
 
-**No quedan preguntas de diseño abiertas para M0/M1.** La sintaxis propia de Ábaco está definida y congelada para el prototipo.
+**No quedan preguntas de diseño abiertas para M0/M1.** La sintaxis propia de Ábada está definida y congelada para el prototipo.
 
 ---
 
@@ -390,17 +390,17 @@ Obsérvese lo que la v0.3 eliminó respecto a la v0.2: la anotación de `trabajo
 | 0.4.20 | 2026-11-28 | M28 — SIN cambios de gramática: el hover expone firmas y tipos resueltos con la EBNF viva (genéricos `: Dim in lo..hi` tal cual); DOCUMENTA la restricción descubierta por el corpus del hover: la anotación de un `const` es un tipo NOMBRADO sin genéricos (`const N : Alias` sí, `const N : Decimal<4, 2>` E0900) — el alias cubre el caso genérico (RFC-0002 v0.3.25) |
 | 0.4.21 | 2026-11-29 | M29 — SIN cambios de gramática: definition resuelve con las REGLAS DE ÁMBITO del lenguaje (binding local → fn local → fn de import → decl de módulo) y la regla M6 de nombres (el Location del hermano apunta al archivo cuyo nombre cuadra con el módulo importado); el lenguaje no gana sintaxis (RFC-0002 v0.3.26) |
 | 0.4.22 | 2026-11-30 | M30 — PRIMERA PUERTA DE DATOS: el builtin `leer_csv<D, F>("ruta", R, C)` usa la sintaxis EXISTENTE de llamada con genéricos explícitos (`mediana<4>(v)` ya era EBNF); la ruta y las dims son constantes de compilación (literales); el CSV de texto plano entra EXACTO a mantisa/escala — sin exponente, sin flotante (RFC-0002 v0.3.27) |
-| 0.4.23 | 2026-11-30 | M31 — SIN cambios de gramática: el GESTOR DE PAQUETES (O-6) fija el FORMATO de abaco.pkg (JSON: pkg/version/entry?/deps[name,version,path]), abaco.lock (JSON: entries[name,version,hash fnv64:<hex>,source] ordenado por nombre — reproducible byte a byte) y los errores del gestor (PKG-E0100 manifiesto/dep · E0101 nombre≠module · E0102 no parsea · E0103 lock malformado · E0200 vendor manipulado · E0201 lock ausente · E0300 proyecto no verifica); el lenguaje no gana sintaxis (RFC-0002 v0.3.28) |
+| 0.4.23 | 2026-11-30 | M31 — SIN cambios de gramática: el GESTOR DE PAQUETES (O-6) fija el FORMATO de abada.pkg (JSON: pkg/version/entry?/deps[name,version,path]), abada.lock (JSON: entries[name,version,hash fnv64:<hex>,source] ordenado por nombre — reproducible byte a byte) y los errores del gestor (PKG-E0100 manifiesto/dep · E0101 nombre≠module · E0102 no parsea · E0103 lock malformado · E0200 vendor manipulado · E0201 lock ausente · E0300 proyecto no verifica); el lenguaje no gana sintaxis (RFC-0002 v0.3.28) |
 | 0.4.24 | 2026-11-30 | M32 — SIN cambios de gramática: el corpus Monte Carlo usa la EBNF existente (cadenas desplegadas de estados, if de conteo, 'div exacto, approx → f64); el anfitrión de simulación consume la ROM std.random con semilla fija — la reproducibilidad como política del corpus (RFC-0002 v0.3.29) |
-| 0.4.25 | 2026-11-30 | M33 — SIN cambios de gramática: el refactor a workspace de 7 crates no toca la EBNF ni el CLI (binario único abaco_checker); la arquitectura queda documentada en docs/ARQUITECTURA.md (RFC-0002 v0.3.30) |
+| 0.4.25 | 2026-11-30 | M33 — SIN cambios de gramática: el refactor a workspace de 7 crates no toca la EBNF ni el CLI (binario único abada_checker); la arquitectura queda documentada en docs/ARQUITECTURA.md (RFC-0002 v0.3.30) |
 | 0.4.26 | 2026-11-30 | M34 — DOS keywords nuevas: `property N(params) : comparación;` (top_decl) y `ensures N(args);` en el encabezado de function (antes de `is`); el formatter emite `is` en línea propia SOLO cuando hay ensures (la canónica sin contratos no cambia un byte); round-trip parse∘fmt∘parse verificado con contratos |
-| 0.4.27 | 2026-11-30 | M35 — SIN cambios de gramática: `abaco audit` es herramienta del CLI (--audit) y el lock abaco.lock gana el campo "assumes" (marcas de obligaciones por dep, JSON determinista de una línea) — la honestidad en la cadena de suministro |
+| 0.4.27 | 2026-11-30 | M35 — SIN cambios de gramática: `abada audit` es herramienta del CLI (--audit) y el lock abada.lock gana el campo "assumes" (marcas de obligaciones por dep, JSON determinista de una línea) — la honestidad en la cadena de suministro |
 | 0.4.28 | 2026-11-30 | M36 — SIN cambios de gramática: std.physics es la sexta ROM (include_str! + registro en app::stdlib); literales de escala profunda (e hasta 28 decimales) ya cubiertos por la EBNF de literales; el corpus fisica.aba usa la comparación `=` de igualdad exacta para la verificación cruzada ROM↔local |
 | 0.4.29 | 2026-11-30 | M37 — SIN cambios de gramática: std.errprop es la séptima ROM; el workbench densidad.aba compone unidades locales (unit gpcm3 = g / cm3) con sufijos en literales (200.0000[g]'div(50.0000[cm3], …)) — la EBNF existente basta para el laboratorio completo |
 | 0.4.30 | 2026-12-01 | M38 — SIN cambios de gramática: std.fit es la octava ROM; el workbench calibracion.aba adosa unidades a la recta ajustada con literales portadores (m * 1.0000[ohmpc] * t + b * 1.0000[omega]) y el checker verifica la composición ([ohmpc]·[celsius] = [omega]); `?` encadena Result del ajuste (patrón de eigen/mecanica) — la EBNF existente basta para el metrologista completo |
 | 0.4.31 | 2026-12-01 | M39 — SIN cambios de gramática: std.ode es la novena ROM y TODO su cuerpo usa la EBNF existente: el lazo `for i in 1..C` con genérico acotado (ForBound::Param, patrón de statslib M8), `var`/`:=` (M0-M1), `?` en asignación (nuevo uso del Propagate existente), menos unario y atributos 'div/'round — la dinámica del físico cabe completa en el lenguaje v0.3 |
 | 0.4.32 | 2026-12-01 | M40 — SIN cambios de gramática: la frontera exact_checked<P, F>(e) ya estaba en la EBNF desde M14 (llamada con genéricos explícitos) y el corpus puente.aba la ejercita: literales flotantes 0.0f64, atan2/sin/exp/ln/hypot/sqrt del universo Approx, genéricos <12, 11> y <10, 9> en la llamada, `?` en let — el puente completo cabe en la EBNF v0.3 |
-| 0.4.33 | 2026-12-01 | M41 — SIN cambios de gramática: el registro de sugerencias vive en el render de diagnósticos (abaco-domain) y el corpus negativo ejercita la sintaxis EXISTENTE por el lado del error — el mensaje de Ábaco es parte del producto desde RFC-0002 §10 y M41 lo completa: código estable + span + contexto + notas + AYUDA siempre |
+| 0.4.33 | 2026-12-01 | M41 — SIN cambios de gramática: el registro de sugerencias vive en el render de diagnósticos (abada-domain) y el corpus negativo ejercita la sintaxis EXISTENTE por el lado del error — el mensaje de Ábada es parte del producto desde RFC-0002 §10 y M41 lo completa: código estable + span + contexto + notas + AYUDA siempre |
 | 0.4.34 | 2026-12-01 | M42 — SIN cambios de gramática: el demo maestro compone CUATRO ROM (physics·errprop·fit·ode) en un solo módulo con la EBNF existente — la composición multi-import resuelve contra la ROM embebida, las unidades locales atan la física completa y la regla de la ayuda específica se demostró en vivo |
 | 0.4.35 | 2026-12-01 | M43 — CON cambios de gramática: `..` entra en posición de EXPRESIÓN (liga entre comparación y suma: `let r = 1..2;`), `in` se agrega como operador de comparación (membresía `x in r` y contención `r1 in r2`), tres atributos nuevos 'lo/'hi/'width, la forma `r1'div(r2, F)` de 2 argumentos sobre intervalos y el tipo builtin `intervalo` en anotaciones de retorno — el formatter canónico re-emite todo (invariante parse∘fmt∘parse) |
 | 0.4.36 | 2026-12-01 | M44 — CON cambios de gramática: `print` entra como sentencia de EFECTO (`print(e1, e2, …);` — palabra clave CONTEXTUAL: identificador en posición de sentencia seguido de `(`, igual que `assume`), con lista de expresiones separadas por comas; NO es expresión (una llamada `print(x)` fuera de sentencia resuelve a función desconocida); el formatter canónico RE-ESCAPA las cadenas (`\"`, `\\`, `\n`, `\t`) manteniendo el invariante parse∘fmt∘parse |
@@ -408,6 +408,7 @@ Obsérvese lo que la v0.3 eliminó respecto a la v0.2: la anotación de `trabajo
 | 0.4.40 | 2026-11-27 | M48 — SIN cambios de gramática: `texto(e1, …)` es una llamada builtin reconocida por el checker (patrón de `checked`/`assume`); los comentarios `--` ya eran trivia del lexer — M48 los PRESERVA en el formatter canónico (idempotente byte a byte) y los pinta en el LSP (semanticTokens comment); documentSymbol/semanticTokens/documentHighlight/definition son protocolo LSP, no gramática |
 | 0.4.41 | 2026-12-03 | M49 — SIN cambios de gramática: `resultado` es un identificador CONTEXTUAL (como print/assume) — dentro de una cláusula `ensures` liga al valor de retorno y fuera sigue siendo un identificador normal (el usuario puede nombrar una variable resultado sin conflicto: la ligadura es temporal a la descarga); `and`/`or`/`not` ya estaban en la EBNF (parseados desde M0/M1) — M49 los VERIFICA (E0208/E0902); `CStr` ya era un tipo de anotación (M12) — M49 admite el parámetro |
 | 0.4.42 | 2026-12-03 | M50 — CAMBIOS de gramática: literal de carácter `#c` (UN byte: un carácter ASCII o un escape `\"` `\\` `\n` `\t`; el NUL y los bytes > 127 son error de sintaxis — el byte es indivisible) y anotación de tipo `Char`; los builtins `largo`/`byte`/`char`/`codigo` son llamadas reconocidas (el patrón de `texto`/`checked`) — sin palabras clave nuevas; la igualdad sigue siendo `=` y la desigualdad `/=` (los bytes se comparan igual que los decimales) |
+| 0.4.43 | 2026-11-27 | M51 — SIN cambios de gramática: EL RENOMBRE Ábaco → Ábada (identidad propia — el nombre con menos colisiones en software); la EBNF es byte a byte la misma, los literales `#c` y `Char` de M50 intactos, el id de lenguaje del LSP pasa a `abada` (el VSIX declara el nuevo id; la extensión `.aba` no cambia) |
 | 0.4.37 | 2026-12-02 | M45 — CON cambios de gramática: el atributo 'deriv entra en la familia de atributos postfix aplicado al NOMBRE de una función local — el receptor es un identificador y el primer argumento es el nombre del parámetro a derivar, seguido de TODOS los valores de los parámetros en orden; NO es palabra clave nueva: viaja por el mismo mecanismo de atributos 'round/'div/'sqrt y el formatter canónico lo re-emite (invariante parse∘fmt∘parse) |
 | 0.4.38 | 2026-12-02 | M46 — SIN cambios de gramática: el REGISTRO REMOTO es tooling del gestor de paquetes (`pkg publish | fetch | list` + familia PKG-E0400…E0404); el índice y el artefacto abapkg-v1 son JSON determinista (la misma disciplina del lock M31) y la dirección del remoto es una RUTA (git-push-a-una-ruta) declarable en el campo "registry" del manifiesto o por CLI (el CLI manda) |
 | 0.4.3 | 2026-11-27 | M11 — builtins contextuales `rows(e)`/`cols(e)` (Dim→valor): retornan `Decimal` exacto con intervalo `[1,hi]` demostrado por la cota de la dimensión; la EBNF no cambia (son llamadas `ident(args)` reconocidas por el checker) |

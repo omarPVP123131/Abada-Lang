@@ -1,6 +1,6 @@
 -- ============================================================
 -- patrones.aba — patrones de precisión y unidades del universo Exact
--- Ábaco v0.3 · corpus extendido de M1
+-- Ábada v0.3 · corpus extendido de M1
 -- Ejercita: 'div con divisor demostrado, 'abs, 'transpose,
 -- checked + propagación de Result con `?`
 -- ============================================================

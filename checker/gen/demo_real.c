@@ -1,8 +1,8 @@
 /* ============================================================
- * demo_real.c — primer módulo real de Ábaco (hito M3)
+ * demo_real.c — primer módulo real de Ábada (hito M3)
  *
  * Un solo programa C que enlaza DOS módulos generados por el
- * compilador Ábaco a través de su frontera ABI v1:
+ * compilador Ábada a través de su frontera ABI v1:
  *
  *   1. física   : 8 partículas (dinamica.aba) bajo aceleración
  *                 en x → fuerzas exactas F = m·a (calcular_dinamica)
@@ -63,7 +63,7 @@ int main(void) {
     static const aba_i128 acel[3]  = { 50, 0, -9807 };
     static aba_i128 fuerzas[24]; /* 8×3, escala 4 (N) */
 
-    abaco_dinamica_calcular_dinamica(masas, 8, 1, acel, 1, 3, fuerzas);
+    abada_dinamica_calcular_dinamica(masas, 8, 1, acel, 1, 3, fuerzas);
     fputs("F[1][x] = ", stdout); p_dec(fuerzas[0], 4); putchar('\n');
 
     /* 2. Trabajo: columna F_x (extracción del llamador) × 100.000 m.
@@ -72,7 +72,7 @@ int main(void) {
     static aba_i128 colx[8];
     for (int i = 0; i < 8; i++) colx[i] = fuerzas[i * 3 + 0];
 
-    aba_res t = abaco_dinamica_trabajo_total(colx, 8, 1, distancias, 8, 1);
+    aba_res t = abada_dinamica_trabajo_total(colx, 8, 1, distancias, 8, 1);
     fputs("trabajo = ", stdout); p_res(&t, 7); putchar('\n');
 
     /* 3. Factura con IVA: la obra se cobra una vez a 363.12 USD.
@@ -80,7 +80,7 @@ int main(void) {
     static const aba_i128 precios[1]     = { 36312 }; /* escala 2: 363.12 USD */
     static const aba_i128 cantidades[1]  = { 1 };     /* escala 0 */
 
-    aba_res f = abaco_facturacion_cobro_total(precios, 1, 1, cantidades, 1, 1);
+    aba_res f = abada_facturacion_cobro_total(precios, 1, 1, cantidades, 1, 1);
     fputs("factura = ", stdout); p_res(&f, 2); putchar('\n');
 
     return 0;

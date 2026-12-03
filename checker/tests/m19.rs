@@ -24,17 +24,17 @@
 //! C. e2e gcc: lado_cubo + por_inversa bit a bit con el oráculo.
 //! D. Regresión: corpus de ejemplos.
 
-use abaco_checker::app::check;
-use abaco_checker::app::env::Env;
-use abaco_checker::app::link;
-use abaco_checker::ir::backend_c;
-use abaco_checker::ir::interp::{self, Val};
-use abaco_checker::ir::lower::lower_module;
-use abaco_checker::syntax::parse_module;
+use abada_checker::app::check;
+use abada_checker::app::env::Env;
+use abada_checker::app::link;
+use abada_checker::ir::backend_c;
+use abada_checker::ir::interp::{self, Val};
+use abada_checker::ir::lower::lower_module;
+use abada_checker::syntax::parse_module;
 
 const EX: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../examples");
 
-fn load_project(path: &str) -> Result<abaco_checker::ir::IrModule, String> {
+fn load_project(path: &str) -> Result<abada_checker::ir::IrModule, String> {
     let project = link::discover(path)?;
     let flat = link::flatten(&project.deps);
     let out = check::check_project(&project.main, &flat, false);
@@ -57,10 +57,10 @@ fn load_project(path: &str) -> Result<abaco_checker::ir::IrModule, String> {
         let e = Env::build(d).expect("entorno de la dependencia");
         dep_irs.push(lower_module(d, &e).expect("bajada de la dependencia"));
     }
-    abaco_checker::ir::link::link(main_ir, dep_irs)
+    abada_checker::ir::link::link(main_ir, dep_irs)
 }
 
-fn ir_of(src: &str) -> abaco_checker::ir::IrModule {
+fn ir_of(src: &str) -> abada_checker::ir::IrModule {
     let m = parse_module(src).expect("parse");
     let out = check::check_project(&m, &[], false);
     assert!(
@@ -331,20 +331,20 @@ fn m19_e2e_gcc() {
         r#"#include <stdio.h>
 #include "mecanica.h"
 int main(void) {
-    aba_i128 lado = abaco_mecanica_lado_cubo(8000000); /* 8.000000[m^3], s=6 */
+    aba_i128 lado = abada_mecanica_lado_cubo(8000000); /* 8.000000[m^3], s=6 */
     printf("lado=%lld.%06lld\n", (long long)(lado / 1000000), (long long)(lado % 1000000));
     /* A = [[2,1];[1,3]], f = [3;5] (todo escala 6) */
     static const aba_i128 A[4] = {2000000, 1000000, 1000000, 3000000};
     static const aba_i128 f[2] = {3000000, 5000000};
     aba_i128 out[2];
-    aba_res r = abaco_mecanica_por_inversa(A, 2, 2, f, 2, 1, out);
+    aba_res r = abada_mecanica_por_inversa(A, 2, 2, f, 2, 1, out);
     if (r.ok) printf("x=%lld.%06lld;%lld.%06lld\n",
         (long long)(out[0] / 1000000), (long long)(out[0] % 1000000),
         (long long)(out[1] / 1000000), (long long)(out[1] % 1000000));
     else printf("x=Err(%d)\n", r.err);
     /* singular: [[1,2];[2,4]] */
     static const aba_i128 S[4] = {1000000, 2000000, 2000000, 4000000};
-    aba_res q = abaco_mecanica_por_inversa(S, 2, 2, f, 2, 1, out);
+    aba_res q = abada_mecanica_por_inversa(S, 2, 2, f, 2, 1, out);
     printf("sing=%s\n", q.ok ? "ok" : "err");
     return 0;
 }

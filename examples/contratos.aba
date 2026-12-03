@@ -1,7 +1,7 @@
 -- ============================================================
 -- contratos.aba — M34: property/ensures (el destilado de Lean)
 -- La propiedad se NOMBRA; el solver de intervalos es la táctica.
--- Ábaco v0.5 · universo Exact · toda pérdida es explícita
+-- Ábada v0.5 · universo Exact · toda pérdida es explícita
 -- ============================================================
 
 module contratos;

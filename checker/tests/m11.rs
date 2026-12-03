@@ -20,19 +20,19 @@
 //! C. IR y C: `rows(v0)` en el listing; C fusionado compila y corre.
 //! D. Regresión: corpus completo + consumidores previos.
 
-use abaco_checker::app::check;
-use abaco_checker::app::env::Env;
-use abaco_checker::app::link;
-use abaco_checker::app::stdlib;
-use abaco_checker::ir::backend_c;
-use abaco_checker::ir::interp::{self, Val};
-use abaco_checker::ir::link as ir_link;
-use abaco_checker::ir::lower::lower_module;
-use abaco_checker::syntax::parse_module;
+use abada_checker::app::check;
+use abada_checker::app::env::Env;
+use abada_checker::app::link;
+use abada_checker::app::stdlib;
+use abada_checker::ir::backend_c;
+use abada_checker::ir::interp::{self, Val};
+use abada_checker::ir::link as ir_link;
+use abada_checker::ir::lower::lower_module;
+use abada_checker::syntax::parse_module;
 
 const EX: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../examples");
 
-fn load_project(path: &str) -> Result<abaco_checker::ir::IrModule, String> {
+fn load_project(path: &str) -> Result<abada_checker::ir::IrModule, String> {
     let project = link::discover(path)?;
     let flat = link::flatten(&project.deps);
     let out = check::check_project(&project.main, &flat, false);
@@ -169,7 +169,7 @@ fn m11_comodin_y_rows_juntos() {
 fn m11_listing_muestra_rows() {
     // Los ops muertos RowsOf/ColsOf (desde M2) por fin se generan.
     let ir = load_project(&format!("{}/stdcliente.aba", EX)).expect("proyecto");
-    let l = abaco_checker::ir::listing(&ir);
+    let l = abada_checker::ir::listing(&ir);
     assert!(l.contains("rows("), "el listing debe materializar la dim: {}", l);
 }
 
@@ -192,7 +192,7 @@ fn m11_c_fusionado_compila_enlaza_y_corre() {
          #include \"stdcliente.h\"\n\
          int main(void) {\n\
              static double datos[4] = {1.0, 2.0, 3.0, 4.0};\n\
-             double m = abaco_stdcliente_media_muestras(datos, 4, 1);\n\
+             double m = abada_stdcliente_media_muestras(datos, 4, 1);\n\
              printf(\"%g\\n\", m);\n\
              return 0;\n\
          }\n",

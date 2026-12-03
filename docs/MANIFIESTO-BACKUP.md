@@ -1,4 +1,4 @@
-# MANIFIESTO DE RESPALDO — Ábaco
+# MANIFIESTO DE RESPALDO — Ábada
 
 El respaldo del proyecto es **auditable**: cada artefacto tiene ID de Drive
 y procedimiento de recuperación probado. Política: cada cierre de hito sube
@@ -9,7 +9,7 @@ individuales ⭐. La historia completa es **32/32 tarballs** en Drive.
 
 | Tarball | ID de Drive | Hitos que cubre |
 |---|---|---|
-| abaco-mvp-v0.4.0.tar.gz | `1TFj02KoCeGIaL06ghXdwzSkNMBQ4gaNM` | M0…M19 |
+| abada-mvp-v0.4.0.tar.gz | `1TFj02KoCeGIaL06ghXdwzSkNMBQ4gaNM` | M0…M19 |
 | abaco-v0.4.1-m20.tar.gz | `1FjIvFtjMauo4GJ7jxr9iziBVPyTbUI3B` | M20 (unidades comodín) |
 | abaco-v0.4.2-m21.tar.gz | `13Jhbt648tYN11-xDvxQ637RCFe7tIH1M` | M21 (matrices genéricas) |
 | abaco-v0.4.3-m22.tar.gz | `1UezzWO5tufNcirAMcZEfr0FD2Ky8aeIl` | M22 ('mod exacto) |
@@ -99,7 +99,7 @@ recovery 14ª PROBADA (build 16.17s, m47 18/18).
 el registro NO PUEDE MENTIR PKG-E0404); recovery 13ª PROBADA.
 **M45 (v0.6.3):** commit `bfd801b` — la errprop SIMBÓLICA pura:
 `f'deriv(p, v1, …, vn)` construye ∂f/∂p en compile-time (UNA fuente
-abaco-lang::deriv); las sensibilidades de M37 SALEN del modelo ρ = m/V y
+abada-lang::deriv); las sensibilidades de M37 SALEN del modelo ρ = m/V y
 la u_ρ GUM = 0.0050 se recompon; recovery 12ª PROBADA.
 **M44 (v0.6.2):** commit `6d135fd` — la salida de texto (`print(e1, e2, …);`
 es una sentencia de efecto con render EXACTO: intérprete y C emitido son

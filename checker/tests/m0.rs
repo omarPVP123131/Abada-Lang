@@ -1,8 +1,8 @@
 //! Suite de integración M0: el corpus completo debe comportarse exactamente
 //! como espera RFC-0003 §7 (aceptar los canónicos, rechazar mutaciones).
 
-use abaco_checker::app::check;
-use abaco_checker::tools::corpus::{self, Expect};
+use abada_checker::app::check;
+use abada_checker::tools::corpus::{self, Expect};
 
 #[test]
 fn suite_m0_completa() {

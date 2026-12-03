@@ -1,0 +1,11 @@
+[package]
+name = "abada-ir"
+version.workspace = true
+edition.workspace = true
+description = "La bajada de Ábada: IR SSA, intérprete de referencia, backend C99 Zero-Heap y núcleo exacto compartido Rust/C"
+authors.workspace = true
+
+[dependencies]
+abada-domain = { path = "../abada-domain" }
+abada-lang = { path = "../abada-lang" }
+abada-app = { path = "../abada-app" }

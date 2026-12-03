@@ -21,7 +21,7 @@
 
 use std::process::Command;
 
-const BIN: &str = env!("CARGO_BIN_EXE_abaco_checker");
+const BIN: &str = env!("CARGO_BIN_EXE_abada_checker");
 const DENSIDAD: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../examples/densidad.aba");
 
 fn cli(args: &[&str]) -> (bool, String, String) {
@@ -50,9 +50,9 @@ fn dir_de(tag: &str) -> std::path::PathBuf {
 
 #[test]
 fn m37_stderprop_registrada_en_la_rom() {
-    let names = abaco_checker::app::stdlib::names();
+    let names = abada_checker::app::stdlib::names();
     assert!(names.contains(&"std.errprop"), "names: {:?}", names);
-    let src = abaco_checker::app::stdlib::lookup("std.errprop").expect("lookup");
+    let src = abada_checker::app::stdlib::lookup("std.errprop").expect("lookup");
     assert!(src.contains("module std.errprop;"));
     assert!(src.contains("combinar_c2") && src.contains("por_k") && src.contains("rel2"));
 }
@@ -158,10 +158,10 @@ fn m37_errprop_en_la_familia_rom() {
     // Patrón histórico m4/m5: la familia CRECE (m38 añade std.fit) — aquí
     // solo pertenencia y autoconsistencia; la cardinalidad exacta la fija
     // la batería del hito vigente (m38_las_ocho_rom).
-    let names = abaco_checker::app::stdlib::names();
+    let names = abada_checker::app::stdlib::names();
     assert!(names.contains(&"std.errprop"), "names: {:?}", names);
     for n in names {
-        let src = abaco_checker::app::stdlib::lookup(n).expect(n);
+        let src = abada_checker::app::stdlib::lookup(n).expect(n);
         assert!(src.contains(&format!("module {};", n)), "{} autoconsistente", n);
     }
 }

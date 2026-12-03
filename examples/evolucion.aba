@@ -15,7 +15,7 @@
 -- Las magnitudes entran desnudas al stdlib (dimensionless por
 -- filosofía); las unidades se ADOSAN en el reporte con el literal
 -- portador — la composición dimensional es local y verificada.
--- Ábaco v0.5 · universo Exact · toda pérdida es explícita
+-- Ábada v0.5 · universo Exact · toda pérdida es explícita
 -- ============================================================
 
 module evolucion;

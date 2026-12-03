@@ -15,33 +15,33 @@
 
 use std::rc::Rc;
 
-use abaco_checker::app::check;
-use abaco_checker::app::env::Env;
-use abaco_checker::domain::diag::Span;
-use abaco_checker::ir::backend_c::{self, HArg};
-use abaco_checker::ir::interp::{self, Val};
-use abaco_checker::ir::kernel::DVal;
-use abaco_checker::ir::lower::lower_module;
+use abada_checker::app::check;
+use abada_checker::app::env::Env;
+use abada_checker::domain::diag::Span;
+use abada_checker::ir::backend_c::{self, HArg};
+use abada_checker::ir::interp::{self, Val};
+use abada_checker::ir::kernel::DVal;
+use abada_checker::ir::lower::lower_module;
 
 const EX: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../examples");
 const GEN: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/gen");
 
-fn load(file: &str) -> (abaco_checker::lang::ast::Module, Env) {
+fn load(file: &str) -> (abada_checker::lang::ast::Module, Env) {
     let path = format!("{}/{}", EX, file);
     let src = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("no se pudo leer {}: {}", path, e));
-    let module = abaco_checker::syntax::parse_module(&src).expect("parse");
+    let module = abada_checker::syntax::parse_module(&src).expect("parse");
     let env = Env::build(&module).expect("entorno");
     (module, env)
 }
 
-fn load_checked(file: &str) -> (abaco_checker::lang::ast::Module, Env, check::CheckOutcome) {
+fn load_checked(file: &str) -> (abada_checker::lang::ast::Module, Env, check::CheckOutcome) {
     let (m, env) = load(file);
     let out = check::check_module(&m);
     assert!(out.ok, "{} debía verificar: {:?}", file, out.diags.iter().map(|d| d.render()).collect::<Vec<_>>());
     (m, env, out)
 }
 
-fn load_ir(file: &str) -> abaco_checker::ir::IrModule {
+fn load_ir(file: &str) -> abada_checker::ir::IrModule {
     let (m, env, out) = load_checked(file);
     let _ = out;
     lower_module(&m, &env).expect("bajada")
@@ -98,7 +98,7 @@ begin
     return a + b;
 end suma;
 "#;
-    let module = abaco_checker::syntax::parse_module(src).expect("parse");
+    let module = abada_checker::syntax::parse_module(src).expect("parse");
     let env = Env::build(&module).expect("env");
     let out = check::check_module(&module);
     assert!(!out.ok, "sin estrategia debe rechazarse");
@@ -152,14 +152,14 @@ fn m3_header_abi_con_prototipos_y_version() {
     let ir = load_ir("dinamica.aba");
     let h = backend_c::emit_header(&ir).expect("header");
     assert!(h.contains("#define ABA_ABI_VERSION 1"));
-    assert!(h.contains("aba_res abaco_dinamica_trabajo_total("));
-    assert!(h.contains("void abaco_dinamica_calcular_dinamica("));
+    assert!(h.contains("aba_res abada_dinamica_trabajo_total("));
+    assert!(h.contains("void abada_dinamica_calcular_dinamica("));
     assert!(h.contains("ABA_ABI_DINAMICA_H"));
     // Los genéricos derivables NO aparecen como parámetro (viene de los datos).
     assert!(!h.contains("n_N_PARTICULAS"), "N_PARTICULAS se deriva de masas_rows");
     let irp = load_ir("patrones.aba");
     let hp = backend_c::emit_header(&irp).expect("header patrones");
-    assert!(hp.contains("aba_i128 abaco_patrones_mitad(aba_i128 monto);"));
+    assert!(hp.contains("aba_i128 abada_patrones_mitad(aba_i128 monto);"));
 }
 
 #[test]
@@ -200,10 +200,10 @@ fn m3_binario_abi_aborta_al_llamador_mentiroso() {
 #include <stdint.h>
 typedef __int128 aba_i128;
 typedef struct { int ok; int err; aba_i128 m; } aba_res;
-aba_res abaco_dinamica_trabajo_total(const aba_i128 *, int64_t, int64_t, const aba_i128 *, int64_t, int64_t);
+aba_res abada_dinamica_trabajo_total(const aba_i128 *, int64_t, int64_t, const aba_i128 *, int64_t, int64_t);
 static aba_i128 f[3], d[5];
 int main(void) {
-    aba_res r = abaco_dinamica_trabajo_total(f, 2000, 1, d, 5, 1);
+    aba_res r = abada_dinamica_trabajo_total(f, 2000, 1, d, 5, 1);
     return r.ok ? 0 : 2;
 }
 "#,
@@ -309,7 +309,7 @@ fn m3_golden_c99_presupuesto_bit_a_bit() {
 #[test]
 fn m3_memoria_demo_gravedad_acotada() {
     let ir = load_ir("dinamica.aba");
-    let budgets = abaco_checker::ir::mem::budget(&ir);
+    let budgets = abada_checker::ir::mem::budget(&ir);
     let dg = budgets.iter().find(|b| b.fn_name == "demo_gravedad").unwrap();
     // buffers: gravedad 1×3 + retorno de calcular_dinamica<8> 8×3 = 27 celdas.
     assert_eq!(dg.cells, Some(27), "celdas de demo_gravedad");
@@ -327,8 +327,8 @@ fn m3_memoria_demo_gravedad_acotada() {
 #[test]
 fn m3_memoria_presupuesto_pequeno() {
     let ir = load_ir("presupuesto.aba");
-    let budgets = abaco_checker::ir::mem::budget(&ir);
-    let total = abaco_checker::ir::mem::module_total(&budgets).expect("módulo acotado");
+    let budgets = abada_checker::ir::mem::budget(&ir);
+    let total = abada_checker::ir::mem::module_total(&budgets).expect("módulo acotado");
     assert_eq!(total, 112, "2 funciones: (4+3) registros × 16 B, sin buffers de matriz");
 }
 

@@ -1,6 +1,6 @@
 -- ============================================================
 -- stdlib/stat.aba — std.stat: estadística exacta y flotante (M9)
--- Ábaco v0.4 · embebida en el binario (include_str!, ROM).
+-- Ábada v0.4 · embebida en el binario (include_str!, ROM).
 --
 -- Reglas de la stdlib M9/M10/M11 (además de las de M7):
 --   * M10: media y varianza son TRANSPARENTES A UNIDADES: el

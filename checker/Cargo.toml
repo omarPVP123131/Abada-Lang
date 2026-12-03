@@ -1,41 +1,41 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/abaco-domain",
-    "crates/abaco-lang",
-    "crates/abaco-syntax",
-    "crates/abaco-app",
-    "crates/abaco-ir",
-    "crates/abaco-tools",
+    "crates/abada-domain",
+    "crates/abada-lang",
+    "crates/abada-syntax",
+    "crates/abada-app",
+    "crates/abada-ir",
+    "crates/abada-tools",
 ]
 
 [workspace.package]
-version = "0.8.1"
+version = "0.8.2"
 edition = "2021"
 authors = ["Omar Palomares Velasco <@omarPVP123131>"]
 
 [package]
-name = "abaco_checker"
+name = "abada_checker"
 version.workspace = true
 edition.workspace = true
-description = "Ábaco: cadena completa del lenguaje verificado (.aba) — checker exacto + IR SSA + intérprete + backend C99 + LSP + paquetes"
+description = "Ábada: cadena completa del lenguaje verificado (.aba) — checker exacto + IR SSA + intérprete + backend C99 + LSP + paquetes"
 authors.workspace = true
 
 [lib]
-name = "abaco_checker"
+name = "abada_checker"
 path = "src/lib.rs"
 
 [[bin]]
-name = "abaco_checker"
+name = "abada_checker"
 path = "src/main.rs"
 
 [dependencies]
-abaco-domain = { path = "crates/abaco-domain" }
-abaco-lang = { path = "crates/abaco-lang" }
-abaco-syntax = { path = "crates/abaco-syntax" }
-abaco-app = { path = "crates/abaco-app" }
-abaco-ir = { path = "crates/abaco-ir" }
-abaco-tools = { path = "crates/abaco-tools" }
+abada-domain = { path = "crates/abada-domain" }
+abada-lang = { path = "crates/abada-lang" }
+abada-syntax = { path = "crates/abada-syntax" }
+abada-app = { path = "crates/abada-app" }
+abada-ir = { path = "crates/abada-ir" }
+abada-tools = { path = "crates/abada-tools" }
 
 [profile.release]
 opt-level = 2

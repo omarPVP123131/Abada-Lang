@@ -19,14 +19,14 @@
 //! exacto de celdas, C. e2e por CLI (oráculo exacto + E0802 en runtime),
 //! D. el backend C emite el helper espejo.
 
-use abaco_checker::app::check;
-use abaco_checker::domain::diag::DiagCode;
-use abaco_checker::ir::interp::parse_celda;
-use abaco_checker::syntax::parse_module;
+use abada_checker::app::check;
+use abada_checker::domain::diag::DiagCode;
+use abada_checker::ir::interp::parse_celda;
+use abada_checker::syntax::parse_module;
 
-const BIN: &str = env!("CARGO_BIN_EXE_abaco_checker");
+const BIN: &str = env!("CARGO_BIN_EXE_abada_checker");
 
-fn check_src(src: &str) -> abaco_checker::app::check::CheckOutcome {
+fn check_src(src: &str) -> abada_checker::app::check::CheckOutcome {
     let m = parse_module(src).expect("el módulo debía parsear");
     check::check_project(&m, &[], false)
 }

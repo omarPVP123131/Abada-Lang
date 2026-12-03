@@ -1,0 +1,11 @@
+[package]
+name = "abada-app"
+version.workspace = true
+edition.workspace = true
+description = "El pipeline de verificación de Ábada: entorno, inferencia con intervalos demostrados, regla de asignación, linking y stdlib ROM"
+authors.workspace = true
+
+[dependencies]
+abada-domain = { path = "../abada-domain" }
+abada-lang = { path = "../abada-lang" }
+abada-syntax = { path = "../abada-syntax" }

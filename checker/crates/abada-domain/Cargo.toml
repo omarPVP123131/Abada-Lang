@@ -1,0 +1,8 @@
+[package]
+name = "abada-domain"
+version.workspace = true
+edition.workspace = true
+description = "Las cuatro álgebras puras de Ábada (decimales exactos, intervalos, unidades, dims) + diagnósticos E0xxx + JSON mínimo"
+authors.workspace = true
+
+[dependencies]

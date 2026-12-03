@@ -1,4 +1,4 @@
-/* Generado por Ábaco M2 — backend C99 del universo Exact. NO editar a mano. */
+/* Generado por Ábada M2 — backend C99 del universo Exact. NO editar a mano. */
 /* módulo: dinamica · semántica espejo: checker/src/ir/kernel.rs (testing diferencial M2) */
 #include <stdio.h>
 #include <stdlib.h>
@@ -8,7 +8,7 @@
 /* El presupuesto de 38 dígitos (RFC-0002 §3) exige mantisas de 128 bits: */
 /* se usa la extensión __int128 de gcc/clang, documentada como decisión del MVP. */
 #if !defined(__SIZEOF_INT128__)
-#error "Ábaco M2 requiere __int128 (gcc/clang) para mantisas de hasta 38 dígitos"
+#error "Ábada M2 requiere __int128 (gcc/clang) para mantisas de hasta 38 dígitos"
 #endif
 typedef __int128 aba_i128;
 typedef unsigned __int128 aba_u128;
@@ -252,7 +252,7 @@ L1:;
 
 
 /* ABI export: calcular_dinamica (un check en la frontera) */
-void abaco_dinamica_calcular_dinamica(const aba_i128 * masas, int64_t masas_rows, int64_t masas_cols, const aba_i128 * acel, int64_t acel_rows, int64_t acel_cols, aba_i128 * out) {
+void abada_dinamica_calcular_dinamica(const aba_i128 * masas, int64_t masas_rows, int64_t masas_cols, const aba_i128 * acel, int64_t acel_rows, int64_t acel_cols, aba_i128 * out) {
     int64_t g_N_PARTICULAS = masas_rows;
     aba_mat a_masas = { masas_rows, masas_cols, masas_rows > 0 ? masas : (const aba_i128 *)0 };
     aba_mat a_acel = { acel_rows, acel_cols, acel_rows > 0 ? acel : (const aba_i128 *)0 };
@@ -261,7 +261,7 @@ void abaco_dinamica_calcular_dinamica(const aba_i128 * masas, int64_t masas_rows
 
 
 /* ABI export: masa_total (un check en la frontera) */
-aba_i128 abaco_dinamica_masa_total(const aba_i128 * masas, int64_t masas_rows, int64_t masas_cols) {
+aba_i128 abada_dinamica_masa_total(const aba_i128 * masas, int64_t masas_rows, int64_t masas_cols) {
     int64_t g_N = masas_rows;
     if (!(g_N >= 1 && g_N <= 1024)) aba_abort("frontera: la dim N sale de la cota declarada 1..1024");
     aba_mat a_masas = { masas_rows, masas_cols, masas_rows > 0 ? masas : (const aba_i128 *)0 };
@@ -270,7 +270,7 @@ aba_i128 abaco_dinamica_masa_total(const aba_i128 * masas, int64_t masas_rows, i
 
 
 /* ABI export: trabajo_total (un check en la frontera) */
-aba_res abaco_dinamica_trabajo_total(const aba_i128 * fuerzas, int64_t fuerzas_rows, int64_t fuerzas_cols, const aba_i128 * distancias, int64_t distancias_rows, int64_t distancias_cols) {
+aba_res abada_dinamica_trabajo_total(const aba_i128 * fuerzas, int64_t fuerzas_rows, int64_t fuerzas_cols, const aba_i128 * distancias, int64_t distancias_rows, int64_t distancias_cols) {
     int64_t g_N = fuerzas_rows;
     if (!(g_N == distancias_rows)) aba_abort("frontera: la dim N está ligada a valores distintos en los argumentos");
     if (!(g_N >= 1 && g_N <= 1024)) aba_abort("frontera: la dim N sale de la cota declarada 1..1024");

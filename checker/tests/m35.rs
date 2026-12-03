@@ -1,5 +1,5 @@
 //! Batería M35: ABACO AUDIT — la superficie de confianza (el destilado de
-//! `#print axioms` de Lean) + WATERMARK de assumes en abaco.lock.
+//! `#print axioms` de Lean) + WATERMARK de assumes en abada.lock.
 //!
 //! "Lo que no está demostrado no se presume" hecho comando: el audit
 //! consulta TODO lo que el manifiesto registra — huella del kernel EMBEBIDA
@@ -22,7 +22,7 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-const BIN: &str = env!("CARGO_BIN_EXE_abaco_checker");
+const BIN: &str = env!("CARGO_BIN_EXE_abada_checker");
 const AUDITORIA: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../examples/auditoria.aba");
 const CONTRATOS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../examples/contratos.aba");
 const SIMSTAT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../examples/simstat.aba");
@@ -62,7 +62,7 @@ fn paquete(tag: &str, entry: Option<&str>, helper: &str) -> PathBuf {
         "{{\n  \"pkg\": \"demo\",\n  \"version\": \"1.0.0\",\n  \"entry\": {},\n  \"deps\": [ {{ \"name\": \"helper\", \"version\": \"1.0.0\", \"path\": \"lib/helper.aba\" }} ]\n}}\n",
         entry_json
     );
-    std::fs::write(dir.join("abaco.pkg"), man).expect("manifiesto");
+    std::fs::write(dir.join("abada.pkg"), man).expect("manifiesto");
     dir
 }
 
@@ -193,7 +193,7 @@ fn m35_audit_clausura_rota_es_error() {
 
 #[test]
 fn m35_pkg_watermark_lock_exacto() {
-    use abaco_checker::tools::pkg::fnv1a64;
+    use abada_checker::tools::pkg::fnv1a64;
     let dir = paquete("wm", Some("main.aba"), HELPER);
     let (ok, report, err) = cli(&["pkg", "install", dir.to_str().expect("ruta")]);
     assert!(ok, "install debía pasar: {}{}", report, err);
@@ -210,7 +210,7 @@ fn m35_pkg_watermark_lock_exacto() {
         "{{\"pkg\":\"demo\",\"version\":\"1.0.0\",\"entries\":[{{\"name\":\"helper\",\"version\":\"1.0.0\",\"hash\":\"{}\",\"source\":\"lib/helper.aba\"}}],\"assumes\":[{{\"module\":\"helper\",\"count\":1,\"digest\":\"{}\",\"first\":\"duplica: x ≥ 1.00\"}}]}}",
         hash, digest
     );
-    let lock = std::fs::read_to_string(dir.join("abaco.lock")).expect("lock");
+    let lock = std::fs::read_to_string(dir.join("abada.lock")).expect("lock");
     assert_eq!(lock, esperado, "el lock firmado es EXACTO (determinismo completo)");
 }
 
@@ -240,7 +240,7 @@ fn m35_pkg_sin_assumes_marca_vacia() {
     let (ok, report, _) = cli(&["pkg", "install", dir.to_str().expect("ruta")]);
     assert!(ok, "{}", report);
     assert!(!report.contains("marca de assumes"), "sin agujeros no hay marca: {}", report);
-    let lock = std::fs::read_to_string(dir.join("abaco.lock")).expect("lock");
+    let lock = std::fs::read_to_string(dir.join("abada.lock")).expect("lock");
     assert!(lock.contains("\"assumes\":[]"), "{}", lock);
     let (ok, report, _) = cli(&["pkg", "verify", dir.to_str().expect("ruta")]);
     assert!(ok, "{}", report);

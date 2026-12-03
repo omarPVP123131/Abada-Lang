@@ -1,4 +1,4 @@
-//! M35 — `abaco audit`: la superficie de confianza de Ábaco (el destilado
+//! M35 — `abada audit`: la superficie de confianza de Ábada (el destilado
 //! de `#print axioms` de Lean). "Lo que no está demostrado no se presume"
 //! hecho COMANDO: el audit consulta TODO lo que el manifiesto ya registra
 //! y lo presenta como un veredicto consultable — sin posturas, sin
@@ -17,22 +17,22 @@
 //!   * estrategias — conteo de 'round / 'div / checked / saturate /
 //!     auto-descargado (minería textual del manifiesto, documentada).
 //!   * externals — llamadas `leer_csv` (superficie E0802), módulos std.*
-//!     de la ROM y estado del vendor (abaco.lock + pkg verify).
+//!     de la ROM y estado del vendor (abada.lock + pkg verify).
 //!   * rng     — std.random presente = determinismo con semilla fija.
 //!   * veredicto — CONFIANZA COMPLETA / OBLIGACIONES DECLARADAS / FALLA.
 //!
 //! Con `--prove` el audit INTENTA la descarga por intervalos exactos
 //! antes de reportar (mismo motor que el checker).
 
-use abaco_checker::app::check;
-use abaco_checker::app::link;
-use abaco_checker::lang::ast::{Expr, ExprKind, Module, Stmt, StmtKind};
-use abaco_checker::tools::pkg::fnv1a64;
+use abada_checker::app::check;
+use abada_checker::app::link;
+use abada_checker::lang::ast::{Expr, ExprKind, Module, Stmt, StmtKind};
+use abada_checker::tools::pkg::fnv1a64;
 
 /// El núcleo exacto y su espejo C, EMBEBIDOS: el binario porta la huella
 /// de lo que compiló (la confianza no se delega: se lee).
-const KERNEL_SRC: &str = include_str!("../crates/abaco-ir/src/kernel.rs");
-const BACKEND_SRC: &str = include_str!("../crates/abaco-ir/src/backend_c.rs");
+const KERNEL_SRC: &str = include_str!("../crates/abada-ir/src/kernel.rs");
+const BACKEND_SRC: &str = include_str!("../crates/abada-ir/src/backend_c.rs");
 
 /// Llamadas `leer_csv` en un módulo (recorrido completo del AST).
 fn contar_leer_csv(m: &Module) -> usize {
@@ -180,13 +180,13 @@ pub fn run(path: &str, prove: bool) -> Result<(String, bool), String> {
         .parent()
         .unwrap_or(std::path::Path::new("."))
         .to_path_buf();
-    let vendor = if dir.join(abaco_checker::tools::pkg::LOCK).exists() {
-        match abaco_checker::tools::pkg::verify(&dir) {
+    let vendor = if dir.join(abada_checker::tools::pkg::LOCK).exists() {
+        match abada_checker::tools::pkg::verify(&dir) {
             Ok(rep) => format!("lock presente · {}", rep.trim()),
             Err(e) => format!("lock presente · verify FALLA: {}", e),
         }
     } else {
-        "sin abaco.lock (no es un paquete vendorizado)".to_string()
+        "sin abada.lock (no es un paquete vendorizado)".to_string()
     };
     r.push_str(&format!(
         "externals:    csv={} · rom={} módulo(s) std.* · vendor: {}\n",

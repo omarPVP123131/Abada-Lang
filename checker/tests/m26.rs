@@ -26,14 +26,14 @@
 //! C. verificación y runtime preservados (los formateados verifican y
 //! computan idéntico), D. el CLI.
 
-use abaco_checker::app::check;
-use abaco_checker::app::link;
-use abaco_checker::lang::fmt::{fmt_module, strip_spans};
-use abaco_checker::syntax::parse_module;
+use abada_checker::app::check;
+use abada_checker::app::link;
+use abada_checker::lang::fmt::{fmt_module, strip_spans};
+use abada_checker::syntax::parse_module;
 
 const EX: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../examples");
 const STD: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/stdlib");
-const BIN: &str = env!("CARGO_BIN_EXE_abaco_checker");
+const BIN: &str = env!("CARGO_BIN_EXE_abada_checker");
 
 const EJEMPLOS: &[&str] = &[
     "analisis",
@@ -55,7 +55,7 @@ const EJEMPLOS: &[&str] = &[
 
 const ROM: &[&str] = &["linalg", "money", "random", "si", "stat"];
 
-fn parse_de(path: &str) -> abaco_checker::lang::ast::Module {
+fn parse_de(path: &str) -> abada_checker::lang::ast::Module {
     let src = std::fs::read_to_string(path).expect("leer fuente");
     parse_module(&src).expect("el corpus debía parsear")
 }
@@ -211,7 +211,7 @@ fn m26_cli_fmt() {
     // M48: el CLI conserva la trivia — el esperado sale de fmt_file (que
     // parsea Y re-emite los comentarios en su posición relativa).
     let src = std::fs::read_to_string(format!("{}/estadistica.aba", EX)).expect("leer");
-    let esperado = abaco_checker::tools::fmt::fmt_file(&src).expect("fmt_file");
+    let esperado = abada_checker::tools::fmt::fmt_file(&src).expect("fmt_file");
     let out = std::process::Command::new(BIN)
         .arg("--fmt")
         .arg(format!("{}/estadistica.aba", EX))

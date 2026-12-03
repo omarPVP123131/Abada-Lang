@@ -1,7 +1,7 @@
 //! Batería M45: ERRPROP SIMBÓLICO PURO (v0.6.3) — `f'deriv(p, v1, …, vn)`
 //! convierte el NOMBRE de una función local en VALOR: la derivada ∂f/∂p se
 //! CONSTRUYE en compile-time por reglas algebraicas exactas (única fuente:
-//! abaco-lang::deriv — el mismo motor alimenta la inferencia y la bajada a
+//! abada-lang::deriv — el mismo motor alimenta la inferencia y la bajada a
 //! IR/C) y se evalúa sustituyendo los parámetros por los argumentos, que
 //! HEREDAN la unidad del parámetro.
 //!
@@ -21,7 +21,7 @@
 
 use std::process::Command;
 
-const BIN: &str = env!("CARGO_BIN_EXE_abaco_checker");
+const BIN: &str = env!("CARGO_BIN_EXE_abada_checker");
 const DERIVADA: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../examples/derivada.aba");
 
 fn cli(args: &[&str]) -> (bool, String, String) {
@@ -41,7 +41,7 @@ fn exec(file: &str, fn_name: &str, inputs: &str) -> String {
 
 /// Corpus negativo como literales (patrón m41/m44): archivo temporal por caso.
 fn neg(name: &str, src: &str) -> (bool, String) {
-    let dir = std::env::temp_dir().join("abaco-m45-neg");
+    let dir = std::env::temp_dir().join("abada-m45-neg");
     std::fs::create_dir_all(&dir).expect("tmpdir");
     let path = dir.join(format!("{}.aba", name));
     std::fs::write(&path, src).expect("escribir corpus negativo");
@@ -297,7 +297,7 @@ end d;
 fn m45_diferencial_rust_c_bit_a_bit() {
     // --emit-c → cc (-lm) → correr: cada derivada debe dar la MISMA mantisa
     // (a la escala del tipo) que el intérprete — lower_deriv y el backend
-    // comparten el motor abaco-lang::deriv, UNA sola semántica.
+    // comparten el motor abada-lang::deriv, UNA sola semántica.
     let dir = std::env::temp_dir().join(format!("aba_m45_c_{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("dir");
     let (ok_emit, _so, se) = cli(&["--emit-c", DERIVADA, dir.to_str().expect("ruta")]);
@@ -316,7 +316,7 @@ fn m45_diferencial_rust_c_bit_a_bit() {
         ("recta_db", "10000"), // 1.0000
     ] {
         driver.push_str(&format!(
-            "    printf(\"###{} %lld\\n\", (long long)abaco_derivada_{}());\n",
+            "    printf(\"###{} %lld\\n\", (long long)abada_derivada_{}());\n",
             name, name
         ));
         let _ = esperado;
