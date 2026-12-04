@@ -145,3 +145,8 @@ formatter conserva los comentarios y es idempotente byte a byte sobre el
 corpus completo Y sobre el corpus FUZZEADO (m49f: bytes arbitrarios no
 tumbarán jamás el proceso), el texto compuesto es espejo exacto Rust/C y
 el BYTE de la frontera es indivisible (largo/byte/char/codigo, M50).
+
+## Licencia
+
+Doble licencia, como Rust: **MIT OR Apache-2.0** — usa Ábada bajo la que
+prefieras ([LICENSE-MIT](LICENSE-MIT) · [LICENSE-APACHE](LICENSE-APACHE)).

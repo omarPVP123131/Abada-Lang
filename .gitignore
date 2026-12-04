@@ -8,3 +8,8 @@ checker/target/
 *.tar.gz
 node_modules/
 *.bundle
+.ssh/
+deploy-key-abada*
+.profile
+.sudo_as_admin_successful
+docs/RELEASE-*

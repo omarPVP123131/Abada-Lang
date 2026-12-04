@@ -1,6 +1,7 @@
 [package]
 name = "abada-lang"
 version.workspace = true
+license.workspace = true
 edition.workspace = true
 description = "El AST de Ábada como datos y su forma canónica (formateador con el invariante parse∘fmt∘parse = parse)"
 authors.workspace = true

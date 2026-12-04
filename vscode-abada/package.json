@@ -4,7 +4,7 @@
   "description": "Ábada: aritmética EXACTA verificada — LSP completo (semanticTokens con comentarios y caracteres, documentSymbol, go-to-def a la stdlib ROM, formatter que conserva comentarios)",
   "version": "0.8.2",
   "publisher": "abada",
-  "license": "MIT",
+  "license": "MIT OR Apache-2.0",
   "engines": {
     "vscode": "^1.75.0"
   },
