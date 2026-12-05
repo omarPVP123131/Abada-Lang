@@ -3,7 +3,7 @@
 El respaldo del proyecto es **auditable**: cada artefacto tiene ID de Drive
 y procedimiento de recuperación probado. Política: cada cierre de hito sube
 (a) tarball ⭐ con `.git` incluido y (b) los docs que cambian como archivos
-individuales ⭐. La historia completa es **35/35 tarballs** en Drive.
+individuales ⭐. La historia completa es **36/36 tarballs** en Drive.
 
 ## 1. Tarballs (histórico completo, todos ⭐)
 
@@ -45,8 +45,47 @@ individuales ⭐. La historia completa es **35/35 tarballs** en Drive.
 | abada-v0.9.0-m52.tar.gz | `1EEia3W5Ec02ZfMxr3_aGEqkY4MDg9741` | M52 (EL CONTRATO VIAJA v0.9.0) — REEMPLAZADO por el final |
 | abada-v0.9.0-m52.tar.gz (FINAL, con CI+docs) | `1RzlIBW54i8YPc-NS3G7VTcifxpk9r69B` | M52 final: release 3 OS publicada, recovery 23ª |
 | abada-v0.9.1-m53.tar.gz | `10EclMBi-qnJwvtuufWxlQU5-N79zG7SY` | M53 (O-7 COTAS INLINE EN LA FIRMA v0.9.1) — recovery 24ª+25ª |
+| abada-v0.9.2-m54.tar.gz | `1u-QFKIWdQtIbZUS3fLA0iv7LOqs2wfjr` | M54 (SISTEMAS RÍGIDOS + AJUSTE NO LINEAL v0.9.2) — recovery 26ª |
 
-**Estado actual (M53, v0.9.1 — FINAL):** commit `076b628` (M53-bis),
+**Estado actual (M54, v0.9.2 — FINAL):** commit `0661a0d`,
+tag `v0.9.2-m54` → `0661a0d` (mismo commit: el código EXACTO del que
+salió la release), **RELEASE PUBLICADA por github-actions[bot] en
+github.com/omarPVP123131/Abada-Lang/releases/tag/v0.9.2-m54** (run #20,
+47479333835 SUCCESS a la PRIMERA) con los tres binarios verificados por
+la suite completa en los 3 OS: abada-checker-linux-x86_64.tar.gz
+(1,113,072 B, sha256 5126237d…), abada-checker-macos-aarch64.tar.gz
+(985,832 B, sha256 989cd7db…), abada-checker-windows-x86_64.zip
+(4,874,240 B, sha256 77473984…). CI verde sobre 0661a0d (#21,
+47479333685).
+suite 719/719 `--workspace` (m54 añade 21), **0 warnings en build Y
+tests frescos**, humo 31/31 (rigido.aba 30º, cinetica.aba 31º), m54
+determinista ×2. **M54: LA ESTABILIDAD SE DEMUESTRA Y EL SISTEMA NO
+LINEAL SE RESUELVE EXACTO** — std.ode gana la FAMILIA IMPLÍCITA (Euler
+hacia atrás en forma cerrada: den = 1+k·h ≥ 1 DEMOSTRADO por intervalo
+— A-estable POR TIPO; el sistema 2×2 de dos tanques por Cramer exacto
+con det en checked y el total y+v CONSERVADO; pasos adaptativos con el
+estimador de paso doble EXACTO y presupuesto acotado demostrable) y
+std.fit gana el ajuste NO LINEAL (Michaelis-Menten en forma cerrada por
+eliminación por cociente: cero iteraciones; colineales → E0601; df = 0
+DECLARADO). EL PAR DE ESTABILIDAD: a z=4 el RK4 multiplica ×5 y
+evoluciona<12> es Err(E0501) mientras el implícito divide ÷5 y
+evoluciona_implicita<12> = 0.000000409600 EXACTO. RFC-0002 y REFERENCIA
+SIN CAMBIOS: M54 no toca reglas de tipado ni sintaxis — es la ROM que
+crece. Hallazgo de la frontera del checked: el DESTINO de checked() es
+el RETORNO de la función (o el var anotado) — los cocientes se hacen a
+la escala del reporte (§3.6, el orden normativo). Recovery 26ª PROBADA
+sobre ESTE tarball (build 14.37s, 719/719, 0 warnings, porcelain 0,
+oráculos rigido+cinetica intactos). LECCIÓN del reset #5 del sandbox
+(2026-12-05, entre M53-final y M54): el reset restauró /home/user de un
+snapshot VIEJO — .git volvió a la era M51 y TODO el trabajo M52+M53
+apareció como diff sin commit; además perdió ~/.cargo/bin/+x, el
+remote origin y la identidad git. La recuperación fue determinista en
+minutos: el trabajo M54 se salvó a /tmp, el .git se reconstruyó desde
+el BUNDLE local (git fetch abada-github.bundle + reset --hard 290b900)
+y el remoto confirmó la verdad (main = 290b900). La triple capa
+workspace + tarball ⭐ + bundle PAGÓ — de nuevo.
+
+**M53 (v0.9.1 — release publicada):** commit `076b628` (M53-bis),
 tag `v0.9.1-m53` → `000b458` (el código EXACTO del que salió la release),
 **RELEASE PUBLICADA por github-actions[bot] en
 github.com/omarPVP123131/Abada-Lang/releases/tag/v0.9.1-m53** (run #18,
@@ -200,13 +239,21 @@ ESPEJO, probado bit a bit con gcc); recovery 11ª PROBADA.
 
 | Documento | ID de Drive |
 |---|---|
-| README-v0.9.1-m53.md | `1NzOWMM1jID4MRzR8b-P9jyVus6dqBgqe` |
-| ARQUITECTURA-v0.9.1-m53.md | `1KACBQqaZ3lQtVSxM_svYD_Z2lwh7Qsth` |
-| GOLDEN-CORPUS-v1-m53.md | `1ANA1GA8xjsNe-2XUXWmk6i6U4cCosnZJ` |
-| EVALUACION-MADUREZ-v0.4-m53.md | `1NZIPplvifqBGRq4T5lvsjUWlQghyvcfA` |
-| RFC-0002-v0.3.50-m53.md | `1PZMbRtuUmnLDSWc5gRl7_JsrvD-RAjAG` |
-| CAMINO-1.0.md (estado M53) | `1i7RN5k77ZDCq_kddTAdNUKxFSUc7R51D` |
-| abada-lang-0.9.1.vsix | `17Z2mOEPTUCxC3WheGwL3kyLHo0UZV_DW` |
+| README-v0.9.2-m54.md | `1l9JJbdI_SMbl73IPpMGKe8fGFJLl6_Wg` |
+| ARQUITECTURA-v0.9.2-m54.md | `1wxS2c3TRKnzgMidm6gA0Kg-mMt3N6EdB` |
+| GOLDEN-CORPUS-v1-m54.md | `1OnlgPMgreQT7s035IzaB6opYsaMg2dJD` |
+| EVALUACION-MADUREZ-v0.4-m54.md | `1pblK_iY-sJ3DDFrjQrneb3oY9Acu3pS5` |
+| CAMINO-1.0.md (estado M54) | `1n03ogt258pxy13ZZ4sf3LqirfRJQTZea` |
+| abada-lang-0.9.2.vsix | `1ZE1kWRZUMbIbXS4Bn3jHLzLAsSlzlgoV` |
+| abada-v0.9.2-m54.tar.gz | `1u-QFKIWdQtIbZUS3fLA0iv7LOqs2wfjr` |
+| MANIFIESTO-BACKUP-v0.9.2-m54.md | (este archivo, v10.7) |
+| README-v0.9.1-m53.md | `1NzOWMM1jID4MRzR8b-P9jyVus6dqBgqe` (PAPELERA desde M54) |
+| ARQUITECTURA-v0.9.1-m53.md | `1KACBQqaZ3lQtVSxM_svYD_Z2lwh7Qsth` (PAPELERA desde M54) |
+| GOLDEN-CORPUS-v1-m53.md | `1ANA1GA8xjsNe-2XUXWmk6i6U4cCosnZJ` (PAPELERA desde M54) |
+| EVALUACION-MADUREZ-v0.4-m53.md | `1NZIPplvifqBGRq4T5lvsjUWlQghyvcfA` (PAPELERA desde M54) |
+| RFC-0002-v0.3.50-m53.md | `1PZMbRtuUmnLDSWc5gRl7_JsrvD-RAjAG` (SIN REEMPLAZO: M54 no cambia reglas; sigue vigente) |
+| CAMINO-1.0.md (estado M53) | `1i7RN5k77ZDCq_kddTAdNUKxFSUc7R51D` (PAPELERA desde M54) |
+| abada-lang-0.9.1.vsix | `17Z2mOEPTUCxC3WheGwL3kyLHo0UZV_DW` (PAPELERA desde M54) |
 | abada-v0.9.1-m53.tar.gz | `10EclMBi-qnJwvtuufWxlQU5-N79zG7SY` |
 | MANIFIESTO-BACKUP-v0.9.1-m53.md | (este archivo, v10.6) |
 | README-v0.9.0-m52.md | `15oBUC3bHIgaQiJSYzIKSHE_C8vpET8M4` (PAPELERA desde M53; recuperable del tarball m52) |
@@ -350,8 +397,8 @@ curl -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable --profil
 source ~/.cargo/env
 
 # 2. historial completo desde el ÚLTIMO tarball (incluye .git)
-tar xzf abada-v0.9.1-m53.tar.gz -C /home/user .git
-git log --oneline -1   # 076b628 M53-bis (v0.9.1) — O-7 cotas inline + gate fresco
+tar xzf abada-v0.9.2-m54.tar.gz -C /home/user .git
+git log --oneline -1   # 0661a0d M54 (v0.9.2) — sistemas rígidos + ajuste no lineal
 
 # 3. rebuild y verificación
 cd checker && cargo build --release --workspace
@@ -363,6 +410,21 @@ Probado: el árbol restaurado coincide **byte a byte** con el commit
 persisten en el workspace local — la historia tiene redundancia doble
 (local + Drive) y los docs viven en TRES capas: workspace, tarball y
 archivo individual ⭐.
+
+**Actualizado hasta M54 (v0.9.2):** docs individuales m54 en Drive ⭐ —
+README-v0.9.2-m54.md `1l9JJbdI_SMbl73IPpMGKe8fGFJLl6_Wg` ·
+ARQUITECTURA-v0.9.2-m54.md `1wxS2c3TRKnzgMidm6gA0Kg-mMt3N6EdB` ·
+GOLDEN-CORPUS-v1-m54.md `1OnlgPMgreQT7s035IzaB6opYsaMg2dJD` ·
+EVALUACION-MADUREZ-v0.4-m54.md `1pblK_iY-sJ3DDFrjQrneb3oY9Acu3pS5` ·
+CAMINO-1.0.md `1n03ogt258pxy13ZZ4sf3LqirfRJQTZea` ·
+abada-lang-0.9.2.vsix `1ZE1kWRZUMbIbXS4Bn3jHLzLAsSlzlgoV` ·
+abada-v0.9.2-m54.tar.gz `1u-QFKIWdQtIbZUS3fLA0iv7LOqs2wfjr` (md5
+5a63ecc6…, recovery 26ª) ·
+MANIFIESTO-BACKUP-v0.9.2-m54.md — este archivo (v10.7).
+RFC-0002 v0.3.50 sigue VIGENTE sin reemplazo (M54 no cambia reglas de
+tipado). Los individuales m53 (README/ARQUITECTURA/GOLDEN/EVALUACION/
+CAMINO/VSIX 0.9.1) pasan a PAPELERA en el cierre de M54 — recuperables
+byte a byte del tarball abada-v0.9.1-m53.tar.gz; no reutilizar IDs.
 
 **Actualizado hasta M53 (v0.9.1):** docs individuales m53 en Drive ⭐ —
 README-v0.9.1-m53.md `1NzOWMM1jID4MRzR8b-P9jyVus6dqBgqe` ·
@@ -394,10 +456,14 @@ MANIFIESTO-BACKUP-v0.9.0-m52.md — este archivo (v10.4).
 MANIFIESTO-BACKUP-v0.9.0-m52-FINAL.md — v10.5: release publicada 3 OS,
 recovery 23ª, tarball FINAL (nuevo upload; el v10.4 tarball
 `1EEia3W5Ec02ZfMxr3_aGEqkY4MDg9741` pasa a PAPELERA — no reutilizar).
-MANIFIESTO-BACKUP-v0.9.1-m53.md — v10.6 (este): release v0.9.1-m53
+MANIFIESTO-BACKUP-v0.9.1-m53.md — v10.6: release v0.9.1-m53
 publicada (run #18 SUCCESS, 3 OS), recovery 24ª (destapa warning fresco)
 y 25ª (verde sobre el tarball final 076b628), M53-bis (Drop del Editor
 LSP en m53 + Cargo.lock 0.9.1), individuales m53 ⭐ y m52 a papelera.
+MANIFIESTO-BACKUP-v0.9.2-m54.md — v10.7 (este): release v0.9.2-m54
+publicada a la PRIMERA (run #20 SUCCESS, 3 OS), recovery 26ª, reset #5
+del sandbox superado con el BUNDLE local (la triple capa pagó),
+individuales m54 ⭐ y m53 a papelera.
 
 **Hasta M51 (v0.8.2):** docs individuales m51 en Drive ⭐ —
 README-v0.8.2-m51.md `1He8Zagp8IneEguwvEgYf3RmonPHXyvRg` ·
