@@ -42,9 +42,25 @@ individuales ⭐. La historia completa es **34/34 tarballs** en Drive.
 | abaco-v0.8.0-m49.tar.gz | `1mrNftqI_413DQkZShBWaUVN2MD0-e0nh` | M49 (postcondición + VSIX + fuzz v0.8.0) |
 | abaco-v0.8.1-m50.tar.gz | `1g2b2A4u1RWerGe0NY-rsUDROlsb96s1h` | M50 (Char + strings v0.8.1) |
 | abada-v0.8.2-m51.tar.gz | `1cpvDj8bcaekSnMzae-EDqO7YEi-oHcFX` | M51 (RENOMBRE Ábaco→Ábada v0.8.2) |
-| abada-v0.9.0-m52.tar.gz | `1EEia3W5Ec02ZfMxr3_aGEqkY4MDg9741` | M52 (EL CONTRATO VIAJA v0.9.0) |
+| abada-v0.9.0-m52.tar.gz | `1EEia3W5Ec02ZfMxr3_aGEqkY4MDg9741` | M52 (EL CONTRATO VIAJA v0.9.0) — REEMPLAZADO por el final |
+| abada-v0.9.0-m52.tar.gz (FINAL, con CI+docs) | (ID del nuevo upload — ver abajo) | M52 final: release 3 OS publicada, recovery 23ª |
 
-**Estado actual (M52, v0.9.0):** commit `4bcef56`, tag `v0.9.0-m52`,
+**Estado actual (M52, v0.9.0 — FINAL):** commit `0c8a8e0` (docs),
+tag `v0.9.0-m52` → `c5499c3` (el código de la RELEASE),
+**RELEASE PUBLICADA por github-actions[bot] en
+github.com/omarPVP123131/Abada-Lang/releases/tag/v0.9.0-m52** con los
+tres binarios verificados por la suite completa en los 3 OS:
+abada-checker-linux-x86_64.tar.gz (1,108,975 B,
+sha256 8ced34ee…), abada-checker-macos-aarch64.tar.gz (981,358 B,
+sha256 7c9b6cf6…), abada-checker-windows-x86_64.zip (4,853,760 B,
+sha256 ae9ee7d2…). El CI REAL (16 corridas hasta el verde) destapó y
+arregló 9 clases de no-portabilidad: working-directory de los
+workflows, path duro /home/user en m49f, carreras de archivos temp
+(m25/m48/m49/m52), CRLF de checkout (.gitattributes `* -text`), CRT
+\r\n de Windows en los e2e C, URIs LSP canónicos (ruta_a_uri + m27/m29),
+paths en fuentes .aba (m30) y manifiestos JSON (m46/m52), empaquetado
+(cd dist + Windows=zip). Recovery 23ª PROBADA (build 15.27s, 680/680,
+oráculos intactos).
 suite 680/680 `--workspace` (m52 añade 14), 0 warnings, humo 29/29 —
 **EL CONTRATO VIAJA**: el paquete registra su contrato (props/ensures/
 assume) en el índice y la inmutabilidad de la versión se extiende a él
@@ -271,7 +287,7 @@ ESPEJO, probado bit a bit con gcc); recovery 11ª PROBADA.
 · RFC-0003 `1clE27PpyHW8tQsBQYNdvkFCJ0kVD6O4wVZ33S7jbQ-s` — Docs vivos;
 desde M48 el sync es por ARCHIVO ⭐ con byte-parity garantizada.)
 
-## 4. Procedimiento de recuperación (PROBADO en M33, M35, M36–M52 y M51 ×5)
+## 4. Procedimiento de recuperación (PROBADO en M33, M35, M36–M52 y M51 ×6)
 
 LECCIÓN de la recovery 20ª (reset #3 del sandbox, 2026-11-27): la papelera
 de Drive PURGA a los 30 días — un artefacto ⭐ en papelera NO es respaldo
@@ -290,7 +306,7 @@ source ~/.cargo/env
 
 # 2. historial completo desde el ÚLTIMO tarball (incluye .git)
 tar xzf abada-v0.9.0-m52.tar.gz -C /home/user .git
-git log --oneline -1   # 4bcef56 M52 (v0.9.0) — EL CONTRATO VIAJA
+git log --oneline -1   # 0c8a8e0 M52 (v0.9.0) — EL CONTRATO VIAJA + CI 3 OS
 
 # 3. rebuild y verificación
 cd checker && cargo build --release --workspace
@@ -312,7 +328,10 @@ RFC-0002-v0.3.49-m52.md `1aAgWVXEBH5LfSQd3nqlxAUrtI-TSZxYl` ·
 CAMINO-1.0.md `14dxlnXB7pe4OPpiyXrgm8x0je8_H0v4d` ·
 abada-lang-0.9.0.vsix `1D4iJS40l-sQ2xVlw-mkX6GqsjwhscQVU` ·
 abada-v0.9.0-m52.tar.gz `1EEia3W5Ec02ZfMxr3_aGEqkY4MDg9741` ·
-MANIFIESTO-BACKUP-v0.9.0-m52.md — este archivo.
+MANIFIESTO-BACKUP-v0.9.0-m52.md — este archivo (v10.4).
+MANIFIESTO-BACKUP-v0.9.0-m52-FINAL.md — v10.5: release publicada 3 OS,
+recovery 23ª, tarball FINAL (nuevo upload; el v10.4 tarball
+`1EEia3W5Ec02ZfMxr3_aGEqkY4MDg9741` pasa a PAPELERA — no reutilizar).
 
 **Hasta M51 (v0.8.2):** docs individuales m51 en Drive ⭐ —
 README-v0.8.2-m51.md `1He8Zagp8IneEguwvEgYf3RmonPHXyvRg` ·
