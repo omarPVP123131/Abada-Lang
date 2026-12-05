@@ -12,15 +12,32 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
+      - name: checkout sin conversión de líneas (byte-honesto)
+        run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - name: Suite completa (--workspace)
-        run: cargo test --release --workspace
+      - name: Suite completa (--workspace, el workspace vive en checker/)
+        working-directory: checker
+        shell: bash
+        run: |
+          set +e
+          cargo test --release --workspace 2>&1 | tee suite.log
+          RC=${PIPESTATUS[0]}
+          set -e
+          if [ "$RC" -ne 0 ]; then
+            MSG=$(tail -c 900 suite.log | sed ':a;N;$!ba;s/\n/%0A/g')
+            echo "::error::$MSG"
+            exit "$RC"
+          fi
       - name: Build sin warnings (0 tolerancia)
+        working-directory: checker
         run: |
           cargo build --release --workspace 2>&1 | tee build.log
           ! grep -q "warning" build.log
       - name: Humo (--exec)
+        working-directory: checker
         run: |
-          ./target/release/abada_checker --exec examples/caida.aba d_hi '[]'
+          ./target/release/abada_checker --version
+          ./target/release/abada_checker --exec ../examples/caida.aba d_hi '[]'
+          ./target/release/abada_checker --exec ../examples/textos.aba el_orden '[]'
