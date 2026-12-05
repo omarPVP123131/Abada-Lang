@@ -122,15 +122,18 @@ fn m49_fuzz_truncado_token_a_token() {
 #[test]
 fn m49_bench_oraculo_caida_ok() {
     // el bench M18 sobre el 28º cliente: ns/iter medidos, sin panic
+    let caida = format!("{}/caida.aba", EX);
     let (ok, out, err) = cli(&[
         "--bench",
-        "/home/user/examples/caida.aba",
+        caida.as_str(),
         "d_hi",
         "3",
     ]);
     assert!(ok, "bench debía correr: {}{}", out, err);
     assert!(out.contains("ns/iter") || err.contains("ns/iter"), "{} {}", out, err);
 }
+
+const EX: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../examples");
 
 fn cli(args: &[&str]) -> (bool, String, String) {
     let out = std::process::Command::new(env!("CARGO_BIN_EXE_abada_checker"))

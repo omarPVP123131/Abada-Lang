@@ -231,10 +231,12 @@ const CSTR_SRC: &str = concat!(
 
 #[test]
 fn m49_cstr_param_passthrough_interp() {
-    let f = "/tmp/m49_cstr.aba";
+    let f = std::env::temp_dir().join("m49_cstr.aba");
+    let f = f.to_str().unwrap();
     std::fs::write(f, CSTR_SRC).expect("escribir fuente");
-    std::fs::create_dir_all("/tmp/m49_cstr_out").expect("outdir");
-    let (ok, out, err) = cli(&["--emit-c", f, "/tmp/m49_cstr_out"]);
+    let outdir = std::env::temp_dir().join("m49_cstr_out");
+    std::fs::create_dir_all(&outdir).expect("outdir");
+    let (ok, out, err) = cli(&["--emit-c", f, outdir.to_str().unwrap()]);
     assert!(ok, "emit-c debía pasar: {}{}", out, err);
     // el intérprete compone con la cadena entrante
     let (ok2, out2, err2) = cli(&["--emit-ir", f]);
@@ -243,7 +245,8 @@ fn m49_cstr_param_passthrough_interp() {
 
 #[test]
 fn m49_cstr_param_espejo_c() {
-    let f = "/tmp/m49_cstr.aba";
+    let f = std::env::temp_dir().join("m49_cstr.aba");
+    let f = f.to_str().unwrap();
     std::fs::write(f, CSTR_SRC).expect("escribir fuente");
     let dir = std::env::temp_dir().join(format!("aba_m49_c_{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("dir");
@@ -282,12 +285,14 @@ fn m49_cstr_param_espejo_c() {
 #[test]
 fn m49_cstr_param_abi_const_char() {
     // el ABI declara el parámetro como `const char *` (frontera honesta)
-    let f = "/tmp/m49_cstr.aba";
+    let f = std::env::temp_dir().join("m49_cstr.aba");
+    let f = f.to_str().unwrap();
     std::fs::write(f, CSTR_SRC).expect("escribir fuente");
-    std::fs::create_dir_all("/tmp/m49_cstr_out2").expect("outdir2");
-    let (ok, out, err) = cli(&["--emit-c", f, "/tmp/m49_cstr_out2"]);
+    let outdir2 = std::env::temp_dir().join("m49_cstr_out2");
+    std::fs::create_dir_all(&outdir2).expect("outdir2");
+    let (ok, out, err) = cli(&["--emit-c", f, outdir2.to_str().unwrap()]);
     assert!(ok, "emit-c: {}{}", out, err);
-    let h = std::fs::read_to_string("/tmp/m49_cstr_out2/mb49.h").expect("header");
+    let h = std::fs::read_to_string(outdir2.join("mb49.h")).expect("header");
     assert!(
         h.contains("abada_mb49_saluda(const char * nombre)"),
         "ABI const char *: {}",
