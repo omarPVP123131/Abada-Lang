@@ -169,3 +169,182 @@ begin
     end loop;
     return checked(y);
 end evoluciona;
+
+-- ══════════════════════════════════════════════════════════════════════════
+-- M54 — SISTEMAS RÍGIDOS: LA FAMILIA IMPLÍCITA (EL PASO QUE NO EXPLOTA)
+-- ══════════════════════════════════════════════════════════════════════════
+-- El rígido vive en z = k·h GRANDE, y ahí el RK4 MIENTE: |P(z)| = |1 − z +
+-- z²/2 − z³/6 + z⁴/24| supera 1 para z > 2.785… y el paso explota (en el
+-- corpus: P(4) = 5 EXACTO → el RK4 MULTIPLICA ×5 un decaimiento; el paso
+-- implícito al mismo z Divide ÷5). Euler IMPLÍCITO (hacia atrás) resuelve
+-- su ecuación EN FORMA CERRADA para los modelos lineales canónicos:
+--   decaimiento   y' = −k·y        → y₁ = y₀/(1 + k·h)
+--   enfriamiento  y' = −k(y − T)   → y₁ = (y₀ + k·h·T)/(1 + k·h)
+--   dos tanques   y' = −a·y + b·v  → (I − hA)·u₁ = u₀ por CRAMER 2×2:
+--                 v' =  b·y − a·v     p = 1 + a·h, q = b·h, det = p² − q²,
+--                                     y₁ = (y₀·p + v₀·q)/det,
+--                                     v₁ = (q·y₀ + v₀·p)/det
+-- UN solo redondeo por paso (el 'div a escala 12/6 — la misma política
+-- declarada del RK4, una redondez menos: la forma cerrada no tiene Σk).
+-- EL TEOREMA DE LA ESTABILIDAD, demostrado por intervalo: den = 1 + k·h
+-- ∈ [1.0000, 401.0000] EXCLUYE el 0 → el divisor NUNCA es 0 y el paso
+-- DECAE para TODO z ≥ 0 — el implícito es A-estable POR TIPO, no por fe.
+-- La det del sistema SÍ puede anularse (b·h = 1 + a·h: el intercambio
+-- empata la relajación) → su división va en checked: Err(E0601) honesto.
+-- Oráculos: z = 4 → 20.000000000000 (RK4: 500.000000000000 — explota);
+-- z = 0.25 → 80 → 64 → 51.2 → 40.96 EXACTOS (la cadena (4/5)^C);
+-- tanques a=b=0.50, h=1.00: (100,0) → (75,25) → (62.5,37.5) → … →
+-- (53.125, 46.875) en C=4 — el equilibrio 50/50 EXACTO y conservado.
+--
+-- PASOS ADAPTATIVOS: el estimador de paso DOBLE — un paso h contra dos
+-- de h/2; la diferencia |y_h − y_h/2| es el error local EXACTO (una
+-- resta, cero redondeos). El bucle adaptativo es DEMOSTRABLE porque es
+-- `for` acotado: cada ronda o ENCOGE el paso a la mitad ('div(2) exacto)
+-- o ACEPTA y avanza. Presupuesto honesto: C rondas de trabajo; el paso
+-- nunca agranda (subconjunto honesto del control adaptativo completo).
+-- Oráculo: y₀=100, k=0.50, h₀=8.00, tol=1.0 → 4 encogimientos (8→0.5) y
+-- aceptación en la ronda 5 → 80.000000000000; C=6 → 64.000000000000.
+--
+-- Tipos propios: el rígido necesita z GRANDE (TasaR/PasoR hasta 20.00 →
+-- z ≤ 400) y el sistema usa Tanque a escala 6 (el presupuesto manda:
+-- p² ya gasta — D15F8 en det y D22F10 en el numerador).
+
+type TasaR = Decimal<4, 2> where 0.00 .. 20.00;
+type PasoR = Decimal<4, 2> where 0.00 .. 20.00;
+type TasaS = Decimal<3, 2> where 0.00 .. 2.00;
+type PasoS = Decimal<3, 2> where 0.00 .. 2.00;
+type Tanque = Decimal<14, 6> where -999999.999999 .. 999999.999999;
+
+-- ── Euler implícito: decaimiento. y₁ = y₀/(1 + k·h) ─────────────────────
+-- den ≥ 1 DEMOSTRADO por el intervalo → 'div sin veneno. El único
+-- redondeo del paso es el 'div a escala 12.
+-- Oráculo: y₀=100, z=4 → 20.000000000000 · z=0.25 → 80.000000000000.
+export function paso_implicito_decaimiento (y : Estado, k : TasaR, h : PasoR) -> Result<Estado>
+is
+begin
+    let den = 1 + k * h;
+    return checked(y 'div(den, 12, half_even));
+end paso_implicito_decaimiento;
+
+-- ── Euler implícito: enfriamiento. y₁ = (y₀ + z·T)/(1 + z) ──────────────
+-- Oráculo: y₀=90, T=20, z=0.25 → (90 + 5)/1.25 = 76.000000000000.
+export function paso_implicito_enfriamiento (y : Estado, t_amb : Ambiente, k : TasaR, h : PasoR) -> Result<Estado>
+is
+begin
+    let den = 1 + k * h;
+    let num = y + (k * h) * t_amb;
+    return checked(num 'div(den, 12, half_even));
+end paso_implicito_enfriamiento;
+
+-- ── Dos tanques acoplados (el SISTEMA rígido 2×2 por Cramer) ────────────
+-- El intercambio conserva el total: y₁ + v₁ = y₀ + v₀ (la suma de las
+-- dos filas de Cramer) — el corpus lo muestra: 100 → 75+25 → 62.5+37.5.
+-- det puede ser 0 (b·h = 1 + a·h) → checked: Err(E0601) honesto.
+-- Oráculo: a=b=0.50, h=1.00 → p=1.5, q=0.5, det=2.0 → (75.000000, 25.000000).
+export function paso_sistema_y (y : Tanque, v : Tanque, a : TasaS, b : TasaS, h : PasoS) -> Result<Tanque>
+is
+begin
+    let p   = 1 + a * h;
+    let q   = b * h;
+    let det = p * p - q * q;
+    let num = y * p + v * q;
+    return checked((num'round(6, half_even))'div(det, 6, half_even));
+end paso_sistema_y;
+
+export function paso_sistema_v (y : Tanque, v : Tanque, a : TasaS, b : TasaS, h : PasoS) -> Result<Tanque>
+is
+begin
+    let p   = 1 + a * h;
+    let q   = b * h;
+    let det = p * p - q * q;
+    let num = q * y + v * p;
+    return checked((num'round(6, half_even))'div(det, 6, half_even));
+end paso_sistema_v;
+
+-- ── La evolución del sistema: C pasos de Cramer, lazo demostrable ───────
+-- Los DOS nuevos estados salen del MISMO (y, v): los temps son la
+-- honestidad del paso (avanzar uno y calcular el otro con el nuevo es la
+-- trampa clásica del sistema acoplado). Dos puertas (y y v) porque el
+-- lenguaje v0.5 no tiene tuplas — cada una itera el mismo lazo.
+-- Oráculo: (100, 0), C=4 → y=53.125000 · v=46.875000.
+export function evoluciona_sistema<C : Dim in 1..32> (y0 : Tanque, v0 : Tanque, a : TasaS, b : TasaS, h : PasoS) -> Result<Tanque>
+is
+begin
+    var y  : Tanque = y0;
+    var v  : Tanque = v0;
+    var yn : Tanque = 0.000000;
+    var vn : Tanque = 0.000000;
+    for i in 1..C loop
+        yn := paso_sistema_y(y, v, a, b, h)?;
+        vn := paso_sistema_v(y, v, a, b, h)?;
+        y  := yn;
+        v  := vn;
+    end loop;
+    return checked(y);
+end evoluciona_sistema;
+
+export function evoluciona_sistema_v<C : Dim in 1..32> (y0 : Tanque, v0 : Tanque, a : TasaS, b : TasaS, h : PasoS) -> Result<Tanque>
+is
+begin
+    var y  : Tanque = y0;
+    var v  : Tanque = v0;
+    var yn : Tanque = 0.000000;
+    var vn : Tanque = 0.000000;
+    for i in 1..C loop
+        yn := paso_sistema_y(y, v, a, b, h)?;
+        vn := paso_sistema_v(y, v, a, b, h)?;
+        y  := yn;
+        v  := vn;
+    end loop;
+    return checked(v);
+end evoluciona_sistema_v;
+
+-- ── La evolución implícita: C pasos con UN redondeo declarado ───────────
+-- Oráculo: z = 0.25 (k=0.50, h=0.50): C=1 → 80.000000000000,
+-- C=2 → 64.000000000000, C=3 → 51.200000000000, C=4 → 40.960000000000 —
+-- la cadena (4/5)^C EXACTA a escala 12 (5^C divide: exacto hasta C=12).
+export function evoluciona_implicita<C : Dim in 1..32> (y0 : Estado, k : TasaR, h : PasoR) -> Result<Estado>
+is
+begin
+    var y : Estado = y0;
+    for i in 1..C loop
+        y := paso_implicito_decaimiento(y, k, h)?;
+    end loop;
+    return checked(y);
+end evoluciona_implicita;
+
+-- ── El estimador de paso doble: |y_h − y_h/2 (dos pasos)| EXACTO ────────
+-- La resta es exacta (afín: y − y cancela el símbolo de ruido); el
+-- dominio del resultado es el DOBLE del estado → tipo propio D21F12.
+export function error_local (y_uno : Estado, y_dos : Estado) -> Decimal<21, 12>
+is
+begin
+    return (y_uno - y_dos)'abs();
+end error_local;
+
+-- ── El presupuesto adaptativo: C rondas, encoger o aceptar ──────────────
+-- tol es el umbral del error local (estimador de paso doble), escala 6. Cada ronda
+-- es DEMOSTRABLE: for acotado + if con asignaciones acotadas por sus
+-- tipos. Oráculo (y₀=100, k=0.50, h₀=8.00, tol=1.000000): las rondas 1–4
+-- encogen (8→4→2→1→0.5; e = 8.88…, 8.33…, 5.55…, 2.66… > tol) y la
+-- ronda 5 acepta (e = 0.987654320988 ≤ tol) → 80.000000000000.
+type Toler = Decimal<8, 6> where 0.000001 .. 99.000000;
+
+export function evoluciona_adaptiva<C : Dim in 1..16> (y0 : Estado, k : TasaR, h : PasoR, tol : Toler) -> Result<Estado>
+is
+begin
+    var y  : Estado = y0;
+    var hp : PasoR  = h;
+    for i in 1..C loop
+        let y_uno  = paso_implicito_decaimiento(y, k, hp)?;
+        let y_med1 = paso_implicito_decaimiento(y, k, (hp 'div(2, 2, half_even)))?;
+        let y_med2 = paso_implicito_decaimiento(y_med1, k, (hp 'div(2, 2, half_even)))?;
+        let e      = error_local(y_uno, y_med2);
+        if e > tol then
+            hp := (hp 'div(2, 2, half_even));
+        else
+            y := y_uno;
+        end if;
+    end loop;
+    return checked(y);
+end evoluciona_adaptiva;

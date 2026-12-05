@@ -193,6 +193,33 @@ exhibió tres fugas históricas que se corrigieron en el momento:
   go-to-def a la stdlib real, formatter que conserva la trivia. El MISMO
   binario del CI verifica en el editor (sin servidores "lite").
 
+### Sistemas rígidos y el ajuste no lineal (M54)
+
+* **La familia implícita de std.ode**: Euler hacia atrás con la ecuación
+  implícita resuelta EN FORMA CERRADA sobre Decimal — un solo redondeo
+  por paso (el 'div a escala declarada) y el divisor DEMOSTRADO ≠ 0 por
+  intervalo (1 + k·h ≥ 1): el paso es A-estable POR TIPO. El sistema
+  lineal 2×2 (dos tanques acoplados) se resuelve por Cramer exacto con
+  det en checked (det = 0 → Err(E0601)); los dos nuevos estados salen
+  del MISMO estado viejo (la honestidad del paso acoplado) y el total
+  y+v se conserva — la identidad de las filas de Cramer.
+* **Los pasos adaptativos demostrables**: el estimador de paso doble
+  |y_h − y_h/2| es EXACTO (una resta, aritmética afín) y el bucle
+  adaptativo es un `for` acotado — cada ronda encoje el paso a la mitad
+  ('div(2) exacto) o acepta y avanza. Presupuesto honesto: C rondas de
+  trabajo; el paso nunca agranda.
+* **El par de estabilidad**: a z = k·h = 4 el RK4 multiplica ×5 por paso
+  (P(4) = 5 EXACTO) y `evoluciona<12>` sale del dominio del estado →
+  Err(E0501) por el canal honesto; el implícito divide ÷5 y
+  `evoluciona_implicita<12>` = 100/5¹² EXACTO. La lección entera en un
+  par de oráculos: la estabilidad no se promete, se DEMUESTRA.
+* **El ajuste no lineal de std.fit**: Michaelis-Menten v = a·s/(b+s) con
+  dos puntos — la eliminación por cociente resuelve el sistema NO lineal
+  EXACTO en forma cerrada (cero iteraciones; la promesa «Newton exacto»
+  se entrega mejor). El denominador colineal va en checked (E0601, el
+  veneno de la recta M38); el divisor s₁ > 0 está DEMOSTRADO; df = 0 se
+  DECLARA (el ajuste interpola — no se fingen grados de libertad).
+
 ### Cotas inline en la firma (M53, O-7)
 
 * La cota `where lo .. hi` vive INLINE en la posición de tipo (parámetro,

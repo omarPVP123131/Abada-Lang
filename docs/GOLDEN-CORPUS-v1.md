@@ -1621,3 +1621,44 @@ VISIBLE) y fmt idempotente conservándolas. E0201 cota invertida.
 
 Suite: 698 tests verdes --workspace (m53 añade 18); 0 warnings; humo 29/29
 (textos.aba, el 29º cliente).
+
+## M54 — SISTEMAS RÍGIDOS + AJUSTE NO LINEAL (v0.9.2, 2026-12-05)
+
+La sexta pieza de la lección mathlib, en dos frentes, certificada con 21
+tests (m54):
+
+**std.ode — la FAMILIA IMPLÍCITA (el paso que NO explota)**: Euler hacia
+atrás con la ecuación implícita resuelta EN FORMA CERRADA sobre Decimal,
+UN solo redondeo por paso (el 'div a escala 12/6): decaimiento
+y₁ = y₀/(1+k·h) con den ≥ 1 DEMOSTRADO por el intervalo (el divisor
+nunca es 0 — A-estable POR TIPO), enfriamiento y₁ = (y₀+z·T)/(1+z), el
+SISTEMA 2×2 de dos tanques por CRAMER exacto (p = 1+a·h, q = b·h,
+det = p²−q² en checked: det = 0 → Err(E0601) honesto; el total y+v SE
+CONSERVA — 100 → 75+25 → 62.5+37.5 → 53.125+46.875) y los PASOS
+ADAPTATIVOS: el estimador de paso doble |y_h − y_h/2| EXACTO (una resta)
+con presupuesto acotado demostrable (for: encoger a la mitad o aceptar).
+
+**EL PAR DE ESTABILIDAD (el oráculo de la lección)**: a z = k·h = 4 el
+RK4 MULTIPLICA ×5 por paso (P(4) = 5 EXACTO) y `evoluciona<12>` sale del
+dominio → `Err(E0501)` por el canal honesto; el implícito DIVIDE ÷5 por
+paso y `evoluciona_implicita<12>` = 100/5¹² = **0.000000409600 EXACTO**.
+El mismo y₀, la misma k, el mismo h: uno explota, el otro decae — la
+estabilidad demostrada, no prometida.
+
+**std.fit — EL AJUSTE NO LINEAL (Newton exacto se entrega MEJOR)**:
+Michaelis-Menten v = a·s/(b+s) con DOS puntos: la eliminación por
+cociente resuelve el sistema NO lineal EXACTO, cero iteraciones, un solo
+redondeo declarado: b = s₁·s₂·(v₂−v₁)/(v₁·s₂−v₂·s₁) (checked:
+colineales → Err(E0601), el mismo veneno de la recta M38) y
+a = v₁·(b+s₁)/s₁ (divisor s₁ > 0 DEMOSTRADO). Oráculo: (2,30),(6,60) →
+b = 6.000000, a = 120.000000; la predicción del modelo REPRODUCE los dos
+puntos (df = 0: el ajuste INTERPOLA — la honestidad manda decirlo, no
+fingir grados de libertad de sobra); escalado ×2 → b = 12.000000.
+
+Clientes nuevos: `examples/rigido.aba` (30º) y `examples/cinetica.aba`
+(31º) — 0 diagnósticos, oráculos exactos.
+
+Suite: 719 tests verdes --workspace (m54 añade 21); 0 warnings (build y
+tests FRESCOS — la lección de la recovery 24ª); humo 31/31 (cinetica.aba,
+el 31º cliente). RFC-0002 y REFERENCIA sin cambios: M54 no toca reglas
+de tipado ni sintaxis — es la ROM que crece.

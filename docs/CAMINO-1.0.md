@@ -4,7 +4,7 @@
 listo": es un CONTRATO — gramática congelada, semver de verdad y las
 garantías documentadas. Este documento fija el camino, en hitos M…
 
-## Dónde estamos (2026-11-27, M52 · v0.9.0)
+## Dónde estamos (2026-12-05, M54 · v0.9.2)
 
 - **La promesa central está completa y demostrada**: decimales exactos,
   intervalos que propagan, unidades que no se mezclan, contratos
@@ -13,16 +13,23 @@ garantías documentadas. Este documento fija el camino, en hitos M…
 - **El contrato viaja**: M52 — el paquete registra su contrato (props,
   ensures, assume) y la inmutabilidad de la versión lo cubre (PKG-E0405);
   el call site del consumidor descarga la postcondición del paquete.
-- 680 tests, 0 warnings, fuzzing determinista, 110 vectores GOLDEN byte a
-  byte, CI en tres OS con release automática por tag.
+- **La firma es el contrato**: M53 (O-7) — la cota `where` vive inline en
+  parámetros, retorno y elemento de Matrix; el hover la muestra.
+- **La estabilidad se DEMUESTRA y el sistema no lineal se resuelve
+  EXACTO**: M54 — la familia implícita de std.ode (den ≥ 1 demostrado,
+  Cramer 2×2 con det en checked, pasos adaptativos con estimador de paso
+  doble exacto) y Michaelis-Menten en forma cerrada (df = 0 declarado).
+- 719 tests, 0 warnings (build y tests frescos), fuzzing determinista,
+  110+ vectores GOLDEN byte a byte, CI en tres OS con release automática
+  por tag, 31 clientes de humo.
 
 ## v0.9 — M52…M55 (profundidad)
 
 | Hito | Contenido | Estado |
 |---|---|---|
-| M52 | El contrato viaja: índice con contrato, PKG-E0405, descarga en el consumidor | ✅ ESTE |
+| M52 | El contrato viaja: índice con contrato, PKG-E0405, descarga en el consumidor | ✅ v0.9.0 |
 | M53 | O-7: cotas inline en la firma (parámetros con `where` propio, no solo el retorno) | ✅ v0.9.1 |
-| M54 | std.physics marquee: sistemas rígidos + fit no lineal | pendiente |
+| M54 | std.physics marquee: sistemas rígidos + fit no lineal | ✅ v0.9.2 |
 | M55 | La decisión UTF-8: `Char` grafema (rompe el byte indivisible) o byte lockeado para siempre (documentado como frontera) | pendiente — decisión de identidad, no de features |
 
 ## v1.0-rc — M56+ (el congelamiento)

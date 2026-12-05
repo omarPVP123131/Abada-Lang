@@ -1,0 +1,79 @@
+-- ============================================================
+-- cinetica.aba — M54: el AJUSTE NO LINEAL de std.fit (exacto en forma
+-- cerrada). La cinética de Michaelis-Menten v = a·s/(b + s) con DOS
+-- puntos: el sistema no lineal se resuelve SIN iteraciones (eliminación
+-- por cociente, un solo redondeo declarado — la promesa "Newton exacto"
+-- se entrega mejor: forma cerrada). Oráculos: s = (2, 6), v = (30, 60)
+-- → b = 6.000000 molar, a = 120.000000 molar/s; la predicción del
+-- modelo ajustado REPRODUCE los dos puntos (df = 0: interpola); los
+-- puntos colineales en el origen → Err(E0601) honesto.
+-- Las magnitudes entran desnudas al stdlib; las unidades se ADOSAN en
+-- el reporte con el literal portador.
+-- Ábada v0.9.2 · universo Exact · toda pérdida es explícita
+-- ============================================================
+
+module cinetica;
+
+import std.fit.*;
+
+-- 1. Unidades del cliente (composición dimensional local)
+unit molar;
+unit segundo;
+unit rporm = molar / segundo;
+
+-- 2. Los tipos del reporte (el where es el espejo del dominio de std.fit)
+type Conc = Decimal<6, 3>[molar]  where 0.001 .. 999.999;
+type Tasa = Decimal<6, 3>[rporm]  where 0.001 .. 999.999;
+type Kmv  = Decimal<21, 6>[molar] where 0.000000 .. 999999999999999.999999;
+type Vmax = Decimal<24, 6>[rporm] where 0.000000 .. 999999999999999.999999;
+
+-- 3. LA CONSTANTE DE MICHAELIS: b = s₁·s₂·(v₂−v₁)/(v₁·s₂−v₂·s₁).
+--    Oráculo: (2, 30), (6, 60) → 6.000000.
+export function ajuste_b () -> Result<Kmv>
+is
+begin
+    let b = mm_b(2.000, 30.000, 6.000, 60.000)?;
+    return checked((b * 1.000000[molar])'round(6, half_even));
+end ajuste_b;
+
+-- 4. LA TASA MÁXIMA: a = v₁·(b + s₁)/s₁. Oráculo: 30·8/2 = 120.000000.
+export function ajuste_a () -> Result<Vmax>
+is
+begin
+    let b = mm_b(2.000, 30.000, 6.000, 60.000)?;
+    let a = mm_a(2.000, 30.000, b)?;
+    return checked((a * 1.000000[rporm])'round(6, half_even));
+end ajuste_a;
+
+-- 5. LA PREDICCIÓN DEL MODELO AJUSTADO: v(s) = a·s/(b + s) — con df = 0
+--    el modelo INTERPOLA: reproduce los dos puntos EXACTO. El cociente
+--    va checked (b llega ancho del ajuste) y a la escala del reporte 3
+--    (el destino del checked ES el retorno: §3.6, el orden normativo).
+--    Oráculo: v(2) = 30.000000.
+export function prediccion_s2 () -> Result<Tasa>
+is
+begin
+    let b = mm_b(2.000, 30.000, 6.000, 60.000)?;
+    let a = mm_a(2.000, 30.000, b)?;
+    let v = checked(((a * 2.000)'round(3, half_even))'div((b + 2.000), 3, half_even))?;
+    return checked((v * 1.000000[rporm])'round(3, half_even));
+end prediccion_s2;
+
+export function prediccion_s6 () -> Result<Tasa>
+is
+begin
+    let b = mm_b(2.000, 30.000, 6.000, 60.000)?;
+    let a = mm_a(2.000, 30.000, b)?;
+    let v = checked(((a * 6.000)'round(3, half_even))'div((b + 6.000), 3, half_even))?;
+    return checked((v * 1.000000[rporm])'round(3, half_even));
+end prediccion_s6;
+
+-- 6. LOS PUNTOS COLINEALES EN EL ORIGEN: v₁/s₁ = v₂/s₂ → denominador 0
+--    → Err(E0601) honesto (el sistema no tiene solución única; el mismo
+--    veneno de la recta de M38).
+export function colineales () -> Result<Kmv>
+is
+begin
+    let b = mm_b(2.000, 30.000, 4.000, 60.000)?;
+    return checked((b * 1.000000[molar])'round(6, half_even));
+end colineales;

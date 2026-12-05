@@ -118,6 +118,21 @@ notas con los valores que el solver conocía y ayuda de corrección.
 
 ## Estado
 
+**v0.9.2** — hito M54 cerrado: **SISTEMAS RÍGIDOS + AJUSTE NO LINEAL** —
+la sexta pieza de la lección mathlib para el físico. std.ode gana la
+FAMILIA IMPLÍCITA: Euler hacia atrás con la ecuación implícita resuelta
+EN FORMA CERRADA sobre Decimal (un solo redondeo por paso; el divisor
+1+k·h ≥ 1 DEMOSTRADO por intervalo — A-estable POR TIPO), el sistema 2×2
+de dos tanques por Cramer exacto (det en checked → E0601; el total y+v
+se conserva) y pasos adaptativos demostrables (estimador de paso doble
+EXACTO + presupuesto acotado). El par de estabilidad: a z=4 el RK4
+multiplica ×5 por paso y `evoluciona<12>` es `Err(E0501)` mientras el
+implícito divide ÷5 y `evoluciona_implicita<12>` = 0.000000409600
+EXACTO. std.fit gana el ajuste NO LINEAL: Michaelis-Menten con dos
+puntos resuelta en forma cerrada por eliminación por cociente — cero
+iteraciones, colineales → E0601, df = 0 declarado (el ajuste interpola).
+719 tests, humo 31/31 (rigido.aba 30º, cinetica.aba 31º).
+
 **v0.9.1** — hito M53 cerrado: **COTAS INLINE EN LA FIRMA (O-7)**:
 `Decimal<D, F> where lo .. hi` en parámetros, retorno y elemento de
 `Matrix` — la firma ES el contrato, sin tipos intermedios. Obliga al

@@ -147,3 +147,53 @@ begin
     let rel  = checked(xb2 'div(scat'abs(), 4, half_even))?;
     return ((1.0000 'div(n, 4, half_even) + rel)'abs()'sqrt(4, half_even) * s)'round(4, half_even);
 end u_intercepto;
+
+-- ══════════════════════════════════════════════════════════════════════════
+-- M54 — EL AJUSTE NO LINEAL: EL SISTEMA SE RESUELVE EXACTO EN FORMA CERRADA
+-- ══════════════════════════════════════════════════════════════════════════
+-- La cinética de Michaelis-Menten v = a·s/(b + s): NO lineal en (a, b),
+-- pero DOS puntos determinan DOS parámetros y la eliminación por cociente
+-- resuelve el sistema EXACTO — cero iteraciones (la promesa "Newton
+-- exacto" se entrega MEJOR: forma cerrada, un solo redondeo declarado):
+--   v₁/v₂ = s₁·(b + s₂) / (s₂·(b + s₁))
+--   → b = s₁·s₂·(v₂ − v₁)/(v₁·s₂ − v₂·s₁)
+--   → a = v₁·(b + s₁)/s₁
+-- Honestidad del dominio: s > 0 (el sustrato existe) y v > 0 (la tasa
+-- mide). El denominador v₁·s₂ − v₂·s₁ vale 0 cuando v₁/s₁ = v₂/s₂ (los
+-- dos puntos colineales en el origen: el sistema no tiene solución
+-- única) → checked: Err(E0601) honesto, NUNCA un número inventado — el
+-- mismo veneno de la recta (M38). Con 2 puntos y 2 parámetros el ajuste
+-- INTERPOLA: df = 0 y NO hay s_resid definida (el residuo es 0 por
+-- construcción — la honestidad manda decirlo, no fingir glos de sobra).
+-- Oráculo: s = (2, 6), v = (30, 60) → b = 6.000000, a = 120.000000
+-- (v = 120·s/(6 + s): s=2 → 30 ✓, s=6 → 60 ✓; colineales (2,30),(4,60)
+-- → Err(E0601)).
+--
+-- Presupuesto: s·s·Δv = D12+D7 → D19F9, redondeado a F6 antes de dividir
+-- (§3.4: el estrechamiento explícito reinicia el presupuesto); el den
+-- D13F6; el cociente checked (el intervalo del den CONTIENE el 0 — la
+-- colinealidad es un caso real, no un error del llamador).
+
+type Sustrato = Decimal<6, 3> where 0.001 .. 999.999;
+type TasaMM   = Decimal<6, 3> where 0.001 .. 999.999;
+
+-- b (la constante de Michaelis) en la MISMA escala 6 de la familia.
+-- Oráculo: (2, 30), (6, 60) → 6.000000 · colineales → Err(E0601).
+export function mm_b (s1 : Sustrato, v1 : TasaMM, s2 : Sustrato, v2 : TasaMM) -> Result<Decimal<21, 6>>
+is
+begin
+    let num = s1 * s2 * (v2 - v1);
+    let den = v1 * s2 - v2 * s1;
+    return checked((num'round(6, half_even))'div(den, 6, half_even));
+end mm_b;
+
+-- a (la tasa máxima V_max): a = v₁·(b + s₁)/s₁ — el divisor s₁ > 0 está
+-- DEMOSTRADO por el where (sin veneno); el intervalo del cociente es
+-- ancho (b llega sin estrechar) → checked al dominio del retorno.
+-- Oráculo: s₁=2, v₁=30, b=6 → 30·8/2 = 120.000000.
+export function mm_a (s1 : Sustrato, v1 : TasaMM, b : Decimal<21, 6>) -> Result<Decimal<24, 6>>
+is
+begin
+    let bs = b + s1;
+    return checked((v1 * bs)'div(s1, 6, half_even));
+end mm_a;
