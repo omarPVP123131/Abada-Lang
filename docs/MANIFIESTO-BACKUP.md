@@ -3,7 +3,7 @@
 El respaldo del proyecto es **auditable**: cada artefacto tiene ID de Drive
 y procedimiento de recuperación probado. Política: cada cierre de hito sube
 (a) tarball ⭐ con `.git` incluido y (b) los docs que cambian como archivos
-individuales ⭐. La historia completa es **33/33 tarballs** en Drive.
+individuales ⭐. La historia completa es **34/34 tarballs** en Drive.
 
 ## 1. Tarballs (histórico completo, todos ⭐)
 
@@ -42,8 +42,20 @@ individuales ⭐. La historia completa es **33/33 tarballs** en Drive.
 | abaco-v0.8.0-m49.tar.gz | `1mrNftqI_413DQkZShBWaUVN2MD0-e0nh` | M49 (postcondición + VSIX + fuzz v0.8.0) |
 | abaco-v0.8.1-m50.tar.gz | `1g2b2A4u1RWerGe0NY-rsUDROlsb96s1h` | M50 (Char + strings v0.8.1) |
 | abada-v0.8.2-m51.tar.gz | `1cpvDj8bcaekSnMzae-EDqO7YEi-oHcFX` | M51 (RENOMBRE Ábaco→Ábada v0.8.2) |
+| abada-v0.9.0-m52.tar.gz | `1EEia3W5Ec02ZfMxr3_aGEqkY4MDg9741` | M52 (EL CONTRATO VIAJA v0.9.0) |
 
-**Estado actual (M51, v0.8.2):** commit `c0fa693`, tag `v0.8.2-m51`, suite
+**Estado actual (M52, v0.9.0):** commit `4bcef56`, tag `v0.9.0-m52`,
+suite 680/680 `--workspace` (m52 añade 14), 0 warnings, humo 29/29 —
+**EL CONTRATO VIAJA**: el paquete registra su contrato (props/ensures/
+assume) en el índice y la inmutabilidad de la versión se extiende a él
+(PKG-E0405); el call site del consumidor descarga la postcondición del
+paquete (E0209 cross-module con contraejemplo). CI en Linux/macOS/
+Windows y RELEASE AUTOMÁTICA por tag (suite completa como compuerta →
+binarios de los tres OS → GitHub Release). Publicado en
+github.com/omarPVP123131/Abada-Lang (76+ commits, 34 tags, identidad
+omarPVP123131). Guard cc honesto en m11–m17 (portabilidad del CI).
+recovery 22ª PROBADA (build 14.78s, 680/680 ×2, oráculos intactos).
+**M51 (v0.8.2):** commit `c0fa693`, tag `v0.8.2-m51`, suite
 666/666 `--workspace`, 0 warnings ×2 (build + tests), humo 29/29 — **EL
 RENOMBRE: ÁBACO → ÁBADA, IDENTIDAD PROPIA**. Criterio de adopción (4
 candidatos en la web): el nombre con MENOS colisiones en software — Abax
@@ -136,6 +148,15 @@ ESPEJO, probado bit a bit con gcc); recovery 11ª PROBADA.
 
 | Documento | ID de Drive |
 |---|---|
+| README-v0.9.0-m52.md | `15oBUC3bHIgaQiJSYzIKSHE_C8vpET8M4` |
+| ARQUITECTURA-v0.9.0-m52.md | `1CaD7MW4VQc9_K888HTV6X-aCPMNUEpLj` |
+| GOLDEN-CORPUS-v1-m52.md | `1YcTuevgDkk3W3M8xxRDSKV0NNNU-SDNH` |
+| EVALUACION-MADUREZ-v0.4-m52.md | `1RYxCGq12LdXarIzhA_xXD3T_iZ_-5pGE` |
+| RFC-0002-v0.3.49-m52.md | `1aAgWVXEBH5LfSQd3nqlxAUrtI-TSZxYl` |
+| CAMINO-1.0.md | `14dxlnXB7pe4OPpiyXrgm8x0je8_H0v4d` |
+| abada-lang-0.9.0.vsix | `1D4iJS40l-sQ2xVlw-mkX6GqsjwhscQVU` |
+| abada-v0.9.0-m52.tar.gz | `1EEia3W5Ec02ZfMxr3_aGEqkY4MDg9741` |
+| MANIFIESTO-BACKUP-v0.9.0-m52.md | (este archivo) |
 | README-v0.8.2-m51.md | `1He8Zagp8IneEguwvEgYf3RmonPHXyvRg` |
 | ARQUITECTURA-v0.8.2-m51.md | `1X8CZlVmg74B0l6_DL8BEc30PltCzYZBQ` |
 | GOLDEN-CORPUS-v1-m51.md | `1TvQJoK6l0dZfsAOzFipsF_m03r_xZxPy` |
@@ -250,7 +271,7 @@ ESPEJO, probado bit a bit con gcc); recovery 11ª PROBADA.
 · RFC-0003 `1clE27PpyHW8tQsBQYNdvkFCJ0kVD6O4wVZ33S7jbQ-s` — Docs vivos;
 desde M48 el sync es por ARCHIVO ⭐ con byte-parity garantizada.)
 
-## 4. Procedimiento de recuperación (PROBADO en M33, M35, M36–M50 y M51 ×4)
+## 4. Procedimiento de recuperación (PROBADO en M33, M35, M36–M52 y M51 ×5)
 
 LECCIÓN de la recovery 20ª (reset #3 del sandbox, 2026-11-27): la papelera
 de Drive PURGA a los 30 días — un artefacto ⭐ en papelera NO es respaldo
@@ -268,8 +289,8 @@ curl -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable --profil
 source ~/.cargo/env
 
 # 2. historial completo desde el ÚLTIMO tarball (incluye .git)
-tar xzf abada-v0.8.2-m51.tar.gz -C /home/user .git
-git log --oneline -1   # c0fa693 M51 (v0.8.2) — EL RENOMBRE
+tar xzf abada-v0.9.0-m52.tar.gz -C /home/user .git
+git log --oneline -1   # 4bcef56 M52 (v0.9.0) — EL CONTRATO VIAJA
 
 # 3. rebuild y verificación
 cd checker && cargo build --release --workspace
@@ -282,7 +303,18 @@ persisten en el workspace local — la historia tiene redundancia doble
 (local + Drive) y los docs viven en TRES capas: workspace, tarball y
 archivo individual ⭐.
 
-**Actualizado hasta M51 (v0.8.2):** docs individuales m51 en Drive ⭐ —
+**Actualizado hasta M52 (v0.9.0):** docs individuales m52 en Drive ⭐ —
+README-v0.9.0-m52.md `15oBUC3bHIgaQiJSYzIKSHE_C8vpET8M4` ·
+ARQUITECTURA-v0.9.0-m52.md `1CaD7MW4VQc9_K888HTV6X-aCPMNUEpLj` ·
+GOLDEN-CORPUS-v1-m52.md `1YcTuevgDkk3W3M8xxRDSKV0NNNU-SDNH` ·
+EVALUACION-MADUREZ-v0.4-m52.md `1RYxCGq12LdXarIzhA_xXD3T_iZ_-5pGE` ·
+RFC-0002-v0.3.49-m52.md `1aAgWVXEBH5LfSQd3nqlxAUrtI-TSZxYl` ·
+CAMINO-1.0.md `14dxlnXB7pe4OPpiyXrgm8x0je8_H0v4d` ·
+abada-lang-0.9.0.vsix `1D4iJS40l-sQ2xVlw-mkX6GqsjwhscQVU` ·
+abada-v0.9.0-m52.tar.gz `1EEia3W5Ec02ZfMxr3_aGEqkY4MDg9741` ·
+MANIFIESTO-BACKUP-v0.9.0-m52.md — este archivo.
+
+**Hasta M51 (v0.8.2):** docs individuales m51 en Drive ⭐ —
 README-v0.8.2-m51.md `1He8Zagp8IneEguwvEgYf3RmonPHXyvRg` ·
 ARQUITECTURA-v0.8.2-m51.md `1X8CZlVmg74B0l6_DL8BEc30PltCzYZBQ` ·
 GOLDEN-CORPUS-v1-m51.md `1TvQJoK6l0dZfsAOzFipsF_m03r_xZxPy` ·
