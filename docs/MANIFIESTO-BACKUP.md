@@ -477,8 +477,8 @@ Drive ⭐ — CHANGELOG.md `1vZ6LhH6wLJSrC5dwcyXD6sBvxPORUSEo` · README-v1.0.0-
 `1Qs8XhWX9y7368KmuwVB5gEMRHbM96l5W` · GOLDEN-CORPUS-v1-m56.md `1f8uH_EspkjETVXok-ywr2BPkUEWdU2lP` ·
 EVALUACION-MADUREZ-v0.4-m56.md `1IOrstBjBvOiAtho5lUj9C-gQVj5gYxkF` · CAMINO-1.0.md `1qLmHexFBXl96RnrsfdNVJb1wP66RCLmg` ·
 RFC-0002-v1.0.0-rc.1-m56.md `1E7mtD1rK-UlpyrGY_YxSluL-9n8x7_Wl` · RFC-0003-v1.0.0-rc.1-m56.md
-`1ewDXJQlsiomx6Zg8W2DMn0EBSt1klGuY` · TUTORIAL-5-minutos.md `1YMNoDdKaQqHHgYbjEWdz25SR6-TENn14` · logo-abada.png `17R9Hl56kSNhzfhDYgiljWs_rYYR5Q0tZ` ·
-abada-lang-1.0.0-rc.1.vsix `114x1cEEyzNhk9Xhq4f225DDgyCg11CN5` ·
+`1ewDXJQlsiomx6Zg8W2DMn0EBSt1klGuY` · TUTORIAL-5-minutos.md `1YMNoDdKaQqHHgYbjEWdz25SR6-TENn14` · logo-abada.png `17R9Hl56kSNhzfhDYgiljWs_rYYR5Q0tZ` · GUIA-PUBLICACION-1.0.md `192WpPYi2gUpwaUtEyRd-Zsl35Z-OulCj` (el runbook del día del 1.0, M56-post) ·
+abada-lang-1.0.0-rc.1.vsix `1qQZCD8LhBIAiv0nKht_fLDZApklOk24h` (RE-EMPAQUETADO M56-post: icono 128 + README marketplace — el de 6 archivos `114x1cEE…` pasa a papelera) ·
 abada-v1.0.0-rc.1-m56.tar.gz `18CnbWspkIlbbxITUgb-m8F47r0clcgBW` (md5 4e488e46…, recovery
 28ª) · MANIFIESTO-BACKUP-v1.0.0-rc.1-m56.md — este archivo (v10.9).
 ARQUITECTURA-v0.9.3-m55.md `1BninDxDzY8cnVl-IpxT54e5Ad-nGW5Hx` SIGUE
@@ -566,6 +566,9 @@ rc.1 publicada (run #24 SUCCESS, 3 OS), recovery 28ª, EL CONGELAMIENTO
 (RFC-0003 v1.0 congelada, RFC-0002 estable, CHANGELOG canónico,
 TUTORIAL, logo), individuales m56 ⭐ y m55 a papelera. EL RELOJ DE LA
 RC ARRANCÓ: solo fixes hasta v1.0.0.
+M56-post (92e0bf6): VSIX listo para marketplace (icono 128, README,
+repository, keywords — 7 archivos, md5 fa4f936d…) + guía de publicación
+del 1.0 (reloj, checklist, pasos del marketplace).
 
 **Hasta M51 (v0.8.2):** docs individuales m51 en Drive ⭐ —
 README-v0.8.2-m51.md `1He8Zagp8IneEguwvEgYf3RmonPHXyvRg` ·
