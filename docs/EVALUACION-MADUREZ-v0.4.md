@@ -418,3 +418,14 @@ roadmap M15+.
   = 0.000000409600 EXACTO. 21 tests (m54). 719 tests, humo 31/31.
   Pendiente v1.0: decisión UTF-8, freeze de gramática — el ciclo en
   docs/CAMINO-1.0.md.
+- **M55 ✓ — la decisión UTF-8: el byte indivisible para siempre (v0.9.3)**
+  (entregada): NO es un feature — la frontera de identidad CONGELADA.
+  `Char` = 1 byte (0..255) para siempre; las cadenas SON UTF-8; el
+  lenguaje NUNCA segmenta grafemas ni decodifica UTF-8 (la segmentación
+  es biblioteca del usuario vía paquetes sobre byte(s, i), jamás el
+  núcleo ni la ROM). Contrato: RFC-0002 §3.10 (v0.3.51). Los invariantes
+  los vigila m55 — incluido el propio RFC — y el humo completo (32
+  clientes) quedó hard-lockeado en la suite. Cliente 32º: utf8.aba (la
+  frontera como documento ejecutable). 13 tests (m55). 732 tests.
+  Pendiente v1.0: freeze de gramática (RFC-0003 v1.0), CHANGELOG,
+  marketplace, logo, rc — el ciclo en docs/CAMINO-1.0.md.
