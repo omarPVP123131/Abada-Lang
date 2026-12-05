@@ -33,10 +33,14 @@ jobs:
         working-directory: checker
         shell: bash
         run: |
-          if ! cargo test --release --workspace 2>&1 | tee suite.log; then
-            MSG=$(tail -c 2200 suite.log | sed ':a;N;$!ba;s/\n/%0A/g')
+          set +e
+          cargo test --release --workspace 2>&1 | tee suite.log
+          RC=${PIPESTATUS[0]}
+          set -e
+          if [ "$RC" -ne 0 ]; then
+            MSG=$(tail -c 900 suite.log | sed ':a;N;$!ba;s/\n/%0A/g')
             echo "::error::$MSG"
-            exit 1
+            exit "$RC"
           fi
       - name: Humo (--version + --exec de caida.aba y textos.aba)
         shell: bash

@@ -1,0 +1,5 @@
+# Ábada es byte-honesto: NINGÚN archivo del repo se convierte de líneas.
+# Sin esto, el checkout en Windows (autocrlf del runner) mete \r en los
+# fuentes y en los raw-strings de los tests — y el lexer del lenguaje,
+# que no perdona bytes mentirosos, los rechaza.
+* -text
