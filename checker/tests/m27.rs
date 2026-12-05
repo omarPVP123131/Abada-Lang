@@ -320,7 +320,7 @@ fn m27_deps_locales_desde_disco() {
     // el buffer COINCIDE con el archivo real (cliente + statslib de hermano):
     // la clausura se descubre desde el directorio del URI en disco.
     let src = std::fs::read_to_string(format!("{}/cliente.aba", EX)).expect("leer cliente.aba");
-    let uri = format!("file://{}/cliente.aba", EX);
+    let uri = format!("file://{}/cliente.aba", EX.replace('\\', "/"));
     ed.abrir(&uri, &src);
     let pub1 = ed.recibir_hasta("publishDiagnostics");
     assert!(
