@@ -21,7 +21,7 @@ garantías documentadas. Este documento fija el camino, en hitos M…
 | Hito | Contenido | Estado |
 |---|---|---|
 | M52 | El contrato viaja: índice con contrato, PKG-E0405, descarga en el consumidor | ✅ ESTE |
-| M53 | O-7: cotas inline en la firma (parámetros con `where` propio, no solo el retorno) | pendiente |
+| M53 | O-7: cotas inline en la firma (parámetros con `where` propio, no solo el retorno) | ✅ v0.9.1 |
 | M54 | std.physics marquee: sistemas rígidos + fit no lineal | pendiente |
 | M55 | La decisión UTF-8: `Char` grafema (rompe el byte indivisible) o byte lockeado para siempre (documentado como frontera) | pendiente — decisión de identidad, no de features |
 

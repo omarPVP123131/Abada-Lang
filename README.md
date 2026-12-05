@@ -118,6 +118,14 @@ notas con los valores que el solver conocía y ayuda de corrección.
 
 ## Estado
 
+**v0.9.1** — hito M53 cerrado: **COTAS INLINE EN LA FIRMA (O-7)**:
+`Decimal<D, F> where lo .. hi` en parámetros, retorno y elemento de
+`Matrix` — la firma ES el contrato, sin tipos intermedios. Obliga al
+llamador (E0501 con el rango mostrado), es el destino del retorno,
+sustenta la descarga de `ensures` en la firma y VIAJA con el paquete
+(el consumidor la verifica y la respeta). El hover muestra la cota.
+698 tests.
+
 **v0.9.0** — hitos M0…M52 cerrados: **EL CONTRATO VIAJA (M52)**: el
 paquete registra su contrato (props/ensures/assume) en el índice del
 registro y la inmutabilidad de la versión se extiende AL CONTRATO

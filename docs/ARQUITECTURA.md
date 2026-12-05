@@ -193,6 +193,17 @@ exhibió tres fugas históricas que se corrigieron en el momento:
   go-to-def a la stdlib real, formatter que conserva la trivia. El MISMO
   binario del CI verifica en el editor (sin servidores "lite").
 
+### Cotas inline en la firma (M53, O-7)
+
+* La cota `where lo .. hi` vive INLINE en la posición de tipo (parámetro,
+  retorno, elemento de Matrix) — la firma ES el contrato sin tipos
+  intermedios. Alimenta la inferencia, obliga al llamador (E0501 con el
+  rango del destino), es el destino del retorno y sustenta la descarga
+  de `ensures` en la firma (DEMOSTRADA u obligación honesta — la
+  compuerta dura es el call site, M34). El contrato del paquete la
+  lleva (M52) y el consumidor la verifica y respeta. El hover la
+  muestra: la honestidad es VISIBLE (show() O-7).
+
 ### El contrato viaja (M52)
 
 * **El paquete registra su contrato**: `pkg publish` computa props/

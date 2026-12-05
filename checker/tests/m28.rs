@@ -214,7 +214,7 @@ fn m28_hover_funcion_local_en_el_punto_de_llamada() {
     let _ = ed.recibir_hasta("publishDiagnostics");
     let (l, c) = pos_de(FUENTE, "f(", 1); // occ 0 = decl, occ 1 = la llamada en g
     let resp = ed.hover(2, "file:///tmp/m28_local.aba", l, c);
-    assert!(resp.contains("function f(x : Decimal<8, 3>[kg]) -> Decimal<8, 3>[kg]"),
+    assert!(resp.contains("function f(x : Decimal<8, 3>[kg] where 0.000 .. 500.000) -> Decimal<8, 3>[kg] where 0.000 .. 500.000"),
         "firma completa resuelta: {}", resp);
     assert!(resp.contains("declarada en este módulo"), "origen: {}", resp);
 }
@@ -260,7 +260,7 @@ fn m28_hover_let_anotado_muestra_la_resolucion() {
     assert!(resp.contains("**let** `z`"), "{}", resp);
     // 'round(3) estrecha el presupuesto: y (9,3) → 1000.000 = 4 enteros + 3 escala
     assert!(resp.contains("Decimal<7, 3>[kg]"), "inferida: {}", resp);
-    assert!(resp.contains("anotación: `Decimal<8, 3>[kg]`"), "la anotación resuelta: {}", resp);
+    assert!(resp.contains("anotación: `Decimal<8, 3>[kg] where 0.000 .. 500.000`"), "la anotación resuelta: {}", resp);
 }
 
 #[test]
@@ -270,10 +270,10 @@ fn m28_hover_parametro_tipo_unidad_constante() {
     ed.abrir("file:///tmp/m28_scope.aba", FUENTE);
     let _ = ed.recibir_hasta("publishDiagnostics");
     let casos: Vec<(&str, usize, &str)> = vec![
-        ("x", 0, "**parámetro** `x` — `Decimal<8, 3>[kg]`"),
-        ("Peso", 1, "**type** `Peso` — `Decimal<8, 3>[kg]`"), // en la decl del tipo
+        ("x", 0, "**parámetro** `x` — `Decimal<8, 3>[kg] where 0.000 .. 500.000`"), // O-7: la cota es visible
+        ("Peso", 1, "**type** `Peso` — `Decimal<8, 3>[kg] where 0.000 .. 500.000`"), // O-7 // en la decl del tipo
         ("kg", 0, "**unit** `kg`"),                            // en `unit kg;`
-        ("LIMITE", 0, "**const** `LIMITE` — `Decimal<8, 3>[kg]`"),
+        ("LIMITE", 0, "**const** `LIMITE` — `Decimal<8, 3>[kg] where 0.000 .. 500.000`"), // O-7
     ];
     for (i, (aguja, occ, esperado)) in casos.iter().enumerate() {
         let (l, c) = pos_de(FUENTE, aguja, *occ);

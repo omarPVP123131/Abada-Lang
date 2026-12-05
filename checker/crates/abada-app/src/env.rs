@@ -45,10 +45,22 @@ impl ResolvedType {
         match self {
             Self::Dec(i) => {
                 let base = format!("Decimal<{}, {}>", i.ty.digits, i.ty.scale);
-                if i.ty.unit.is_dimensionless() {
+                let con_unidad = if i.ty.unit.is_dimensionless() {
                     base
                 } else {
                     format!("{}[{}]", base, i.ty.unit)
+                };
+                // O-7: la cota ES el contrato — show() la muestra siempre
+                // (honestidad del byte: el hover/anotación dice exactamente
+                // cuánto sabe el tipo, no solo su forma).
+                match &i.range {
+                    None => con_unidad,
+                    Some(iv) => format!(
+                        "{} where {} .. {}",
+                        con_unidad,
+                        abada_domain::decimal::fmt_val(iv.lo, i.ty.scale),
+                        abada_domain::decimal::fmt_val(iv.hi, i.ty.scale)
+                    ),
                 }
             }
             Self::Mat { rows, cols, elem } => {

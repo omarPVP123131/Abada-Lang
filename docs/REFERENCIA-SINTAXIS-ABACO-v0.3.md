@@ -39,6 +39,10 @@ type PrecioUSD = Decimal<10, 2>[USD] where 0.00 .. 1000000.00;
 const IVA : Impuesto = 0.16;            -- constante verificada
 
 export function aplicar_iva(sub : Decimal<20, 2>[USD], tasa : Impuesto) -> Result<PrecioUSD> is
+
+-- O-7: cotas INLINE en la firma — el parámetro (o el retorno, o el
+-- elemento de un Matrix) lleva SU contrato sin bautizar un tipo:
+-- function saldo (a : Decimal<6, 2> where 0.0 .. 100000.0, b : Decimal<6, 2> where 0.0 .. 500.0) -> Decimal<8, 2>
 begin                                     -- export = cruza la frontera ABI C
     ...
 end aplicar_iva;                          -- cierre nominal (P1: auditable sin IDE)
@@ -105,6 +109,7 @@ checked(x)?                             -- propagación de Result al retorno
 - **Anotaciones**: una anotación de `let` que difiera de la inferencia es error `E0205` — la spec nunca diverge del código
 - **`texto(e1, e2, …)` (M48)**: composición de texto EXACTA — devuelve una cadena de frontera `CStr` con el MISMO render verificado de `print` (decimales a su escala, intervalos `lo..hi`, matrices `[a, b; c, d]`, `Ok(x)`/`Err(E…)`, booleanos, enteros); se anida (el resultado de un `texto` entra como argumento de otro) y un flotante Approx dentro es `E9990` — el texto exacto no improvisa
 - **La trivia es código (M48)**: los comentarios `--` sobreviven al formateador canónico (`--fmt` conserva el banner, las notas antes de cada decl y los trailing de línea) y el formatter es IDEMPOTENTE byte a byte — `--fmt --fmt x` == `--fmt x`
+- **Cotas inline en la firma (M53, O-7)**: `Decimal<D, F> where lo .. hi` vale en CUALQUIER posición de tipo — parámetros, retorno y elemento de `Matrix` — sin declarar un tipo intermedio. La cota es el CONTRATO: alimenta la inferencia del cuerpo (E0501 con el rango del destino), obliga al llamador (E0501 en el call site con el rango mostrado), es el destino del retorno y sustenta la descarga de `ensures` en la firma (nota DEMOSTRADA cuando las cotas prueban solas; nota honesta de obligación si no — la compuerta dura es cada call site, diseño M34). El hover la muestra: la cota es visible para el editor.
 - **Postcondiciones (M49)**: `ensures P(resultado);` — el identificador reservado `resultado` liga al valor de RETORNO en la descarga (E0209 en cada call site con contraejemplo; E0211 si el retorno no es escalar Exact); los cuerpos de `property` admiten `and`/`or`/`not` sobre comparaciones lineales (E0902 si un operando no es booleano)
 - **CStr como parámetro (M49)**: la cadena de frontera ENTRA a las funciones — passthrough exacto (`const char *` en el ABI); el checker no ve el contenido y no hay operaciones de texto fuera de `texto()`
 - **Char y el texto medible (M50)**: `Char` es UN byte exacto de la frontera — literal `#a` (solo ASCII; escapes `#\n`, `#\t`, `#\"`, `#\\`; el NUL y los bytes > 127 son error de sintaxis), anotación `Char`, ABI `unsigned char`; el byte NO es aritmético (R5): `codigo(c)` → `Decimal<3, 0>` con intervalo [0, 255] demostrado (¡descarga postcondiciones!) y `char(n)` → Char (E0903 fuera de 0..255) son el puente explícito; `largo(s)` → los BYTES (UTF-8 honesto; intervalo [n, n] estático cuando el literal compone CONOCIDO) y `byte(s, i)` → el byte i-ésimo en base 1 (E0403 estático con literal); la comparación es byte-lexicográfica (`=`, `/=`, `<`… — strcmp espejo) sin mezclas byte/cadena/número

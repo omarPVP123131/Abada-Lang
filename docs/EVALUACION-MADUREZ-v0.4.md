@@ -398,3 +398,10 @@ roadmap M15+.
   salió automática con los tres binarios. Pendiente v1.0: O-7 cotas
   inline, std.physics marquee, decisión UTF-8, freeze de gramática — el
   ciclo en docs/CAMINO-1.0.md.
+- **M53 ✓ — cotas inline en la firma, O-7 (v0.9.1)** (entregada): la cota
+  `where` vale inline en parámetros/retorno/elemento de Matrix; certificada
+  con 18 tests (firma pura DEMOSTRADA, nota honesta de obligación, E0501
+  en llamador con rango del destino, retorno como contrato, Matrix,
+  pkg cross-module, hover con la cota — show() O-7, fmt idempotente,
+  E0201 invertida). 698 tests. Pendiente v1.0: std.physics marquee,
+  decisión UTF-8, freeze de gramática — el ciclo en docs/CAMINO-1.0.md.

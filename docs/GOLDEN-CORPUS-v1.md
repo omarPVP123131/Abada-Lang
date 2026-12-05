@@ -1586,8 +1586,8 @@ b ∈ [5.00..5.00]`; `saldo(5.00, 1.00)` → 4.00. Los tests diferenciales C
 (m11–m17) ganan el guard honesto «cc no disponible → omitida» (patrón
 m2/m3/m4) para correr en los tres OS del CI. 680/680.
 
-Suite: 680 tests verdes --workspace (m52 añade 14); 0 warnings; humo 29/29
-(textos.aba, el 29º cliente).
+Suite: 698 tests verdes --workspace (m53 añade 18); 0 warnings; humo
+29/29 (textos.aba, el 29º cliente).
 
 ## M52-bis — el CI real juzga: portabilidad probada en 3 OS (2026-12-05)
 
@@ -1605,3 +1605,19 @@ empaquetado de la release (el glob lo expande el shell en el CWD) y
 Windows=zip como se pidió. RELEASE v0.9.0-m52 publicada por
 github-actions[bot] con los tres binarios VERIFICADOS por la suite
 completa antes de publicar.
+
+## M53 — O-7: COTAS INLINE EN LA FIRMA (v0.9.1, 2026-12-05)
+
+`Decimal<D, F> where lo .. hi` en CUALQUIER posición de tipo: parámetros,
+retorno, elemento de Matrix. Certificado con 18 tests (m53): la descarga
+de firma pura (nota DEMOSTRADA con cotas que prueban solas: min(a) ≥
+max(b)), la nota honesta de obligación cuando no alcanzan (diseño M34,
+la compuerta dura es el call site), E0501 en el llamador con el rango
+del destino mostrado, el retorno como contrato de destino, Matrix con
+cota en el elemento alimentando `sum`, el contrato del paquete CON
+COTAS viajando (publish/fetch M52) y aplicándose cross-module (E0501/
+E0209), el hover mostrando la cota (show() O-7 — la honestidad ahora es
+VISIBLE) y fmt idempotente conservándolas. E0201 cota invertida.
+
+Suite: 698 tests verdes --workspace (m53 añade 18); 0 warnings; humo 29/29
+(textos.aba, el 29º cliente).
