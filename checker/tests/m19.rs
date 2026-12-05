@@ -370,7 +370,7 @@ int main(void) {
     );
     let run = std::process::Command::new(&bpath).output().expect("ejecutar");
     assert!(run.status.success(), "sin aborts: {}", String::from_utf8_lossy(&run.stderr));
-    let so = String::from_utf8_lossy(&run.stdout);
+    let so = String::from_utf8_lossy(&run.stdout).replace("\r\n", "\n");
     assert_eq!(
         so.trim(),
         "lado=2.000000\nx=0.800000;1.400000\nsing=err",

@@ -74,7 +74,7 @@ fn render_errores(src: &str) -> String {
 
 fn run_cli(args: &[&str]) -> (std::process::Output, String, String) {
     let out = std::process::Command::new(BIN).args(args).output().expect("invocar CLI");
-    let so = String::from_utf8_lossy(&out.stdout).to_string();
+    let so = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n").to_string();
     let se = String::from_utf8_lossy(&out.stderr).to_string();
     (out, so, se)
 }
@@ -366,7 +366,7 @@ int main(void) {
     );
     let run = std::process::Command::new(&bpath).output().expect("ejecutar");
     assert!(run.status.success(), "sin aborts: {}", String::from_utf8_lossy(&run.stderr));
-    let so = String::from_utf8_lossy(&run.stdout);
+    let so = String::from_utf8_lossy(&run.stdout).replace("\r\n", "\n");
     assert_eq!(
         so.trim(),
         "dist=5.000000\nraiz=2.738613\nazimut=0.785398\ncuarto=0.785398",

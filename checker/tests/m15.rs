@@ -252,7 +252,7 @@ fn m15_e2e_gcc_while_y_setindex() {
     );
     let run = std::process::Command::new(&bin).output().expect("correr");
     assert_eq!(
-        String::from_utf8_lossy(&run.stdout),
+        String::from_utf8_lossy(&run.stdout).replace("\r\n", "\n"),
         "suma=10\nrev=400 300 200 100\n"
     );
     let _ = std::fs::remove_dir_all(&dir);

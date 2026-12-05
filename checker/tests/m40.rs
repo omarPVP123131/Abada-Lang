@@ -34,7 +34,7 @@ fn cli(args: &[&str]) -> (bool, String, String) {
     let out = Command::new(BIN).args(args).output().expect("invocar CLI");
     (
         out.status.success(),
-        String::from_utf8_lossy(&out.stdout).into_owned(),
+        String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n"),
         String::from_utf8_lossy(&out.stderr).into_owned(),
     )
 }
@@ -236,7 +236,7 @@ int main(void) {
     );
     let run = Command::new(&bpath).output().expect("ejecutar");
     assert!(run.status.success(), "sin aborts: {}", String::from_utf8_lossy(&run.stderr));
-    let c_out = String::from_utf8_lossy(&run.stdout);
+    let c_out = String::from_utf8_lossy(&run.stdout).replace("\r\n", "\n");
 
     // (tag, función, escala) — la mantisa C debe ser IDÉNTICA a la del
     // intérprete para cada una

@@ -219,7 +219,7 @@ fn m26_cli_fmt() {
         .expect("invocar CLI");
     assert!(out.status.success(), "--fmt debía salir 0");
     assert_eq!(
-        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n"),
         esperado,
         "el CLI debe emitir exactamente la forma canónica"
     );

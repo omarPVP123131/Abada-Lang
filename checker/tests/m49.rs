@@ -34,7 +34,7 @@ fn cli(args: &[&str]) -> (bool, String, String) {
         .expect("invocar CLI");
     (
         out.status.success(),
-        String::from_utf8_lossy(&out.stdout).into_owned(),
+        String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n"),
         String::from_utf8_lossy(&out.stderr).into_owned(),
     )
 }
@@ -275,7 +275,7 @@ fn m49_cstr_param_espejo_c() {
         String::from_utf8_lossy(&comp.stderr)
     );
     let run = std::process::Command::new(&bpath).output().expect("correr");
-    let c_out = String::from_utf8_lossy(&run.stdout).into_owned();
+    let c_out = String::from_utf8_lossy(&run.stdout).replace("\r\n", "\n");
     let ls: Vec<&str> = c_out.lines().collect();
     assert_eq!(ls[0], "Hola, Mundo!", "passthrough + composición: {}", c_out);
     assert_eq!(ls[1], "[Hola, Ábada!]", "texto anidado con param CStr: {}", c_out);

@@ -30,7 +30,7 @@ fn cli(args: &[&str]) -> (bool, String, String) {
     let out = Command::new(BIN).args(args).output().expect("invocar CLI");
     (
         out.status.success(),
-        String::from_utf8_lossy(&out.stdout).into_owned(),
+        String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n"),
         String::from_utf8_lossy(&out.stderr).into_owned(),
     )
 }
@@ -393,7 +393,7 @@ fn m50_diferencial_gcc_abi_cstr_char() {
         String::from_utf8_lossy(&comp.stderr)
     );
     let run = Command::new(&bpath).output().expect("correr el C");
-    let c_out = String::from_utf8_lossy(&run.stdout).into_owned();
+    let c_out = String::from_utf8_lossy(&run.stdout).replace("\r\n", "\n");
     let ls: Vec<&str> = c_out.lines().collect();
     assert_eq!(ls[0], "Hola!Mundo!", "el espejo C del passthrough: {}", c_out);
     // la honestidad del byte: Ábada mide 6 BYTES (á son 2)

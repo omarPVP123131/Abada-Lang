@@ -135,7 +135,7 @@ fn m30_e2e_oraculo_exacto() {
         .output()
         .expect("invocar CLI");
     assert!(out.status.success(), "exit 0: {}", String::from_utf8_lossy(&out.stderr));
-    let stdout = String::from_utf8_lossy(&out.stdout);
+    let stdout = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
     assert_eq!(stdout.trim(), "34.875", "oráculo EXACTO: {}", stdout);
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -243,7 +243,7 @@ fn m30_backend_c_emite_aba_leer_csv() {
         .output()
         .expect("invocar CLI");
     assert!(out.status.success());
-    let c = String::from_utf8_lossy(&out.stdout);
+    let c = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
     assert!(c.contains("aba_leer_csv"), "el helper espejo va en el preamble: {}", c.len());
     assert!(c.contains("fopen"), "lee el archivo en runtime");
     assert!(c.contains("E0802"), "el abort reporta datos externos");

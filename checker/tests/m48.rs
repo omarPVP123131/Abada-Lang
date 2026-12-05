@@ -532,7 +532,7 @@ fn cli(args: &[&str]) -> (bool, String, String) {
     let out = Command::new(BIN).args(args).output().expect("invocar CLI");
     (
         out.status.success(),
-        String::from_utf8_lossy(&out.stdout).into_owned(),
+        String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n"),
         String::from_utf8_lossy(&out.stderr).into_owned(),
     )
 }
@@ -639,7 +639,7 @@ fn m48_texto_espejo_gcc_byte_a_byte() {
         String::from_utf8_lossy(&comp.stderr)
     );
     let run = Command::new(&bpath).output().expect("correr el C");
-    let c_out = String::from_utf8_lossy(&run.stdout).into_owned();
+    let c_out = String::from_utf8_lossy(&run.stdout).replace("\r\n", "\n");
     for (name, args) in [("linea", "[9.81]"), ("informe", "[]"), ("canal", "[]"), ("anidada", "[]")] {
         let (ok, out, err) = cli(&["--exec", f, name, args]);
         assert!(ok, "--exec {} debía correr: {}{}", name, out, err);

@@ -285,7 +285,7 @@ fn m13_e2e_gcc_residuo() {
         String::from_utf8_lossy(&comp.stderr)
     );
     let run = std::process::Command::new(&bin).output().expect("correr");
-    assert_eq!(String::from_utf8_lossy(&run.stdout), "34.56\n");
+    assert_eq!(String::from_utf8_lossy(&run.stdout).replace("\r\n", "\n"), "34.56\n");
     let _ = std::fs::remove_dir_all(&dir);
 }
 

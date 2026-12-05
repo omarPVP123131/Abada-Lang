@@ -216,7 +216,7 @@ end p_cero;
 
 fn run_cli(args: &[&str]) -> (std::process::Output, String, String) {
     let out = std::process::Command::new(BIN).args(args).output().expect("invocar CLI");
-    let so = String::from_utf8_lossy(&out.stdout).to_string();
+    let so = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n").to_string();
     let se = String::from_utf8_lossy(&out.stderr).to_string();
     (out, so, se)
 }
@@ -269,7 +269,7 @@ int main(void) {
     );
     let run = std::process::Command::new(&bpath).output().expect("ejecutar");
     assert!(run.status.success(), "sin aborts: {}", String::from_utf8_lossy(&run.stderr));
-    let so = String::from_utf8_lossy(&run.stdout);
+    let so = String::from_utf8_lossy(&run.stdout).replace("\r\n", "\n");
     assert_eq!(
         so.trim(),
         "p25=2.000000\np50=2.000000\np99=4.000000\np1=1.000000\nmoda=2.000000\ndist=5.000000\nsing=42.000000",

@@ -357,7 +357,7 @@ fn m17_e2e_gcc_sqrt_y_mediana() {
     );
     let run = std::process::Command::new(&bpath).output().expect("ejecutar");
     assert!(run.status.success(), "sin aborts: {}", String::from_utf8_lossy(&run.stderr));
-    let out = String::from_utf8_lossy(&run.stdout);
+    let out = String::from_utf8_lossy(&run.stdout).replace("\r\n", "\n");
     assert_eq!(
         out.trim(),
         "raiz2=1.414214\npisos=1.4142 techos=1.4143\nmediana=2.500000",

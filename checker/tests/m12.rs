@@ -286,7 +286,7 @@ fn m12_e2e_dos_modulos_sin_colision() {
     );
     let run = std::process::Command::new(&bin).output().expect("correr");
     assert_eq!(
-        String::from_utf8_lossy(&run.stdout),
+        String::from_utf8_lossy(&run.stdout).replace("\r\n", "\n"),
         "hola moda\neco modb\nunidades incompatibles\n"
     );
     let _ = std::fs::remove_dir_all(&dir);
@@ -336,7 +336,7 @@ fn m12_e2e_stdcliente_etiqueta_y_catalogo() {
     );
     let run = std::process::Command::new(&bin).output().expect("correr");
     assert_eq!(
-        String::from_utf8_lossy(&run.stdout),
+        String::from_utf8_lossy(&run.stdout).replace("\r\n", "\n"),
         "stdcliente v0.4 (ROM: money+stat+si)\n\
          E501 = intervalo fuera del rango del destino\n\
          ??? = error desconocido\n"

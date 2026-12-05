@@ -272,7 +272,7 @@ fn m14_e2e_gcc_con_libm() {
     );
     let run = std::process::Command::new(&bin).output().expect("correr");
     assert_eq!(
-        String::from_utf8_lossy(&run.stdout),
+        String::from_utf8_lossy(&run.stdout).replace("\r\n", "\n"),
         "dot=320000\ncol2=1500\nraiz=5\n"
     );
     let _ = std::fs::remove_dir_all(&dir);

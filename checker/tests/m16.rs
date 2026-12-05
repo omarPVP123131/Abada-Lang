@@ -437,7 +437,7 @@ fn m16_e2e_gcc_gauss_y_singular() {
     );
     let run = std::process::Command::new(&bpath).output().expect("ejecutar");
     assert!(run.status.success(), "sin aborts: {}", String::from_utf8_lossy(&run.stderr));
-    let out = String::from_utf8_lossy(&run.stdout);
+    let out = String::from_utf8_lossy(&run.stdout).replace("\r\n", "\n");
     assert_eq!(out.trim(), "gj=[1.0000, 3.0000]\nsing=Err(601)", "{}", out);
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -515,7 +515,7 @@ fn m16_e2e_gcc_rom_fusionada() {
     );
     let run = std::process::Command::new(&bpath).output().expect("ejecutar");
     assert!(run.status.success(), "sin aborts: {}", String::from_utf8_lossy(&run.stderr));
-    let out = String::from_utf8_lossy(&run.stdout);
+    let out = String::from_utf8_lossy(&run.stdout).replace("\r\n", "\n");
     assert_eq!(out.trim(), "sis=[1.000000, 3.000000]\nsing=Err(601)", "{}", out);
     let _ = std::fs::remove_dir_all(&dir);
 }
