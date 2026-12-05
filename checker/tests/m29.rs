@@ -241,12 +241,12 @@ fn m29_definition_salta_al_hermano() {
     let main = "module main;\nimport helper.*;\nfunction usa() -> Decimal<4, 2> is\nbegin\n    return duplica(2.50);\nend usa;\n";
     std::fs::write(dir.join("helper.aba"), helper).expect("escribir helper");
     std::fs::write(dir.join("main.aba"), main).expect("escribir main");
-    let uri = format!("file://{}/main.aba", dir.display());
+    let uri = format!("file://{}/main.aba", dir.display().to_string().replace('\\', "/"));
     ed.abrir(&uri, main);
     let _ = ed.recibir_hasta("publishDiagnostics");
     let (l, c) = pos_de(main, "duplica(2.50", 0);
     let resp = ed.definition(3, &uri, l, c);
-    let esperado = format!("file://{}/helper.aba", dir.display());
+    let esperado = format!("file://{}/helper.aba", dir.display().to_string().replace('\\', "/"));
     assert!(resp.contains(&esperado), "salta al ARCHIVO del hermano: {}", resp);
     // `export function duplica` en la línea 1 del helper, nombre en el
     // carácter 16 (después de `export function `)
@@ -364,8 +364,8 @@ fn m29_watch_republica_al_cambiar_hermano() {
     let main = "module main;\nimport helper.*;\nfunction usa() -> Decimal<4, 2> is\nbegin\n    let r = duplica(2.50);\n    return r;\nend usa;\n";
     std::fs::write(dir.join("helper.aba"), helper).expect("escribir helper");
     std::fs::write(dir.join("main.aba"), main).expect("escribir main");
-    let uri = format!("file://{}/main.aba", dir.display());
-    let helper_uri = format!("file://{}/helper.aba", dir.display());
+    let uri = format!("file://{}/main.aba", dir.display().to_string().replace('\\', "/"));
+    let helper_uri = format!("file://{}/helper.aba", dir.display().to_string().replace('\\', "/"));
     ed.abrir(&uri, main);
     let pub1 = ed.recibir_hasta("publishDiagnostics");
     assert!(pub1.contains("\"diagnostics\":[]"), "el buffer inicia limpio: {}", pub1);
