@@ -118,6 +118,22 @@ notas con los valores que el solver conocía y ayuda de corrección.
 
 ## Estado
 
+**v0.9.3** — hito M55 cerrado: **LA DECISIÓN UTF-8 — EL BYTE INDIVISIBLE
+PARA SIEMPRE**. No es un feature: es la frontera de identidad congelada.
+`Char` es UN byte exacto (0..255) para siempre; las cadenas SON
+secuencias UTF-8 de bytes; el lenguaje NUNCA segmenta grafemas ni
+decodifica UTF-8 — la segmentación pertenece a una biblioteca del
+usuario (vía paquetes sobre `byte(s, i)`), jamás al núcleo ni a la ROM.
+Las cinco razones: la identidad, cero dependencias (las tablas de
+grafemas son enormes y móviles — matarían el determinismo), el espejo C
+exacto (`strlen`/`strcmp` son bytes; NUL ausente), la honestidad
+(`largo` dice BYTES y nunca miente) y que UTF-8 ya funciona («Ábada» =
+6 bytes). El contrato: RFC-0002 §3.10 (v0.3.51). Los invariantes los
+vigila la suite m55 — incluido el propio RFC: si el documento pierde
+la sección, la suite avisa. El humo completo (32 clientes) queda
+hard-lockeado en la suite. 732 tests, 0 warnings, humo 32/32
+(utf8.aba es el 32º cliente — la frontera como documento ejecutable).
+
 **v0.9.2** — hito M54 cerrado: **SISTEMAS RÍGIDOS + AJUSTE NO LINEAL** —
 la sexta pieza de la lección mathlib para el físico. std.ode gana la
 FAMILIA IMPLÍCITA: Euler hacia atrás con la ecuación implícita resuelta

@@ -193,6 +193,29 @@ exhibió tres fugas históricas que se corrigieron en el momento:
   go-to-def a la stdlib real, formatter que conserva la trivia. El MISMO
   binario del CI verifica en el editor (sin servidores "lite").
 
+### El byte indivisible para siempre (M55, la decisión UTF-8)
+
+* **La decisión (frontera de identidad, no de features)**: `Char` es UN
+  byte exacto (0..255) PARA SIEMPRE; las cadenas son secuencias UTF-8 de
+  bytes; el lenguaje NUNCA segmenta grafemas ni decodifica UTF-8. La
+  segmentación pertenece a una biblioteca del usuario (vía paquetes,
+  operando sobre `byte(s, i)`), jamás al núcleo ni a la ROM. Cambiarla
+  post-1.0 exige RFC de compatibilidad (la norma de la gramática
+  congelada). El contrato completo vive en RFC-0002 §3.10 (v0.3.51).
+* **Las cinco razones**: la identidad («el byte indivisible» no cambia
+  jamás), cero dependencias (las tablas de grafemas son enormes y
+  MÓVILES — matarían el determinismo byte a byte), el espejo C exacto
+  (`strlen`/`strcmp` son precisos porque el byte es el átomo; NUL
+  ausente de las cadenas), la honestidad (`largo` dice BYTES y nunca
+  miente; la segmentación de grafemas no está bien definida) y que
+  UTF-8 YA FUNCIONA («Ábada» = 6 bytes; `texto()` compone verbatim).
+* **La vigilancia**: la suite m55 certifica los INVARIANTES del freeze
+  (á = 2 bytes, á = 195/161, `char(128..255)` son bytes, `#á` → E0900,
+  `\x` → escape desconocido, `char(256)` → E0903 estático, el orden
+  strcmp) Y vigila el propio RFC: si el documento pierde la sección, la
+  suite avisa — la decisión sin contrato no es una decisión. El humo
+  completo (32 clientes) quedó hard-lockeado en la suite (m55).
+
 ### Sistemas rígidos y el ajuste no lineal (M54)
 
 * **La familia implícita de std.ode**: Euler hacia atrás con la ecuación

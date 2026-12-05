@@ -2,7 +2,7 @@
   "name": "abada-lang",
   "displayName": "Ábada Language",
   "description": "Ábada: aritmética EXACTA verificada — LSP completo (semanticTokens con comentarios y caracteres, documentSymbol, go-to-def a la stdlib ROM, formatter que conserva comentarios)",
-  "version": "0.9.2",
+  "version": "0.9.3",
   "publisher": "abada",
   "license": "MIT OR Apache-2.0",
   "engines": {

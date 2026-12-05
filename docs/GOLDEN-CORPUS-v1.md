@@ -1662,3 +1662,36 @@ Suite: 719 tests verdes --workspace (m54 añade 21); 0 warnings (build y
 tests FRESCOS — la lección de la recovery 24ª); humo 31/31 (cinetica.aba,
 el 31º cliente). RFC-0002 y REFERENCIA sin cambios: M54 no toca reglas
 de tipado ni sintaxis — es la ROM que crece.
+
+## M55 — LA DECISIÓN UTF-8: EL BYTE INDIVISIBLE PARA SIEMPRE (v0.9.3, 2026-12-05)
+
+No es un feature: es la frontera de identidad CONGELADA (RFC-0002 §3.10,
+v0.3.51 — la primera sección nueva del cuerpo desde M13). La decisión:
+`Char` = 1 byte (0..255) para siempre; las cadenas SON UTF-8; el lenguaje
+NUNCA segmenta grafemas ni decodifica UTF-8 — la segmentación pertenece
+a una biblioteca del usuario (vía paquetes sobre byte(s, i)), jamás al
+núcleo ni a la ROM. Cinco razones: identidad, cero dependencias (tablas
+Unicode móviles vs determinismo), espejo C exacto (strlen/strcmp; NUL
+ausente), honestidad (largo dice BYTES, la grafema-segmentación no está
+bien definida) y UTF-8 ya funciona.
+
+Los INVARIANTES del freeze (certificados por m55 con el cliente 32º,
+examples/utf8.aba — LA FRONTERA COMO DOCUMENTO EJECUTABLE):
+
+| Invariante | Oráculo |
+|---|---|
+| largo dice BYTES y nunca miente | á = 2 · € = 3 · 日 = 3 · … = 3 · "Ábada" = 6 (195 129 98 97 100 97) |
+| byte(s, i) entrega los bytes crudos UTF-8 | á = 195,161 · €₁ = 226 · 日₃ = 165 |
+| Char cubre el byte COMPLETO (no ASCII) | codigo(char(0)) = 0 · char(128) = 128 · char(255) = 255 |
+| el literal `#a` es ASCII-only POR DECISIÓN | `#á` → E0900 (lexer) |
+| el set de escapes es CERRADO | `\x` → "escape desconocido" (añadir exige RFC) |
+| fuera del byte no hay nada que inventar | char(256) → E0903 ESTÁTICO ("el byte exacto es 0..255") |
+| el orden es strcmp espejo, NO alfabético | "z" < "á" → true (122 < 195..) · "€" < "日" → true (226.. < 230..) |
+| texto() compone bytes verbatim | largo(texto("Á", "bada")) = 6 |
+| NUL existe como byte-valor, jamás en cadena | codigo(char(0)) = Ok(0) |
+| LA DECISIÓN ESTÁ ESCRITA | RFC-0002 contiene §3.10 + v0.3.51 — la suite vigila el documento |
+| el humo queda hard-lockeado | los 32 clientes verifican DENTRO de la suite (CI de los 3 OS) |
+
+Suite: 732 tests verdes --workspace (m55 añade 13); 0 warnings (build y
+tests frescos); humo 32/32 (utf8.aba, el 32º cliente). La v0.9 COMPLETA
+(M52…M55): sigue v1.0-rc — el congelamiento.

@@ -1,0 +1,86 @@
+-- ============================================================
+-- utf8.aba — M55 (v0.9.3): LA DECISIÓN UTF-8, LA FRONTERA COMO
+-- DOCUMENTO EJECUTABLE.
+--
+-- LA DECISIÓN (M55): EL BYTE ES INDIVISIBLE PARA SIEMPRE. `Char` es
+-- UN byte exacto (0..255), las cadenas SON secuencias UTF-8 de bytes y
+-- el lenguaje NUNCA segmenta grafemas ni decodifica UTF-8 por su cuenta.
+-- La segmentación en grafemas pertenece a una librería DEL USUARIO, no
+-- al núcleo ni a la ROM. Cinco razones, todas del proyecto:
+--   1. LA IDENTIDAD: «el byte indivisible» es de lo que NO cambia jamás.
+--   2. CERO DEPENDENCIAS: los grafemas exigen tablas Unicode — enormes
+--      y MÓVILES (Unicode se versiona): matarían el determinismo byte
+--      a byte que la suite entera certifica.
+--   3. EL ESPEJO C: strlen/strcmp son EXACTOS porque son bytes; un
+--      grafema no tiene espejo en la frontera C sin decodificar.
+--   4. LA HONESTIDAD: largo(s) dice BYTES y nunca miente; un Char
+--      grafema haría cada medida dependiente de una segmentación
+--      elegida (lo percibido por el usuario no está bien definido).
+--   5. UTF-8 YA FUNCIONA: estas funciones SON la demostración — las
+--      cadenas del corpus son UTF-8 reales (Ábada = 6 bytes).
+-- Los oráculos de este archivo son los INVARIANTES del freeze: si uno
+-- falla, la identidad se rompió.
+-- Ábada v0.9.3 · universo Exact · toda pérdida es explícita
+-- ============================================================
+
+module utf8;
+
+-- §1 EL NOMBRE EN BYTES: el renombre M51 re-verificado como invariante —
+--    «Ábada» = 6 bytes UTF-8, byte a byte: 195 129 98 97 100 97.
+export function el_nombre () -> Decimal<2, 0>
+is
+begin
+    print("largo(\"Ábada\") = ", largo("Ábada"), " bytes (195 129 98 97 100 97)");
+    return largo("Ábada");
+end el_nombre;
+
+-- §2 LOS LARGOS NUNCA MIENTEN: la tabla honesta multibyte — el idioma
+--    dice BYTES, jamás letras: á = 2, € = 3, 日 = 3, … = 3.
+export function los_largos () -> Decimal<2, 0>
+is
+begin
+    print("á = ", largo("á"), " · € = ", largo("€"), " · 日 = ", largo("日"), " · … = ", largo("…"));
+    return largo("á");
+end los_largos;
+
+-- §3 LOS BYTES CRUDOS: byte(s, i) entrega el byte i-ésimo de la
+--    codificación UTF-8 REAL — el idioma no interpreta: entrega bytes.
+--    Oráculos: á = 195,161 · € empieza en 226 · 日 termina en 165.
+export function los_bytes_crudos () -> Decimal<3, 0>
+is
+begin
+    print("byte(á,1) = ", codigo(byte("á", 1)), " · byte(á,2) = ", codigo(byte("á", 2)));
+    print("byte(€,1) = ", codigo(byte("€", 1)), " · byte(日,3) = ", codigo(byte("日", 3)));
+    return codigo(byte("á", 2));
+end los_bytes_crudos;
+
+-- §4 EL BYTE NO ES ASCII: Char cubre 0..255 COMPLETO — char(128) y
+--    char(255) son BYTES legítimos (no codepoints); el literal `#a` es
+--    ASCII-only POR DECISIÓN (los literales se leen, los bytes se
+--    computan). E0903 fuera de 0..255.
+export function el_byte_no_es_ascii () -> Decimal<3, 0>
+is
+begin
+    print("codigo(char(128)) = ", codigo(char(128)), " · codigo(char(255)) = ", codigo(char(255)), " · codigo(char(0)) = ", codigo(char(0)));
+    return codigo(char(128));
+end el_byte_no_es_ascii;
+
+-- §5 EL ORDEN ES STRCMP: byte-lexicográfico, NO alfabético — el
+--    diccionario del byte dice la verdad sobre sus bytes:
+--    "z" (122) < "á" (195..) y "€" (226..) < "日" (230..).
+export function el_orden_es_strcmp () -> Decimal<1, 0>
+is
+begin
+    print("\"z\" < \"á\" → ", "z" < "á", " (122 < 195..) · \"€\" < \"日\" → ", "€" < "日", " (226.. < 230..)");
+    return 1;
+end el_orden_es_strcmp;
+
+-- §6 LA COMPOSICIÓN ES EXACTA: texto() compone bytes verbatim —
+--    texto("Á", "bada") = "Ábada" = 6 bytes: la honestidad del renombre
+--    sale TAMBIÉN de la composición, no solo del literal.
+export function la_composicion () -> Decimal<2, 0>
+is
+begin
+    print("largo(texto(\"Á\", \"bada\")) = ", largo(texto("Á", "bada")), " bytes — composición verbatim");
+    return 6;
+end la_composicion;

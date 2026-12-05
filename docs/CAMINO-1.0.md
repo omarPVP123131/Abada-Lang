@@ -4,7 +4,7 @@
 listo": es un CONTRATO — gramática congelada, semver de verdad y las
 garantías documentadas. Este documento fija el camino, en hitos M…
 
-## Dónde estamos (2026-12-05, M54 · v0.9.2)
+## Dónde estamos (2026-12-05, M55 · v0.9.3)
 
 - **La promesa central está completa y demostrada**: decimales exactos,
   intervalos que propagan, unidades que no se mezclan, contratos
@@ -19,9 +19,14 @@ garantías documentadas. Este documento fija el camino, en hitos M…
   EXACTO**: M54 — la familia implícita de std.ode (den ≥ 1 demostrado,
   Cramer 2×2 con det en checked, pasos adaptativos con estimador de paso
   doble exacto) y Michaelis-Menten en forma cerrada (df = 0 declarado).
-- 719 tests, 0 warnings (build y tests frescos), fuzzing determinista,
+- **La decisión UTF-8 está TOMADA y CONGELADA**: M55 — el byte queda
+  lockeado para siempre (RFC-0002 §3.10): `Char` jamás será grafema, el
+  lenguaje nunca decodifica ni segmenta; la suite m55 vigila los
+  invariantes Y el propio RFC. La v0.9 está COMPLETA (M52…M55): sigue
+  v1.0-rc.
+- 732 tests, 0 warnings (build y tests frescos), fuzzing determinista,
   110+ vectores GOLDEN byte a byte, CI en tres OS con release automática
-  por tag, 31 clientes de humo.
+  por tag, 32 clientes de humo (hard-lockeado en la suite m55).
 
 ## v0.9 — M52…M55 (profundidad)
 
@@ -30,7 +35,7 @@ garantías documentadas. Este documento fija el camino, en hitos M…
 | M52 | El contrato viaja: índice con contrato, PKG-E0405, descarga en el consumidor | ✅ v0.9.0 |
 | M53 | O-7: cotas inline en la firma (parámetros con `where` propio, no solo el retorno) | ✅ v0.9.1 |
 | M54 | std.physics marquee: sistemas rígidos + fit no lineal | ✅ v0.9.2 |
-| M55 | La decisión UTF-8: `Char` grafema (rompe el byte indivisible) o byte lockeado para siempre (documentado como frontera) | pendiente — decisión de identidad, no de features |
+| M55 | La decisión UTF-8: `Char` grafema (rompe el byte indivisible) o byte lockeado para siempre (documentado como frontera) | ✅ v0.9.3 — BYTE LOCKEADO |
 
 ## v1.0-rc — M56+ (el congelamiento)
 

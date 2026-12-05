@@ -1,7 +1,7 @@
 # RFC-0002: Reglas de Tipado Precisas, Semántica Operacional y Cierre de Decisiones Abiertas
 
 **Autor:** Omar Palomares Velasco (`@omarPVP123131`)
-**Estado:** Borrador v0.3.50 para revisión de ingeniería (M0–M53 implementados y verdes; v0.9.1 — cotas inline en la firma: O-7)
+**Estado:** Borrador v0.3.51 para revisión de ingeniería (M0–M55 implementados y verdes; v0.9.3 — el byte indivisible para siempre: M55, la decisión UTF-8)
 **Depende de:** RFC-0001
 **Implementación de referencia:** Rust (Semantic Analyzer & Constraint Solver)
 **Fecha:** 2026-11-27
@@ -155,6 +155,67 @@ El diagnóstico indica cuál de las dos condiciones falló y sugiere el envoltor
 * Tipo: escala `F_out = máx(F_x, F_m)` (alineación por padding exacto); `D_out` por `needed_digits` sobre el intervalo sound del residuo: `m > 0 → [0, hi_m]`, `m < 0 → [lo_m, 0]` — el residuo PUEDE ser 0 y el intervalo lo dice: usarlo como divisor de `'div` vuelve a exigir demostración (E0601 si no la hay).
 * Unidades: `x` y `m` idénticas (E0301); el resultado las hereda. Alcance: solo escalares Exact (matriz → E9990).
 * Sintaxis (RFC-0003 §5): el unario va detrás del postfix — `-7'mod(3)` es `-(7'mod(3))`; las identidades se escriben `(-7)'mod(3)`.
+
+### 3.10. El byte indivisible para siempre (M55, la decisión UTF-8)
+
+**LA DECISIÓN (frontera de identidad, no de features):** `Char` es UN
+byte exacto (0..255, universo Exact) **PARA SIEMPRE**; una cadena `CStr`
+es una secuencia UTF-8 de bytes; el lenguaje **NUNCA** segmenta grafemas
+ni decodifica UTF-8 por su cuenta. La segmentación en grafemas
+(cluster percibido por el usuario) pertenece a una **biblioteca del
+usuario**, jamás al núcleo ni a la ROM. Esta decisión CONGELA la
+frontera: cambiarla post-1.0 exige un RFC de compatibilidad (la misma
+norma de la gramática congelada).
+
+**Las cinco razones (todas del proyecto):**
+
+1. **La identidad.** «El byte indivisible» está en la lista de lo que NO
+   cambia jamás (CAMINO 1.0). El `Char` grafema la rompería por diseño.
+2. **Cero dependencias (RFC-0003 §0).** Los grafemas exigen tablas de
+   Unicode: enormes y MÓVILES (Unicode se versiona y los clusters de
+   grafemas cambian entre revisiones). Una tabla versionada mata el
+   determinismo byte a byte que la suite entera certifica.
+3. **El espejo C exacto.** `strlen`/`strcmp` son byte a byte PRECISOS
+   porque el byte es el átomo; un grafema no tiene espejo en la frontera
+   C sin decodificar (y el NUL debe seguir ausente de las cadenas para
+   que el espejo sea completo: el render termina donde C terminaría).
+4. **La honestidad.** `largo(s)` dice BYTES y nunca miente; un `Char`
+   grafema haría cada medida dependiente de una segmentación ELEGIDA
+   (lo percibido por el usuario no está bien definido entre versiones
+   ni entre locales). El byte es el único átomo sobre el que el idioma
+   puede decir la verdad sin paquetería.
+5. **UTF-8 ya funciona.** Las cadenas del corpus SON UTF-8 reales
+   («Ábada» = 6 bytes: 195 129 98 97 100 97); `texto()` compone bytes
+   verbatim; `byte(s, i)` entrega los bytes crudos (á = 195, 161). Lo
+   único fuera de la frontera es FINGIR que un byte es un carácter.
+
+**Las consecuencias congeladas (invariantes — la suite m55 las vigila):**
+
+* El literal de carácter `#a` es ASCII-only **para siempre**: `#á` son
+  DOS bytes UTF-8 y el byte es indivisible → error de sintaxis `E0900`
+  (los literales se leen, los bytes se computan con `char(n)`).
+* El dominio de `char(n)`/`codigo(c)` es el byte COMPLETO 0..255:
+  `char(128)` y `char(255)` son bytes legítimos (no codepoints); fuera
+  de 0..255 es `E0903` estático — el byte es el universo entero de
+  `Char`.
+* El set de escapes de los literales es **CERRADO** (`\"`, `\\`, `\n`,
+  `\t`): añadir escapes (como `\u` o `\x`) es un cambio breaking que
+  exige RFC — no se hace en ediciones menores.
+* La comparación de cadenas es **byte-lexicográfica** (`strcmp` espejo)
+  para siempre: el diccionario del byte dice la verdad sobre sus bytes,
+  no sobre las letras.
+* `NUL` (byte 0) existe como valor (`char(0)`) pero jamás dentro de una
+  cadena: los literales lo rechazan y el render termina donde C
+  terminaría — así el espejo `strlen`/`strcmp` es EXACTO.
+* `largo(s)` cuenta BYTES (UTF-8 honesto) para siempre: jamás letras,
+  jamás grafemas, jamás una «longitud percibida».
+
+**Qué SÍ está permitido y sigue funcionando:** las cadenas transportan
+UTF-8 arbitrario (el corpus completo lo demuestra); componer con
+`texto()`, medir con `largo`/`byte`, leer bytes con `codigo`; la
+segmentación o clasificación de Unicode — si algún día se necesita —
+llega como paquete del usuario (M31/M46) operando sobre los bytes con
+`byte(s, i)`, sin tocar el núcleo.
 
 ---
 
@@ -606,3 +667,4 @@ Notas de la corrección:
 | 0.3.48 | 2026-11-27 | M51 (v0.8.2): EL RENOMBRE Ábaco → Ábada — SIN cambios semánticos: mismo `.aba`, mismo ABI `aba_*`, mismos vectores (`Ábada` = 6 bytes UTF-8, igual que `Ábaco`); criterio: el nombre con menos colisiones en software (Abax cotizada noruega / Abaris SaaS / Abacum FP&A Series B / ábada nadie); crates abada-*, binario abada_checker, paquetes abada.pkg + abada.lock, id LSP abada; corrección honesta del vector 72 de GOLDEN (el oráculo de version() es `stdcliente v0.4 (ROM: …)`); la historia de artefactos (tarballs abaco-v*) no se reescribe; 666/666 --workspace |
 | 0.3.49 | 2026-11-27 | M52 (v0.9.0): EL CONTRATO VIAJA — el paquete registra props/ensures/assume en el índice; la inmutabilidad de versión extiende AL CONTRATO (PKG-E0405); el call site del consumidor descarga la ensures del paquete con los intervalos reales de sus argumentos (E0209 cross-module — el cuerpo de la propiedad viaja inline en el EnsuresItem desde M34); PKG-E0402 contrato a medias; índice legado sin garantía; guard cc honesto en m11–m17 (CI 3 OS); 680/680 --workspace |
 | 0.3.50 | 2026-12-05 | M53 (v0.9.1): O-7 COTAS INLINE — `where lo..hi` en parámetros/retorno/elemento de Matrix (sin tipo intermedio); la cota es contrato: inferencia del cuerpo, obliga al llamador (E0501 con rango del destino), destino del retorno, sustento de la descarga de firma (nota DEMOSTRADA u obligación honesta — la compuerta dura es el call site, diseño M34); viaja con el paquete (M52 la verifica y el consumidor la respeta); show()/hover muestran la cota (honestidad visible); E0201 cota invertida; 18 tests m53; 698/698 --workspace |
+| 0.3.51 | 2026-12-05 | M55 (v0.9.3): LA DECISIÓN UTF-8 — §3.10 nueva: EL BYTE INDIVISIBLE PARA SIEMPRE. `Char` = 1 byte (0..255) congelado; el lenguaje NUNCA segmenta grafemas ni decodifica UTF-8 (la segmentación pertenece a una biblioteca del usuario, jamás al núcleo ni a la ROM); cinco razones (identidad, cero dependencias — tablas Unicode móviles, espejo C strlen/strcmp, honestidad de largo, UTF-8 ya funciona); invariantes congelados: `#a` ASCII-only para siempre (`#á` → E0900), dominio completo 0..255 (E0903 estático fuera), set de escapes CERRADO (`\" \\ \n \t` — añadir exige RFC), comparación strcmp espejo, NUL ausente de las cadenas, largo = BYTES; la suite m55 vigila el RFC (el contrato del freeze es el documento); 13 tests m55; 732/732 --workspace |
