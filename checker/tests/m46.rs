@@ -80,7 +80,7 @@ fn mundo(tag: &str) -> (PathBuf, PathBuf, PathBuf) {
         cons.join("abada.pkg"),
         format!(
             "{{\"pkg\":\"consumidor\",\"version\":\"0.1.0\",\"entry\":\"main.aba\",\"registry\":\"{}\",\"deps\":[{{\"name\":\"geometria\",\"version\":\"1.0.0\"}}]}}\n",
-            reg.to_str().expect("ruta")
+            reg.to_str().expect("ruta").replace('\\', "/")
         ),
     )
     .expect("manifiesto del consumidor");
@@ -239,7 +239,7 @@ fn m46_e0401_sin_registro_y_el_cli_manda() {
     // 1. sin "registry" en el manifiesto NI arg → PKG-E0401
     let man = std::fs::read_to_string(cons.join("abada.pkg")).expect("manifiesto");
     let sin_reg = man.replace(
-        &format!("\"registry\":\"{}\",", reg.to_str().expect("ruta")),
+        &format!("\"registry\":\"{}\",", reg.to_str().expect("ruta").replace('\\', "/")),
         "",
     );
     std::fs::write(cons.join("abada.pkg"), sin_reg).expect("manifiesto sin registro");

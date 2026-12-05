@@ -101,7 +101,7 @@ fn consumidor(tag: &str, reg: &PathBuf, version: &str) -> (PathBuf, PathBuf) {
         cons.join("abada.pkg"),
         format!(
             "{{\"pkg\":\"consumidor\",\"version\":\"0.1.0\",\"entry\":\"main.aba\",\"registry\":\"{}\",\"deps\":[{{\"name\":\"libfin\",\"version\":\"{}\"}}]}}\n",
-            reg.to_str().expect("ruta"),
+            reg.to_str().expect("ruta").replace('\\', "/"),
             version
         ),
     )
@@ -172,7 +172,7 @@ fn m52_fetch_e0405_si_el_contrato_del_indice_fue_manipulado() {
         cons.join("abada.pkg"),
         format!(
             "{{\"pkg\":\"consumidor\",\"version\":\"0.1.0\",\"entry\":\"main.aba\",\"registry\":\"{}\",\"deps\":[{{\"name\":\"libfin\",\"version\":\"1.0.0\"}}]}}\n",
-            reg.to_str().expect("ruta")
+            reg.to_str().expect("ruta").replace('\\', "/")
         ),
     )
     .expect("manifiesto");
@@ -193,7 +193,7 @@ fn m52_fetch_e0405_si_los_assumes_del_indice_difieren() {
         cons.join("abada.pkg"),
         format!(
             "{{\"pkg\":\"consumidor\",\"version\":\"0.1.0\",\"entry\":\"main.aba\",\"registry\":\"{}\",\"deps\":[{{\"name\":\"libaud\",\"version\":\"1.0.0\"}}]}}\n",
-            reg.to_str().expect("ruta")
+            reg.to_str().expect("ruta").replace('\\', "/")
         ),
     )
     .expect("manifiesto");
@@ -318,7 +318,7 @@ fn m52_consumidor_multi_ensures_viola_la_segunda() {
         cons.join("abada.pkg"),
         format!(
             "{{\"pkg\":\"consumidor\",\"version\":\"0.1.0\",\"entry\":\"main.aba\",\"registry\":\"{}\",\"deps\":[{{\"name\":\"libfin\",\"version\":\"1.0.1\"}}]}}\n",
-            reg.to_str().expect("ruta")
+            reg.to_str().expect("ruta").replace('\\', "/")
         ),
     )
     .expect("manifiesto");
@@ -341,7 +341,7 @@ fn m52_lock_trae_source_registry_y_marca() {
         cons.join("abada.pkg"),
         format!(
             "{{\"pkg\":\"consumidor\",\"version\":\"0.1.0\",\"entry\":\"main.aba\",\"registry\":\"{}\",\"deps\":[{{\"name\":\"libaud\",\"version\":\"1.0.0\"}}]}}\n",
-            reg.to_str().expect("ruta")
+            reg.to_str().expect("ruta").replace('\\', "/")
         ),
     )
     .expect("manifiesto");
@@ -366,7 +366,7 @@ fn m52_version_pin_exacto_se_mantiene_pkg_e0400() {
         cons.join("abada.pkg"),
         format!(
             "{{\"pkg\":\"consumidor\",\"version\":\"0.1.0\",\"entry\":\"main.aba\",\"registry\":\"{}\",\"deps\":[{{\"name\":\"libfin\",\"version\":\"9.9.9\"}}]}}\n",
-            reg.to_str().expect("ruta")
+            reg.to_str().expect("ruta").replace('\\', "/")
         ),
     )
     .expect("manifiesto");
