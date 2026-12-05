@@ -755,7 +755,10 @@ fn loc(uri: &str, range: &str) -> String {
 }
 
 fn ruta_a_uri(p: &str) -> String {
-    format!("file://{}", p.replace(' ', "%20"))
+    // URI canónico: los file-URI usan '/' SIEMPRE (también en Windows).
+    // Con '\' crudo los editores y los clientes LSP no matchean paths —
+    // lo destapó el CI real en windows-latest (m29).
+    format!("file://{}", p.replace('\\', "/").replace(' ', "%20"))
 }
 
 /// textDocument/definition → Location o null. Orden de resolución (el MISMO
