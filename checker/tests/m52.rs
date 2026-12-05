@@ -205,8 +205,10 @@ fn m52_fetch_e0405_si_los_assumes_del_indice_difieren() {
 // ─── C. Compatibilidad con el índice LEGADO (pre-M52) ───────────────────────
 
 /// Un índice con la forma EXACTA pre-M52 (sin contrato) + artefacto válido.
-fn registro_legado() -> PathBuf {
-    let reg = publicar("legado", "libfin", LIBFIN, "1.0.0");
+fn registro_legado(tag: &str) -> PathBuf {
+    // tag ÚNICO por test: dos llamadas en paralelo al mismo registro se pisan
+    // el index.json (leído a medio escribir) — el CI destapó la carrera.
+    let reg = publicar(&format!("legado-{}", tag), "libfin", LIBFIN, "1.0.0");
     // reescribir el índice SIN los campos de contrato (los bytes de M46)
     let path = reg.join("index.json");
     let idx = std::fs::read_to_string(&path).expect("índice");
@@ -219,7 +221,7 @@ fn registro_legado() -> PathBuf {
 
 #[test]
 fn m52_indice_legado_se_lee_y_fetch_no_promete_contrato() {
-    let reg = registro_legado();
+    let reg = registro_legado("lee");
     let (cons, _) = consumidor("legado-f", &reg, "1.0.0");
     let (ok, out, err) = cli(&["pkg", "fetch", cons.to_str().expect("ruta")]);
     assert!(ok, "el índice legado se sigue leyendo: {}{}", out, err);
@@ -232,7 +234,7 @@ fn m52_indice_legado_se_lee_y_fetch_no_promete_contrato() {
 
 #[test]
 fn m52_indice_con_contrato_a_medias_es_pkge0402() {
-    let reg = registro_legado();
+    let reg = registro_legado("medias");
     let path = reg.join("index.json");
     let idx = std::fs::read_to_string(&path).expect("índice");
     // solo props sin ensures/assumes: índice canónico roto
