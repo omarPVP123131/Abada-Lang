@@ -3,7 +3,7 @@
 El respaldo del proyecto es **auditable**: cada artefacto tiene ID de Drive
 y procedimiento de recuperación probado. Política: cada cierre de hito sube
 (a) tarball ⭐ con `.git` incluido y (b) los docs que cambian como archivos
-individuales ⭐. La historia completa es **37/37 tarballs** en Drive.
+individuales ⭐. La historia completa es **38/38 tarballs** en Drive.
 
 ## 1. Tarballs (histórico completo, todos ⭐)
 
@@ -47,8 +47,34 @@ individuales ⭐. La historia completa es **37/37 tarballs** en Drive.
 | abada-v0.9.1-m53.tar.gz | `10EclMBi-qnJwvtuufWxlQU5-N79zG7SY` | M53 (O-7 COTAS INLINE EN LA FIRMA v0.9.1) — recovery 24ª+25ª |
 | abada-v0.9.2-m54.tar.gz | `1u-QFKIWdQtIbZUS3fLA0iv7LOqs2wfjr` | M54 (SISTEMAS RÍGIDOS + AJUSTE NO LINEAL v0.9.2) — recovery 26ª |
 | abada-v0.9.3-m55.tar.gz | `1OG6bfm9JgpRzyqfkOo0bJ8ITmEkIMuPe` | M55 (LA DECISIÓN UTF-8: BYTE LOCKEADO v0.9.3) — recovery 27ª |
+| abada-v1.0.0-rc.1-m56.tar.gz | `18CnbWspkIlbbxITUgb-m8F47r0clcgBW` | M56 (EL CONGELAMIENTO v1.0.0-rc.1) — recovery 28ª |
 
-**Estado actual (M55, v0.9.3 — FINAL):** commit `27e34ea` (el tag;
+**Estado actual (M56, v1.0.0-rc.1 — LA RC):** commit `4a9d8e1`,
+tag `v1.0.0-rc.1` → `4a9d8e1` (mismo commit), **RELEASE PUBLICADA por
+github-actions[bot] en
+github.com/omarPVP123131/Abada-Lang/releases/tag/v1.0.0-rc.1** (run
+#24, 47483843179 SUCCESS) con los tres binarios verificados por la
+suite completa en los 3 OS: abada-checker-linux-x86_64.tar.gz
+(1,113,099 B, sha256 06acfa35…), abada-checker-macos-aarch64.tar.gz
+(985,743 B, sha256 058672a1…), abada-checker-windows-x86_64.zip
+(4,874,240 B, sha256 9f05a3bb…). CI verde sobre 4a9d8e1 (#25,
+47483843136). suite 739/739 `--workspace` (m56 añade 7), **0 warnings**,
+humo 32/32. **M56: EL CONGELAMIENTO** — la rc PROMETE y la suite VIGILA
+la promesa: RFC-0003 CONGELADA (la EBNF v1.0 es contrato; cambio
+sintáctico posterior = RFC de compatibilidad), RFC-0002 ESTABLE (los
+E0xxx/E9xxx son API PÚBLICA prometida; abapkg-v1 congelado),
+CHANGELOG.md canónico (38 secciones, una por TAG),
+TUTORIAL-5-minutos, el LOGO de la bestia (docs/logo-abada.png — la
+suite vigila hasta sus magic bytes) y las casillas de CAMINO marcadas
+(8 de 11). Cambios de producto: NINGUNO — solo la versión. **EL RELOJ
+DE LA RC ARRANCÓ: 2 semanas de CI en 3 OS; solo fixes hasta v1.0.0.**
+Pendientes para v1.0.0: VSIX al marketplace (fuera del alcance del
+agente — el abada-lang-1.0.0-rc.1.vsix está empaquetado y listo),
+recovery desde el tarball v1.0.0 final y Drive ⭐ 40. Recovery 28ª
+PROBADA sobre ESTE tarball (build 15.98s, 739/739, 0 warnings,
+porcelain 0, oráculos utf8+rigido intactos).
+
+**M55 (v0.9.3 — release publicada):** commit `27e34ea` (el tag;
 higiene post-release del lock del VSIX en el commit siguiente),
 tag `v0.9.3-m55` → `27e34ea` (el código EXACTO del que salió la
 release), **RELEASE PUBLICADA por github-actions[bot] en
@@ -432,8 +458,8 @@ curl -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable --profil
 source ~/.cargo/env
 
 # 2. historial completo desde el ÚLTIMO tarball (incluye .git)
-tar xzf abada-v0.9.3-m55.tar.gz -C /home/user .git
-git log --oneline -1   # 27e34ea M55 (v0.9.3) — el byte indivisible para siempre
+tar xzf abada-v1.0.0-rc.1-m56.tar.gz -C /home/user .git
+git log --oneline -1   # 4a9d8e1 M56 (v1.0.0-rc.1) — el congelamiento
 
 # 3. rebuild y verificación
 cd checker && cargo build --release --workspace
@@ -445,6 +471,21 @@ Probado: el árbol restaurado coincide **byte a byte** con el commit
 persisten en el workspace local — la historia tiene redundancia doble
 (local + Drive) y los docs viven en TRES capas: workspace, tarball y
 archivo individual ⭐.
+
+**Actualizado hasta M56 (v1.0.0-rc.1):** docs individuales m56 en
+Drive ⭐ — CHANGELOG.md `1vZ6LhH6wLJSrC5dwcyXD6sBvxPORUSEo` · README-v1.0.0-rc.1-m56.md
+`1Qs8XhWX9y7368KmuwVB5gEMRHbM96l5W` · GOLDEN-CORPUS-v1-m56.md `1f8uH_EspkjETVXok-ywr2BPkUEWdU2lP` ·
+EVALUACION-MADUREZ-v0.4-m56.md `1IOrstBjBvOiAtho5lUj9C-gQVj5gYxkF` · CAMINO-1.0.md `1qLmHexFBXl96RnrsfdNVJb1wP66RCLmg` ·
+RFC-0002-v1.0.0-rc.1-m56.md `1E7mtD1rK-UlpyrGY_YxSluL-9n8x7_Wl` · RFC-0003-v1.0.0-rc.1-m56.md
+`1ewDXJQlsiomx6Zg8W2DMn0EBSt1klGuY` · TUTORIAL-5-minutos.md `1YMNoDdKaQqHHgYbjEWdz25SR6-TENn14` · logo-abada.png `17R9Hl56kSNhzfhDYgiljWs_rYYR5Q0tZ` ·
+abada-lang-1.0.0-rc.1.vsix `114x1cEEyzNhk9Xhq4f225DDgyCg11CN5` ·
+abada-v1.0.0-rc.1-m56.tar.gz `18CnbWspkIlbbxITUgb-m8F47r0clcgBW` (md5 4e488e46…, recovery
+28ª) · MANIFIESTO-BACKUP-v1.0.0-rc.1-m56.md — este archivo (v10.9).
+ARQUITECTURA-v0.9.3-m55.md `1BninDxDzY8cnVl-IpxT54e5Ad-nGW5Hx` SIGUE
+VIGENTE (M56 no cambia arquitectura — es proceso y contratos).
+Los individuales m55 stale (README/GOLDEN/EVALUACION/CAMINO/RFC-0002
+v0.3.51/VSIX 0.9.3) y el manifiesto v10.8 pasan a PAPELERA en el cierre
+de M56 — recuperables del tarball abada-v0.9.3-m55.tar.gz.
 
 **Actualizado hasta M55 (v0.9.3):** docs individuales m55 en Drive ⭐ —
 README-v0.9.3-m55.md `1wjEruR0CDTs5r8NSw3HhgHJoSs51UHvi` ·
@@ -516,10 +557,15 @@ MANIFIESTO-BACKUP-v0.9.2-m54.md — v10.7: release v0.9.2-m54
 publicada a la PRIMERA (run #20 SUCCESS, 3 OS), recovery 26ª, reset #5
 del sandbox superado con el BUNDLE local (la triple capa pagó),
 individuales m54 ⭐ y m53 a papelera.
-MANIFIESTO-BACKUP-v0.9.3-m55.md — v10.8 (este): release v0.9.3-m55
+MANIFIESTO-BACKUP-v0.9.3-m55.md — v10.8: release v0.9.3-m55
 publicada a la PRIMERA (run #22 SUCCESS, 3 OS), recovery 27ª, LA
 DECISIÓN UTF-8 congelada (RFC-0002 §3.10, v0.3.51), individuales m55 ⭐
 y m54 a papelera. La v0.9 COMPLETA: sigue v1.0-rc.
+MANIFIESTO-BACKUP-v1.0.0-rc.1-m56.md — v10.9 (este): release v1.0.0-
+rc.1 publicada (run #24 SUCCESS, 3 OS), recovery 28ª, EL CONGELAMIENTO
+(RFC-0003 v1.0 congelada, RFC-0002 estable, CHANGELOG canónico,
+TUTORIAL, logo), individuales m56 ⭐ y m55 a papelera. EL RELOJ DE LA
+RC ARRANCÓ: solo fixes hasta v1.0.0.
 
 **Hasta M51 (v0.8.2):** docs individuales m51 en Drive ⭐ —
 README-v0.8.2-m51.md `1He8Zagp8IneEguwvEgYf3RmonPHXyvRg` ·
