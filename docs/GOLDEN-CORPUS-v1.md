@@ -1695,3 +1695,28 @@ examples/utf8.aba — LA FRONTERA COMO DOCUMENTO EJECUTABLE):
 Suite: 732 tests verdes --workspace (m55 añade 13); 0 warnings (build y
 tests frescos); humo 32/32 (utf8.aba, el 32º cliente). La v0.9 COMPLETA
 (M52…M55): sigue v1.0-rc — el congelamiento.
+
+## M56 — EL CONGELAMIENTO (v1.0.0-rc.1, 2026-12-05)
+
+v1.0-rc no añade features: PROMETE — y la suite VIGILA la promesa
+(m56 añade 7; 739 total):
+
+| Promesa | Vigilancia |
+|---|---|
+| RFC-0003 CONGELADA (la EBNF v1.0 es contrato) | m56: declara el freeze + "RFC de compatibilidad" + fila del historial |
+| RFC-0002 ESTABLE (los E0xxx/E9xxx son API PÚBLICA; abapkg-v1 congelado) | m56: cabecera + §10 congelada + fila del historial |
+| CHANGELOG.md canónico, una sección por TAG | m56: 38 secciones + frontera 0.4.0-mvp…1.0.0-rc.1 + semver escrito |
+| CAMINO: las casillas del contrato marcadas | m56: las 9 casillas verdes/pendientes explícitas |
+| TUTORIAL-5-minutos (la puerta de entrada) | m56: presente, con property/ensures y el corpus |
+| El logo de la bestia | m56: docs/logo-abada.png PNG real (magic bytes + tamaño) |
+| LA VERSIÓN ES RC | m56: CARGO_PKG_VERSION == "1.0.0-rc.1" en compile-time |
+
+Cambios de producto: NINGUNO (solo la versión). El CI de release prueba
+la rc en los 3 OS y el reloj de 2 semanas arranca con la release del
+tag. Sigue v1.0.0: solo fixes.
+
+Suite: 739 tests verdes --workspace (m56 añade 7); 0 warnings (build y
+tests frescos); humo 32/32. Las casillas verdes del contrato:
+gramática ✓, diagnósticos ✓, suite 3 OS ✓, semver ✓, abapkg-v1 ✓,
+docs de usuario ✓, CHANGELOG ✓, logo ✓ — pendientes: marketplace,
+recovery desde el tarball 1.0 final, Drive ⭐ 40.

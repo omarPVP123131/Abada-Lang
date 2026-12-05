@@ -429,3 +429,13 @@ roadmap M15+.
   frontera como documento ejecutable). 13 tests (m55). 732 tests.
   Pendiente v1.0: freeze de gramática (RFC-0003 v1.0), CHANGELOG,
   marketplace, logo, rc — el ciclo en docs/CAMINO-1.0.md.
+- **M56 ✓ — el congelamiento (v1.0.0-rc.1)** (entregada): la rc del 1.0.
+  RFC-0003 CONGELADA (la EBNF es contrato; cambio posterior = RFC de
+  compatibilidad), RFC-0002 ESTABLE (los E0xxx/E9xxx son API pública
+  prometida; abapkg-v1 congelado), CHANGELOG.md canónico (38 secciones,
+  una por tag), TUTORIAL-5-minutos, el logo de la bestia
+  (docs/logo-abada.png) y la batería m56 que VIGILA el freeze (la
+  versión en compile-time incluida). Cambios de producto: NINGUNO —
+  solo la versión. 739 tests, 0 warnings, humo 32/32. Reloj de la rc:
+  2 semanas de CI en 3 OS. Pendiente para v1.0.0: marketplace,
+  recovery del tarball final, Drive ⭐ 40.

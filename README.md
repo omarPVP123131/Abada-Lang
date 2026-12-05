@@ -118,6 +118,19 @@ notas con los valores que el solver conocía y ayuda de corrección.
 
 ## Estado
 
+**1.0.0-rc.1** — hito M56 cerrado: **EL CONGELAMIENTO**. La rc de la 1.0
+no añade features: PROMETE. La gramática queda **CONGELADA** (RFC-0003
+v1.0: todo cambio sintáctico posterior es un RFC de compatibilidad), los
+diagnósticos quedan **ESTABLES** (RFC-0002: los E0xxx/E9xxx son API
+pública prometida; `abapkg-v1` congelado), el **CHANGELOG.md** canónico
+formaliza la historia (38 secciones, una por tag), el
+**TUTORIAL-5-minutos** abre la puerta a los 32 ejemplos y **la bestia de
+un cuerno tiene su dibujo** (`docs/logo-abada.png`). La batería m56
+VIGILA el freeze (hasta la versión en compile-time). Cambios de
+producto: NINGUNO — solo la versión. Solo fixes hasta `v1.0.0`: el CI de
+release prueba la rc en los 3 OS durante al menos 2 semanas.
+739 tests, 0 warnings, humo 32/32.
+
 **v0.9.3** — hito M55 cerrado: **LA DECISIÓN UTF-8 — EL BYTE INDIVISIBLE
 PARA SIEMPRE**. No es un feature: es la frontera de identidad congelada.
 `Char` es UN byte exacto (0..255) para siempre; las cadenas SON

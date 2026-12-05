@@ -4,7 +4,7 @@
 listo": es un CONTRATO — gramática congelada, semver de verdad y las
 garantías documentadas. Este documento fija el camino, en hitos M…
 
-## Dónde estamos (2026-12-05, M55 · v0.9.3)
+## Dónde estamos (2026-12-05, M56 · v1.0.0-rc.1 — EL FREEZE)
 
 - **La promesa central está completa y demostrada**: decimales exactos,
   intervalos que propagan, unidades que no se mezclan, contratos
@@ -22,8 +22,14 @@ garantías documentadas. Este documento fija el camino, en hitos M…
 - **La decisión UTF-8 está TOMADA y CONGELADA**: M55 — el byte queda
   lockeado para siempre (RFC-0002 §3.10): `Char` jamás será grafema, el
   lenguaje nunca decodifica ni segmenta; la suite m55 vigila los
-  invariantes Y el propio RFC. La v0.9 está COMPLETA (M52…M55): sigue
-  v1.0-rc.
+  invariantes Y el propio RFC. La v0.9 está COMPLETA (M52…M55).
+- **EL CONGELAMIENTO HA EMPEZADO**: M56 — RFC-0003 v1.0 CONGELADA (la
+  EBNF es contrato; todo cambio sintáctico posterior es RFC de
+  compatibilidad), RFC-0002 ESTABLE (los E0xxx/E9xxx son API pública,
+  abapkg-v1 congelado), CHANGELOG.md canónico (38 secciones, una por
+  tag), TUTORIAL-5-minutos y el logo de la bestia. La rc corre su reloj
+  de 2 semanas de CI en 3 OS desde la release de v1.0.0-rc.1: SOLO
+  fixes hasta v1.0.0.
 - 732 tests, 0 warnings (build y tests frescos), fuzzing determinista,
   110+ vectores GOLDEN byte a byte, CI en tres OS con release automática
   por tag, 32 clientes de humo (hard-lockeado en la suite m55).
@@ -39,27 +45,33 @@ garantías documentadas. Este documento fija el camino, en hitos M…
 
 ## v1.0-rc — M56+ (el congelamiento)
 
-1. **RFC-0003 v1.0**: la EBNF se marca CONGELADA — todo cambio posterior
-   es RFC de compatibilidad, no edición.
-2. **RFC-0002 v1.0**: las reglas de tipado y los E0xxx/E9xxx prometidos
-   estables (los diagnósticos son API pública).
-3. **CHANGELOG.md** canónico generado desde los tags (M0…M55 ya son la
-   historia — se formaliza).
-4. **VSIX al marketplace** de VS Code (publisher real, CI de publicación).
-5. **Logo e identidad visual** (la bestia de un cuerno merece un dibujo).
-6. **RC tag**: `v1.0.0-rc.1` — solo fixes; el CI de release lo prueba en
-   los tres OS durante al menos dos semanas.
+1. **RFC-0003 v1.0**: la EBNF CONGELADA — todo cambio posterior es RFC
+   de compatibilidad, no edición. ✅ M56
+2. **RFC-0002 v1.0**: los E0xxx/E9xxx prometidos estables (los
+   diagnósticos son API pública). ✅ M56
+3. **CHANGELOG.md** canónico generado desde los tags (38 secciones).
+   ✅ M56
+4. **VSIX al marketplace** de VS Code (publisher real, CI de
+   publicación). — PENDIENTE (fuera del alcance del agente; el VSIX
+   1.0.0-rc.1 está empaquetado y listo).
+5. **Logo e identidad visual** (la bestia de un cuerno TIENE su dibujo
+   — docs/logo-abada.png). ✅ M56
+6. **RC tag**: `v1.0.0-rc.1` — publicado (M56); solo fixes; el CI de
+   release lo prueba en los tres OS durante al menos dos semanas
+   (reloj iniciado).
 
 ## 1.0 — el contrato
 
 `v1.0.0` se publica cuando TODAS estas casillas están verdes:
 
-- [ ] Gramática congelada (RFC-0003 v1.0) — sin cambios sintácticos pendientes
-- [ ] Diagnósticos estables (RFC-0002 v1.0) — códigos y mensajes prometidos
-- [ ] Suite completa en los 3 OS (CI verde) — Linux, macOS, Windows
-- [ ] Semver: breaking = minor+1 prohibido; deprecation = solo con aviso
-- [ ] `abada.pkg` + registro: formato de artefacto congelado (abapkg-v1)
-- [ ] Docs de usuario completas: REFERENCIA + tutoriales + ejemplos 30+
+- [x] Gramática congelada (RFC-0003 v1.0) — sin cambios sintácticos pendientes (M56)
+- [x] Diagnósticos estables (RFC-0002 v1.0) — códigos y mensajes prometidos (M56)
+- [x] Suite completa en los 3 OS (CI verde) — Linux, macOS, Windows (verde en cada release desde M52; la rc sigue su reloj de 2 semanas)
+- [x] Semver: breaking = minor+1 prohibido; deprecation = solo con aviso (escrito en el CHANGELOG, vigilado por m56)
+- [x] `abada.pkg` + registro: formato de artefacto congelado (abapkg-v1, M56)
+- [x] Docs de usuario completas: REFERENCIA + TUTORIAL-5-minutos + 32 ejemplos (M56)
+- [x] CHANGELOG.md canónico — una sección por tag, la historia formalizada (38 secciones, M56)
+- [x] Logo e identidad visual — la bestia tiene su dibujo (docs/logo-abada.png, M56)
 - [ ] VSIX publicado en el marketplace
 - [ ] Recovery probada desde el tarball 1.0 (la tradición del proyecto)
 - [ ] Drive ⭐ con la historia completa del 1.0 (33+ tarballs → 40)

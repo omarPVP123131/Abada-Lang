@@ -1,7 +1,7 @@
 # RFC-0002: Reglas de Tipado Precisas, Semántica Operacional y Cierre de Decisiones Abiertas
 
 **Autor:** Omar Palomares Velasco (`@omarPVP123131`)
-**Estado:** Borrador v0.3.51 para revisión de ingeniería (M0–M55 implementados y verdes; v0.9.3 — el byte indivisible para siempre: M55, la decisión UTF-8)
+**Estado:** **ESTABLE — v1.0.0-rc.1 (M56, 2026-12-05).** Las reglas de tipado y semántica de este documento son CONTRATO: los códigos de diagnóstico E0xxx/E9xxx y sus mensajes son API PÚBLICA prometida (§10) — romperlos es breaking y exige minor+1 con deprecation avisada. M0–M56 implementados y verdes; esta versión cierra el ciclo v0.9 (M52…M55) y abre el freeze.
 **Depende de:** RFC-0001
 **Implementación de referencia:** Rust (Semantic Analyzer & Constraint Solver)
 **Fecha:** 2026-11-27
@@ -374,6 +374,12 @@ Las reglas de elemento (`map`, `zip`) exigen dimensiones idénticas; `matmul` us
 
 ## 10. Diagnósticos como Workstream de Primera Clase
 
+* **CONGELADO (v1.0.0-rc.1): los códigos E0xxx/E9xxx y sus mensajes son
+  API PÚBLICA PROMETIDA.** Desde `v1.0.0-rc.1` añadir códigos es
+  compatible; cambiar el significado de uno existente, renumerarlo o
+  quitarlo es BREAKING (minor+1 con deprecation avisada). El catálogo
+  del Apéndice B y la sugerencia canónica por código (M41) son parte
+  del contrato — la suite (m41, m56) los vigila.
 * El solver es el producto; sus errores son la interfaz de usuario. Códigos estables (Apéndice B), spans precisos, y todo error incluye: la ecuación fallida, los valores que el solver conocía y hasta 3 correcciones sugeridas.
 * `--explain E0301` imprime la derivación completa (cómo se expandió `N` a vectores base y dónde difieren).
 * Salida estructurada `--diag=json` para IDEs; LSP post-M1.
@@ -668,3 +674,4 @@ Notas de la corrección:
 | 0.3.49 | 2026-11-27 | M52 (v0.9.0): EL CONTRATO VIAJA — el paquete registra props/ensures/assume en el índice; la inmutabilidad de versión extiende AL CONTRATO (PKG-E0405); el call site del consumidor descarga la ensures del paquete con los intervalos reales de sus argumentos (E0209 cross-module — el cuerpo de la propiedad viaja inline en el EnsuresItem desde M34); PKG-E0402 contrato a medias; índice legado sin garantía; guard cc honesto en m11–m17 (CI 3 OS); 680/680 --workspace |
 | 0.3.50 | 2026-12-05 | M53 (v0.9.1): O-7 COTAS INLINE — `where lo..hi` en parámetros/retorno/elemento de Matrix (sin tipo intermedio); la cota es contrato: inferencia del cuerpo, obliga al llamador (E0501 con rango del destino), destino del retorno, sustento de la descarga de firma (nota DEMOSTRADA u obligación honesta — la compuerta dura es el call site, diseño M34); viaja con el paquete (M52 la verifica y el consumidor la respeta); show()/hover muestran la cota (honestidad visible); E0201 cota invertida; 18 tests m53; 698/698 --workspace |
 | 0.3.51 | 2026-12-05 | M55 (v0.9.3): LA DECISIÓN UTF-8 — §3.10 nueva: EL BYTE INDIVISIBLE PARA SIEMPRE. `Char` = 1 byte (0..255) congelado; el lenguaje NUNCA segmenta grafemas ni decodifica UTF-8 (la segmentación pertenece a una biblioteca del usuario, jamás al núcleo ni a la ROM); cinco razones (identidad, cero dependencias — tablas Unicode móviles, espejo C strlen/strcmp, honestidad de largo, UTF-8 ya funciona); invariantes congelados: `#a` ASCII-only para siempre (`#á` → E0900), dominio completo 0..255 (E0903 estático fuera), set de escapes CERRADO (`\" \\ \n \t` — añadir exige RFC), comparación strcmp espejo, NUL ausente de las cadenas, largo = BYTES; la suite m55 vigila el RFC (el contrato del freeze es el documento); 13 tests m55; 732/732 --workspace |
+| 1.0.0-rc.1 | 2026-12-05 | M56 — EL CONGELAMIENTO: los diagnósticos E0xxx/E9xxx y sus mensajes son API PÚBLICA PROMETIDA (§10 congelada — añadir es compatible, cambiar/renumerar/quitar es breaking con minor+1); el formato de artefacto `abapkg-v1` (M31/M46: manifiesto + índice determinista + inmutabilidad PKG-E0403/E0404/E0405) queda CONGELADO; la suite m56 vigila el freeze. ÚLTIMO número de borrador: de aquí en adelante este RFC es contrato |
