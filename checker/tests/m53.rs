@@ -555,6 +555,15 @@ impl Editor {
     }
 }
 
+impl Drop for Editor {
+    fn drop(&mut self) {
+        let cuerpo = "{\"jsonrpc\":\"2.0\",\"method\":\"exit\"}";
+        let _ = write!(self.stdin, "Content-Length: {}\r\n\r\n{}", cuerpo.len(), cuerpo);
+        let _ = self.stdin.flush();
+        let _ = self.child.wait();
+    }
+}
+
 fn leer_mensaje(r: &mut dyn BufRead) -> Option<String> {
     let mut len: Option<usize> = None;
     loop {
