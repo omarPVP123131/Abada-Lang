@@ -3,7 +3,7 @@
 El respaldo del proyecto es **auditable**: cada artefacto tiene ID de Drive
 y procedimiento de recuperación probado. Política: cada cierre de hito sube
 (a) tarball ⭐ con `.git` incluido y (b) los docs que cambian como archivos
-individuales ⭐. La historia completa es **36/36 tarballs** en Drive.
+individuales ⭐. La historia completa es **37/37 tarballs** en Drive.
 
 ## 1. Tarballs (histórico completo, todos ⭐)
 
@@ -46,8 +46,43 @@ individuales ⭐. La historia completa es **36/36 tarballs** en Drive.
 | abada-v0.9.0-m52.tar.gz (FINAL, con CI+docs) | `1RzlIBW54i8YPc-NS3G7VTcifxpk9r69B` | M52 final: release 3 OS publicada, recovery 23ª |
 | abada-v0.9.1-m53.tar.gz | `10EclMBi-qnJwvtuufWxlQU5-N79zG7SY` | M53 (O-7 COTAS INLINE EN LA FIRMA v0.9.1) — recovery 24ª+25ª |
 | abada-v0.9.2-m54.tar.gz | `1u-QFKIWdQtIbZUS3fLA0iv7LOqs2wfjr` | M54 (SISTEMAS RÍGIDOS + AJUSTE NO LINEAL v0.9.2) — recovery 26ª |
+| abada-v0.9.3-m55.tar.gz | `1OG6bfm9JgpRzyqfkOo0bJ8ITmEkIMuPe` | M55 (LA DECISIÓN UTF-8: BYTE LOCKEADO v0.9.3) — recovery 27ª |
 
-**Estado actual (M54, v0.9.2 — FINAL):** commit `0661a0d`,
+**Estado actual (M55, v0.9.3 — FINAL):** commit `27e34ea` (el tag;
+higiene post-release del lock del VSIX en el commit siguiente),
+tag `v0.9.3-m55` → `27e34ea` (el código EXACTO del que salió la
+release), **RELEASE PUBLICADA por github-actions[bot] en
+github.com/omarPVP123131/Abada-Lang/releases/tag/v0.9.3-m55** (run #22,
+47481739664 SUCCESS a la PRIMERA, como la #20) con los tres binarios
+verificados por la suite completa en los 3 OS:
+abada-checker-linux-x86_64.tar.gz (1,113,116 B, sha256 edbfd87c…),
+abada-checker-macos-aarch64.tar.gz (985,892 B, sha256 0b7e999f…),
+abada-checker-windows-x86_64.zip (4,874,240 B, sha256 a4fc6966…).
+CI verde sobre 27e34ea (#23, 47481739149).
+suite 732/732 `--workspace` (m55 añade 13), **0 warnings en build Y
+tests frescos**, humo 32/32 (utf8.aba es el 32º cliente y quedó
+HARD-LOCKEADO en la suite: m55 verifica TODOS los clientes dentro del
+test — el humo manual ya no es necesario). **M55: LA DECISIÓN UTF-8 —
+EL BYTE INDIVISIBLE PARA SIEMPRE.** No es un feature: es la frontera de
+identidad CONGELADA. `Char` = 1 byte (0..255) para siempre; las cadenas
+SON UTF-8; el lenguaje NUNCA segmenta grafemas ni decodifica UTF-8 — la
+segmentación pertenece a una biblioteca del usuario (vía paquetes sobre
+byte(s, i)), jamás al núcleo ni a la ROM; cambiarla post-1.0 exige RFC
+de compatibilidad. El contrato: RFC-0002 §3.10 (v0.3.51 — primera
+sección nueva del cuerpo desde M13). Invariantes certificados: #a
+ASCII-only (#á → E0900), byte completo 0..255 (char(256) → E0903
+ESTÁTICO), escapes CERRADOS (\x → «escape desconocido»), strcmp espejo
+(z < á, € < 日), largo = BYTES (Ábada = 6: 195 129 98 97 100 97),
+texto() verbatim. La suite m55 vigila TAMBIÉN el propio RFC (la
+decisión sin contrato no es decisión). LA v0.9 COMPLETA (M52…M55):
+sigue v1.0-rc. Recovery 27ª PROBADA sobre ESTE tarball (build 15.10s,
+732/732, 0 warnings, oráculos utf8+rigido+cinetica intactos; porcelain
+= el lock del VSIX 0.9.2 — higiene post-release, no producto — y el
+full.log del gate). Hallazgo honesto: `vsce package --no-dependencies`
+NO actualiza package-lock.json (el lock quedó 0.9.2 en el tag; la
+higiene entra en el commit del manifiesto — cero producto).
+
+**M54 (v0.9.2 — release publicada):** commit `0661a0d`,
 tag `v0.9.2-m54` → `0661a0d` (mismo commit: el código EXACTO del que
 salió la release), **RELEASE PUBLICADA por github-actions[bot] en
 github.com/omarPVP123131/Abada-Lang/releases/tag/v0.9.2-m54** (run #20,
@@ -239,19 +274,19 @@ ESPEJO, probado bit a bit con gcc); recovery 11ª PROBADA.
 
 | Documento | ID de Drive |
 |---|---|
-| README-v0.9.2-m54.md | `1l9JJbdI_SMbl73IPpMGKe8fGFJLl6_Wg` |
-| ARQUITECTURA-v0.9.2-m54.md | `1wxS2c3TRKnzgMidm6gA0Kg-mMt3N6EdB` |
-| GOLDEN-CORPUS-v1-m54.md | `1OnlgPMgreQT7s035IzaB6opYsaMg2dJD` |
-| EVALUACION-MADUREZ-v0.4-m54.md | `1pblK_iY-sJ3DDFrjQrneb3oY9Acu3pS5` |
-| CAMINO-1.0.md (estado M54) | `1n03ogt258pxy13ZZ4sf3LqirfRJQTZea` |
-| abada-lang-0.9.2.vsix | `1ZE1kWRZUMbIbXS4Bn3jHLzLAsSlzlgoV` |
+| README-v0.9.2-m54.md | `1l9JJbdI_SMbl73IPpMGKe8fGFJLl6_Wg` (PAPELERA desde M55) |
+| ARQUITECTURA-v0.9.2-m54.md | `1wxS2c3TRKnzgMidm6gA0Kg-mMt3N6EdB` (PAPELERA desde M55) |
+| GOLDEN-CORPUS-v1-m54.md | `1OnlgPMgreQT7s035IzaB6opYsaMg2dJD` (PAPELERA desde M55) |
+| EVALUACION-MADUREZ-v0.4-m54.md | `1pblK_iY-sJ3DDFrjQrneb3oY9Acu3pS5` (PAPELERA desde M55) |
+| CAMINO-1.0.md (estado M54) | `1n03ogt258pxy13ZZ4sf3LqirfRJQTZea` (PAPELERA desde M55) |
+| abada-lang-0.9.2.vsix | `1ZE1kWRZUMbIbXS4Bn3jHLzLAsSlzlgoV` (PAPELERA desde M55) |
 | abada-v0.9.2-m54.tar.gz | `1u-QFKIWdQtIbZUS3fLA0iv7LOqs2wfjr` |
 | MANIFIESTO-BACKUP-v0.9.2-m54.md | (este archivo, v10.7) |
 | README-v0.9.1-m53.md | `1NzOWMM1jID4MRzR8b-P9jyVus6dqBgqe` (PAPELERA desde M54) |
 | ARQUITECTURA-v0.9.1-m53.md | `1KACBQqaZ3lQtVSxM_svYD_Z2lwh7Qsth` (PAPELERA desde M54) |
 | GOLDEN-CORPUS-v1-m53.md | `1ANA1GA8xjsNe-2XUXWmk6i6U4cCosnZJ` (PAPELERA desde M54) |
 | EVALUACION-MADUREZ-v0.4-m53.md | `1NZIPplvifqBGRq4T5lvsjUWlQghyvcfA` (PAPELERA desde M54) |
-| RFC-0002-v0.3.50-m53.md | `1PZMbRtuUmnLDSWc5gRl7_JsrvD-RAjAG` (SIN REEMPLAZO: M54 no cambia reglas; sigue vigente) |
+| RFC-0002-v0.3.50-m53.md | `1PZMbRtuUmnLDSWc5gRl7_JsrvD-RAjAG` (PAPELERA; REEMPLAZADO por v0.3.51 en M55) |
 | CAMINO-1.0.md (estado M53) | `1i7RN5k77ZDCq_kddTAdNUKxFSUc7R51D` (PAPELERA desde M54) |
 | abada-lang-0.9.1.vsix | `17Z2mOEPTUCxC3WheGwL3kyLHo0UZV_DW` (PAPELERA desde M54) |
 | abada-v0.9.1-m53.tar.gz | `10EclMBi-qnJwvtuufWxlQU5-N79zG7SY` |
@@ -397,8 +432,8 @@ curl -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable --profil
 source ~/.cargo/env
 
 # 2. historial completo desde el ÚLTIMO tarball (incluye .git)
-tar xzf abada-v0.9.2-m54.tar.gz -C /home/user .git
-git log --oneline -1   # 0661a0d M54 (v0.9.2) — sistemas rígidos + ajuste no lineal
+tar xzf abada-v0.9.3-m55.tar.gz -C /home/user .git
+git log --oneline -1   # 27e34ea M55 (v0.9.3) — el byte indivisible para siempre
 
 # 3. rebuild y verificación
 cd checker && cargo build --release --workspace
@@ -410,6 +445,23 @@ Probado: el árbol restaurado coincide **byte a byte** con el commit
 persisten en el workspace local — la historia tiene redundancia doble
 (local + Drive) y los docs viven en TRES capas: workspace, tarball y
 archivo individual ⭐.
+
+**Actualizado hasta M55 (v0.9.3):** docs individuales m55 en Drive ⭐ —
+README-v0.9.3-m55.md `1wjEruR0CDTs5r8NSw3HhgHJoSs51UHvi` ·
+ARQUITECTURA-v0.9.3-m55.md `1BninDxDzY8cnVl-IpxT54e5Ad-nGW5Hx` ·
+GOLDEN-CORPUS-v1-m55.md `1AyQMYD9Qx3ejx4PG-5NAPg6pfOGgcFat` ·
+EVALUACION-MADUREZ-v0.4-m55.md `12TnWoOjN6Am5ensWMyKrmIW07EMmK5ML` ·
+RFC-0002-v0.3.51-m55.md `11WUDIftEnnNwkDNCG_ni0yueSJ-zAuP6` ·
+CAMINO-1.0.md `10gdIL1dU4WEhVHsbnIDH5em0AQwp3u4x` ·
+abada-lang-0.9.3.vsix `1jD_DSFtm1Li4U_jY2ym9wGdXIu4tywjT` ·
+abada-v0.9.3-m55.tar.gz `1OG6bfm9JgpRzyqfkOo0bJ8ITmEkIMuPe` (md5
+c269c7cc…, recovery 27ª) ·
+MANIFIESTO-BACKUP-v0.9.3-m55.md — este archivo (v10.8).
+Los individuales m54 (README/ARQUITECTURA/GOLDEN/EVALUACION/CAMINO/VSIX
+0.9.2) pasan a PAPELERA en el cierre de M55 — recuperables byte a byte
+del tarball abada-v0.9.2-m54.tar.gz; no reutilizar IDs. El RFC-0002
+v0.3.50 (ya en papelera desde M54) es REEMPLAZADO por v0.3.51 (M55
+añade §3.10).
 
 **Actualizado hasta M54 (v0.9.2):** docs individuales m54 en Drive ⭐ —
 README-v0.9.2-m54.md `1l9JJbdI_SMbl73IPpMGKe8fGFJLl6_Wg` ·
@@ -460,10 +512,14 @@ MANIFIESTO-BACKUP-v0.9.1-m53.md — v10.6: release v0.9.1-m53
 publicada (run #18 SUCCESS, 3 OS), recovery 24ª (destapa warning fresco)
 y 25ª (verde sobre el tarball final 076b628), M53-bis (Drop del Editor
 LSP en m53 + Cargo.lock 0.9.1), individuales m53 ⭐ y m52 a papelera.
-MANIFIESTO-BACKUP-v0.9.2-m54.md — v10.7 (este): release v0.9.2-m54
+MANIFIESTO-BACKUP-v0.9.2-m54.md — v10.7: release v0.9.2-m54
 publicada a la PRIMERA (run #20 SUCCESS, 3 OS), recovery 26ª, reset #5
 del sandbox superado con el BUNDLE local (la triple capa pagó),
 individuales m54 ⭐ y m53 a papelera.
+MANIFIESTO-BACKUP-v0.9.3-m55.md — v10.8 (este): release v0.9.3-m55
+publicada a la PRIMERA (run #22 SUCCESS, 3 OS), recovery 27ª, LA
+DECISIÓN UTF-8 congelada (RFC-0002 §3.10, v0.3.51), individuales m55 ⭐
+y m54 a papelera. La v0.9 COMPLETA: sigue v1.0-rc.
 
 **Hasta M51 (v0.8.2):** docs individuales m51 en Drive ⭐ —
 README-v0.8.2-m51.md `1He8Zagp8IneEguwvEgYf3RmonPHXyvRg` ·
