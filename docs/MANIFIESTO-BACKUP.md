@@ -3,7 +3,7 @@
 El respaldo del proyecto es **auditable**: cada artefacto tiene ID de Drive
 y procedimiento de recuperación probado. Política: cada cierre de hito sube
 (a) tarball ⭐ con `.git` incluido y (b) los docs que cambian como archivos
-individuales ⭐. La historia completa es **34/34 tarballs** en Drive.
+individuales ⭐. La historia completa es **35/35 tarballs** en Drive.
 
 ## 1. Tarballs (histórico completo, todos ⭐)
 
@@ -43,9 +43,45 @@ individuales ⭐. La historia completa es **34/34 tarballs** en Drive.
 | abaco-v0.8.1-m50.tar.gz | `1g2b2A4u1RWerGe0NY-rsUDROlsb96s1h` | M50 (Char + strings v0.8.1) |
 | abada-v0.8.2-m51.tar.gz | `1cpvDj8bcaekSnMzae-EDqO7YEi-oHcFX` | M51 (RENOMBRE Ábaco→Ábada v0.8.2) |
 | abada-v0.9.0-m52.tar.gz | `1EEia3W5Ec02ZfMxr3_aGEqkY4MDg9741` | M52 (EL CONTRATO VIAJA v0.9.0) — REEMPLAZADO por el final |
-| abada-v0.9.0-m52.tar.gz (FINAL, con CI+docs) | (ID del nuevo upload — ver abajo) | M52 final: release 3 OS publicada, recovery 23ª |
+| abada-v0.9.0-m52.tar.gz (FINAL, con CI+docs) | `1RzlIBW54i8YPc-NS3G7VTcifxpk9r69B` | M52 final: release 3 OS publicada, recovery 23ª |
+| abada-v0.9.1-m53.tar.gz | `10EclMBi-qnJwvtuufWxlQU5-N79zG7SY` | M53 (O-7 COTAS INLINE EN LA FIRMA v0.9.1) — recovery 24ª+25ª |
 
-**Estado actual (M52, v0.9.0 — FINAL):** commit `0c8a8e0` (docs),
+**Estado actual (M53, v0.9.1 — FINAL):** commit `076b628` (M53-bis),
+tag `v0.9.1-m53` → `000b458` (el código EXACTO del que salió la release),
+**RELEASE PUBLICADA por github-actions[bot] en
+github.com/omarPVP123131/Abada-Lang/releases/tag/v0.9.1-m53** (run #18,
+47468979490 SUCCESS) con los tres binarios verificados por la suite
+completa en los 3 OS: abada-checker-linux-x86_64.tar.gz (1,109,159 B,
+sha256 45c14235…), abada-checker-macos-aarch64.tar.gz (981,402 B,
+sha256 5cdc549b…), abada-checker-windows-x86_64.zip (4,853,760 B,
+sha256 10421076…). CI verde sobre 000b458 (#18, 47468978101), sobre
+076b628 (#19, 47470373179) y sobre b99ddd3 (#17, 47466423437).
+suite 698/698 `--workspace` (m53 añade 18), **0 warnings en build
+FRESCO completo** — la recovery 24ª (sobre el tarball del hito) destapó
+que `cargo test` fresco emitía 1 warning: field `child` is never read —
+el Editor LSP de tests/m53.rs (copiado de m28) omitía el impl Drop que
+es quien LEE self.child (exit+wait); el gate del CI no lo cuadraba porque
+grepea solo `cargo build` (los binarios de test no se compilan ahí).
+M53-bis (076b628) lo arregla con el Drop espejo de m28 y además regeneró
+checker/Cargo.lock que 000b458 había dejado en 0.9.0 (diff = solo bumps
+0.9.0→0.9.1, verificado). El tag queda en 000b458 y la release no se
+toca: el fix es test+lockfile, cero producto. **M53 (O-7) COTAS INLINE
+EN LA FIRMA: LA FIRMA ES EL CONTRATO** — `Decimal<D,F> where lo..hi`
+inline en parámetros/retorno/elemento de Matrix alimenta la inferencia,
+obliga al llamador (E0501 con "rango destino"), el retorno es destino
+del cuerpo (E0501), la descarga de firma es DEMOSTRADA u obligación
+honesta (fail-open POR DISEÑO M34; la compuerta dura sigue siendo el
+call site, E0209 con contraejemplo), E0201 cota invertida, y el paquete
+viaja con sus cotas (publish/fetch/list); fix show() del LSP: hover y
+anotaciones muestran la cota (`Decimal<8,3>[kg] where 0.000 .. 500.000`).
+Recovery 25ª PROBADA sobre ESTE tarball (build 14.37s, 698/698, 0
+warnings, git status --porcelain = 0, oráculos caida+textos intactos).
+LECCIÓN de la recovery 24ª: el gate "0 warnings" debe medir el build
+FRESCO COMPLETO (build + tests), no solo `cargo build` — y /tmp es
+tmpfs de 1 GB: dos copias de recovery acumuladas lo llenaron y un
+enlazado murió con Bus error (recurso, no código).
+
+**M52 (v0.9.0 — release publicada):** commit `0c8a8e0` (docs),
 tag `v0.9.0-m52` → `c5499c3` (el código de la RELEASE),
 **RELEASE PUBLICADA por github-actions[bot] en
 github.com/omarPVP123131/Abada-Lang/releases/tag/v0.9.0-m52** con los
@@ -164,13 +200,22 @@ ESPEJO, probado bit a bit con gcc); recovery 11ª PROBADA.
 
 | Documento | ID de Drive |
 |---|---|
-| README-v0.9.0-m52.md | `15oBUC3bHIgaQiJSYzIKSHE_C8vpET8M4` |
-| ARQUITECTURA-v0.9.0-m52.md | `1CaD7MW4VQc9_K888HTV6X-aCPMNUEpLj` |
-| GOLDEN-CORPUS-v1-m52.md | `1YcTuevgDkk3W3M8xxRDSKV0NNNU-SDNH` |
-| EVALUACION-MADUREZ-v0.4-m52.md | `1RYxCGq12LdXarIzhA_xXD3T_iZ_-5pGE` |
-| RFC-0002-v0.3.49-m52.md | `1aAgWVXEBH5LfSQd3nqlxAUrtI-TSZxYl` |
-| CAMINO-1.0.md | `14dxlnXB7pe4OPpiyXrgm8x0je8_H0v4d` |
-| abada-lang-0.9.0.vsix | `1D4iJS40l-sQ2xVlw-mkX6GqsjwhscQVU` |
+| README-v0.9.1-m53.md | `1NzOWMM1jID4MRzR8b-P9jyVus6dqBgqe` |
+| ARQUITECTURA-v0.9.1-m53.md | `1KACBQqaZ3lQtVSxM_svYD_Z2lwh7Qsth` |
+| GOLDEN-CORPUS-v1-m53.md | `1ANA1GA8xjsNe-2XUXWmk6i6U4cCosnZJ` |
+| EVALUACION-MADUREZ-v0.4-m53.md | `1NZIPplvifqBGRq4T5lvsjUWlQghyvcfA` |
+| RFC-0002-v0.3.50-m53.md | `1PZMbRtuUmnLDSWc5gRl7_JsrvD-RAjAG` |
+| CAMINO-1.0.md (estado M53) | `1i7RN5k77ZDCq_kddTAdNUKxFSUc7R51D` |
+| abada-lang-0.9.1.vsix | `17Z2mOEPTUCxC3WheGwL3kyLHo0UZV_DW` |
+| abada-v0.9.1-m53.tar.gz | `10EclMBi-qnJwvtuufWxlQU5-N79zG7SY` |
+| MANIFIESTO-BACKUP-v0.9.1-m53.md | (este archivo, v10.6) |
+| README-v0.9.0-m52.md | `15oBUC3bHIgaQiJSYzIKSHE_C8vpET8M4` (PAPELERA desde M53; recuperable del tarball m52) |
+| ARQUITECTURA-v0.9.0-m52.md | `1CaD7MW4VQc9_K888HTV6X-aCPMNUEpLj` (PAPELERA desde M53) |
+| GOLDEN-CORPUS-v1-m52.md | `1YcTuevgDkk3W3M8xxRDSKV0NNNU-SDNH` (PAPELERA desde M53) |
+| EVALUACION-MADUREZ-v0.4-m52.md | `1RYxCGq12LdXarIzhA_xXD3T_iZ_-5pGE` (PAPELERA desde M53) |
+| RFC-0002-v0.3.49-m52.md | `1aAgWVXEBH5LfSQd3nqlxAUrtI-TSZxYl` (PAPELERA desde M53) |
+| CAMINO-1.0.md | `14dxlnXB7pe4OPpiyXrgm8x0je8_H0v4d` (PAPELERA desde M53 — reemplazado por el estado M53) |
+| abada-lang-0.9.0.vsix | `1D4iJS40l-sQ2xVlw-mkX6GqsjwhscQVU` (PAPELERA desde M53) |
 | abada-v0.9.0-m52.tar.gz | `1EEia3W5Ec02ZfMxr3_aGEqkY4MDg9741` |
 | MANIFIESTO-BACKUP-v0.9.0-m52.md | (este archivo) |
 | README-v0.8.2-m51.md | `1He8Zagp8IneEguwvEgYf3RmonPHXyvRg` |
@@ -305,8 +350,8 @@ curl -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable --profil
 source ~/.cargo/env
 
 # 2. historial completo desde el ÚLTIMO tarball (incluye .git)
-tar xzf abada-v0.9.0-m52.tar.gz -C /home/user .git
-git log --oneline -1   # 0c8a8e0 M52 (v0.9.0) — EL CONTRATO VIAJA + CI 3 OS
+tar xzf abada-v0.9.1-m53.tar.gz -C /home/user .git
+git log --oneline -1   # 076b628 M53-bis (v0.9.1) — O-7 cotas inline + gate fresco
 
 # 3. rebuild y verificación
 cd checker && cargo build --release --workspace
@@ -318,6 +363,23 @@ Probado: el árbol restaurado coincide **byte a byte** con el commit
 persisten en el workspace local — la historia tiene redundancia doble
 (local + Drive) y los docs viven en TRES capas: workspace, tarball y
 archivo individual ⭐.
+
+**Actualizado hasta M53 (v0.9.1):** docs individuales m53 en Drive ⭐ —
+README-v0.9.1-m53.md `1NzOWMM1jID4MRzR8b-P9jyVus6dqBgqe` ·
+ARQUITECTURA-v0.9.1-m53.md `1KACBQqaZ3lQtVSxM_svYD_Z2lwh7Qsth` ·
+GOLDEN-CORPUS-v1-m53.md `1ANA1GA8xjsNe-2XUXWmk6i6U4cCosnZJ` ·
+EVALUACION-MADUREZ-v0.4-m53.md `1NZIPplvifqBGRq4T5lvsjUWlQghyvcfA` ·
+RFC-0002-v0.3.50-m53.md `1PZMbRtuUmnLDSWc5gRl7_JsrvD-RAjAG` ·
+CAMINO-1.0.md `1i7RN5k77ZDCq_kddTAdNUKxFSUc7R51D` ·
+abada-lang-0.9.1.vsix `17Z2mOEPTUCxC3WheGwL3kyLHo0UZV_DW` ·
+abada-v0.9.1-m53.tar.gz `10EclMBi-qnJwvtuufWxlQU5-N79zG7SY` (md5
+cee8b986…, recovery 24ª+25ª) ·
+MANIFIESTO-BACKUP-v0.9.1-m53.md — este archivo (v10.6).
+Los individuales m52 (README/ARQUITECTURA/GOLDEN/EVALUACION/RFC-0002/
+CAMINO/VSIX 0.9.0, IDs en la fila m52 de arriba) pasan a PAPELERA en el
+cierre de M53 — su contenido exacto es recuperable del tarball
+abada-v0.9.0-m52.tar.gz (árbol + .git) y del .git de este tarball; no
+reutilizar sus IDs.
 
 **Actualizado hasta M52 (v0.9.0):** docs individuales m52 en Drive ⭐ —
 README-v0.9.0-m52.md `15oBUC3bHIgaQiJSYzIKSHE_C8vpET8M4` ·
@@ -332,6 +394,10 @@ MANIFIESTO-BACKUP-v0.9.0-m52.md — este archivo (v10.4).
 MANIFIESTO-BACKUP-v0.9.0-m52-FINAL.md — v10.5: release publicada 3 OS,
 recovery 23ª, tarball FINAL (nuevo upload; el v10.4 tarball
 `1EEia3W5Ec02ZfMxr3_aGEqkY4MDg9741` pasa a PAPELERA — no reutilizar).
+MANIFIESTO-BACKUP-v0.9.1-m53.md — v10.6 (este): release v0.9.1-m53
+publicada (run #18 SUCCESS, 3 OS), recovery 24ª (destapa warning fresco)
+y 25ª (verde sobre el tarball final 076b628), M53-bis (Drop del Editor
+LSP en m53 + Cargo.lock 0.9.1), individuales m53 ⭐ y m52 a papelera.
 
 **Hasta M51 (v0.8.2):** docs individuales m51 en Drive ⭐ —
 README-v0.8.2-m51.md `1He8Zagp8IneEguwvEgYf3RmonPHXyvRg` ·
