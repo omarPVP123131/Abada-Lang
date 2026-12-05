@@ -391,6 +391,10 @@ roadmap M15+.
   índice legado honesto. O-6 completo (pin exacto de versión ya era
   M46 + contrato inmutable ahora). CI en 3 OS + release automática por
   tag; guard cc honesto en m11–m17 (portabilidad). 680 tests (m52 añade
-  14), humo 29/29. Pendiente v1.0: O-7 cotas inline, std.physics
-  marquee, decisión UTF-8, freeze de gramática — el ciclo en
-  docs/CAMINO-1.0.md.
+  14), humo 29/29. El CI REAL (16 corridas hasta el verde) destapó y
+  arregló 9 clases de no-portabilidad (carreras temp, CRLF de checkout,
+  CRT \r\n, URIs LSP, paths en .aba/JSON, empaquetado) — la suite corre
+  COMPLETA y verde en Linux, macOS y Windows y la release v0.9.0-m52
+  salió automática con los tres binarios. Pendiente v1.0: O-7 cotas
+  inline, std.physics marquee, decisión UTF-8, freeze de gramática — el
+  ciclo en docs/CAMINO-1.0.md.

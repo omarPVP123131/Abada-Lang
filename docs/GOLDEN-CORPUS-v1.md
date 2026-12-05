@@ -1588,3 +1588,20 @@ m2/m3/m4) para correr en los tres OS del CI. 680/680.
 
 Suite: 680 tests verdes --workspace (m52 añade 14); 0 warnings; humo 29/29
 (textos.aba, el 29º cliente).
+
+## M52-bis — el CI real juzga: portabilidad probada en 3 OS (2026-12-05)
+
+La release automática (16 corridas hasta el verde) destapó y arregló, en
+orden: workflows sin working-directory (cargo sin Cargo.toml en la raíz);
+el path duro /home/user en m49f → CARGO_MANIFEST_DIR; carreras de
+archivos temp entre tests paralelos (m25/m48/m49/m52: dirs únicos por
+test); el checkout CRLF de Windows → .gitattributes `* -text` (sin
+conversión de líneas, en ningún lado); el CRT de Windows entregando
+stdout CRLF en los e2e C → aserciones CRT-independientes (patrón m3);
+URIs LSP con backslashes crudos → file-URI canónicos ('/' siempre,
+servidor y tests); paths de Windows embebidos en fuentes .aba
+(escape desconocido \U) y en manifiestos JSON (PKG-E0100) → '/' siempre;
+empaquetado de la release (el glob lo expande el shell en el CWD) y
+Windows=zip como se pidió. RELEASE v0.9.0-m52 publicada por
+github-actions[bot] con los tres binarios VERIFICADOS por la suite
+completa antes de publicar.
