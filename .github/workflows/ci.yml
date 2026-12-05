@@ -1,0 +1,26 @@
+# CI CONTINUO — cada push a main y cada PR corre la suite completa.
+# La release (tags v*) tiene su propio workflow: release.yml.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Suite completa (--workspace)
+        run: cargo test --release --workspace
+      - name: Build sin warnings (0 tolerancia)
+        run: |
+          cargo build --release --workspace 2>&1 | tee build.log
+          ! grep -q "warning" build.log
+      - name: Humo (--exec)
+        run: |
+          ./target/release/abada_checker --exec examples/caida.aba d_hi '[]'

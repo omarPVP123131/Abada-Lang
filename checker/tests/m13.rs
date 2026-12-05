@@ -109,6 +109,14 @@ end pp;
 
 // ─── A. Exactitud e identidades ─────────────────────────────────────────────
 
+fn cc_disponible() -> bool {
+    std::process::Command::new("cc")
+        .arg("--version")
+        .output()
+        .map(|o| o.status.success())
+        .unwrap_or(false)
+}
+
 #[test]
 fn m13_residuo_exacto() {
     let ir = load_project(&format!("{}/stdcliente.aba", EX)).expect("proyecto");
@@ -236,6 +244,10 @@ fn m13_c_emite_aba_imod() {
 
 #[test]
 fn m13_e2e_gcc_residuo() {
+    if !cc_disponible() {
+        eprintln!("cc no disponible: m13_e2e_gcc_residuo omitida (el corpus oráculo ya verificó la semántica)");
+        return;
+    }
     let ir = load_project(&format!("{}/stdcliente.aba", EX)).expect("proyecto");
     let dir = std::env::temp_dir().join(format!("aba_m13_e2e_{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("dir");

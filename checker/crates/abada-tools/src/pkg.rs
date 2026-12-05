@@ -407,9 +407,31 @@ pub const REG_PKGS: &str = "pkgs";
 pub const REG_FORMAT: &str = "abada-registry-v1";
 pub const ART_FORMAT: &str = "abapkg-v1";
 
-/// El índice: nombre → versión → (hash, archivo). BTreeMap: los bytes del
+/// M52 — el CONTRATO del paquete: lo que el módulo DECLARA y que el
+/// consumidor puede esperar. `props`/`ensures` vienen del AST (exactos);
+/// `assumes` es la marca de obligaciones M35 (la MISMA fuente del lock —
+/// coherente por construcción). El contrato viaja en el índice y su
+/// integridad es PARTE de la inmutabilidad de la versión: alterarlo bajo
+/// la misma versión es PKG-E0405.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Contrato {
+    pub props: usize,
+    pub ensures: usize,
+    pub assumes: usize,
+}
+
+/// Una versión registrada: hash + archivo + el contrato (None = legado
+/// pre-M52: el índice viejo sigue LEYÉNDOSE, pero sin garantía de contrato).
+#[derive(Debug, Clone)]
+pub struct RegVersion {
+    pub hash: String,
+    pub file: String,
+    pub contrato: Option<Contrato>,
+}
+
+/// El índice: nombre → versión → RegVersion. BTreeMap: los bytes del
 /// índice son REPRODUCIBLES (la misma historia produce el mismo índice).
-type Indice = BTreeMap<String, BTreeMap<String, (String, String)>>;
+type Indice = BTreeMap<String, BTreeMap<String, RegVersion>>;
 
 /// Lee el índice ESTRICTO (fetch/list): el archivo DEBE existir y ser válido.
 fn read_index(reg: &Path) -> Result<Indice, String> {
@@ -467,7 +489,25 @@ fn parse_index(path: &Path, text: &str) -> Result<Indice, String> {
                     .and_then(|x| x.as_str())
                     .ok_or_else(|| format!("PKG-E0402: {}@{} sin \"file\"", name, ver))?
                     .to_string();
-                idx.entry(name.clone()).or_default().insert(ver, (hash, file));
+                let props = v.get("props").and_then(|x| x.as_f64());
+                let ensures = v.get("ensures").and_then(|x| x.as_f64());
+                let assumes = v.get("assumes").and_then(|x| x.as_f64());
+                // Legado pre-M52: sin los tres campos → None (se lee, sin
+                // garantía de contrato). Si hay alguno, los tres son
+                // obligatorios (el índice M52 es canónico).
+                let contrato = match (props, ensures, assumes) {
+                    (Some(p), Some(e), Some(a)) => {
+                        Some(Contrato { props: p as usize, ensures: e as usize, assumes: a as usize })
+                    }
+                    (None, None, None) => None,
+                    _ => {
+                        return Err(format!(
+                            "PKG-E0402: {}@{} tiene el contrato a medias — el índice exige props+ensures+assumes juntos",
+                            name, ver
+                        ))
+                    }
+                };
+                idx.entry(name.clone()).or_default().insert(ver, RegVersion { hash, file, contrato });
             }
         }
     }
@@ -481,12 +521,20 @@ fn write_index(reg: &Path, idx: &Indice) -> Result<(), String> {
         .map(|(name, vers)| {
             let vs: Vec<String> = vers
                 .iter()
-                .map(|(v, (h, f))| {
+                .map(|(v, rv)| {
+                    let contrato = match &rv.contrato {
+                        Some(c) => format!(
+                            ",\"props\":{},\"ensures\":{},\"assumes\":{}",
+                            c.props, c.ensures, c.assumes
+                        ),
+                        None => String::new(),
+                    };
                     format!(
-                        "{{\"version\":\"{}\",\"hash\":\"{}\",\"file\":\"{}\"}}",
+                        "{{\"version\":\"{}\",\"hash\":\"{}\",\"file\":\"{}\"{}}}",
                         jescape(v),
-                        jescape(h),
-                        jescape(f)
+                        jescape(&rv.hash),
+                        jescape(&rv.file),
+                        contrato
                     )
                 })
                 .collect();
@@ -537,11 +585,18 @@ pub fn publish(dir: &Path, reg_opt: Option<&str>) -> Result<String, String> {
     }
     let hash = fnv1a64(&src);
     let file = format!("{}/{}@{}.abapkg", REG_PKGS, man.pkg, man.version);
+    // M52 — el CONTRATO que viaja: props/ensures del AST + la marca de
+    // assumes M35 (la misma fuente del lock — coherente por construcción).
+    let contrato = Contrato {
+        props: modulo.properties.len(),
+        ensures: modulo.functions.iter().map(|f| f.ensures.len()).sum(),
+        assumes: marca_de(&src_path, &man.pkg).count,
+    };
     std::fs::create_dir_all(reg.join(REG_PKGS))
         .map_err(|e| format!("PKG-E0402: no se pudo crear {}: {}", reg.join(REG_PKGS).display(), e))?;
     let mut idx = read_index_leniente(&reg)?;
-    if let Some((h_previo, _)) = idx.get(&man.pkg).and_then(|v| v.get(&man.version)) {
-        if *h_previo == hash {
+    if let Some(rv_previo) = idx.get(&man.pkg).and_then(|v| v.get(&man.version)) {
+        if rv_previo.hash == hash {
             return Ok(format!(
                 "ya publicada: {}@{} (hash idéntico {}) — la versión es INMUTABLE, no se reescribe\n",
                 man.pkg,
@@ -553,7 +608,7 @@ pub fn publish(dir: &Path, reg_opt: Option<&str>) -> Result<String, String> {
             "PKG-E0403: {}@{} ya está publicada con hash {} — las versiones son INMUTABLES; publica una versión nueva",
             man.pkg,
             man.version,
-            h_previo
+            &rv_previo.hash
         ));
     }
     // El artefacto abapkg-v1: el fuente VIAJA y la cadena de suministro
@@ -590,16 +645,22 @@ pub fn publish(dir: &Path, reg_opt: Option<&str>) -> Result<String, String> {
     let art_path = reg.join(REG_PKGS).join(format!("{}@{}.abapkg", man.pkg, man.version));
     std::fs::write(&art_path, &artefacto)
         .map_err(|e| format!("PKG-E0402: no se pudo escribir {}: {}", art_path.display(), e))?;
-    idx.entry(man.pkg.clone()).or_default().insert(man.version.clone(), (hash.clone(), file.clone()));
+    idx.entry(man.pkg.clone()).or_default().insert(
+        man.version.clone(),
+        RegVersion { hash: hash.clone(), file: file.clone(), contrato: Some(contrato.clone()) },
+    );
     write_index(&reg, &idx)?;
     let n_p = idx.len();
     let n_v: usize = idx.values().map(|v| v.len()).sum();
     Ok(format!(
-        "publicado: {}@{} {} → {}\níndice: {} paquete(s), {} versión(es) en {}\n",
+        "publicado: {}@{} {} → {}\ncontrato: {} propiedades, {} ensures, {} assume\níndice: {} paquete(s), {} versión(es) en {}\n",
         man.pkg,
         man.version,
         &hash[..16],
         file,
+        contrato.props,
+        contrato.ensures,
+        contrato.assumes,
         n_p,
         n_v,
         reg.display()
@@ -632,7 +693,7 @@ pub fn fetch(dir: &Path, reg_opt: Option<&str>) -> Result<String, String> {
             }
             None => {
                 // dep de REGISTRO: índice → artefacto → hash → fuente.
-                let (_, file) = idx
+                let rv_idx = idx
                     .get(&dep.name)
                     .and_then(|v| v.get(&dep.version))
                     .ok_or_else(|| {
@@ -648,6 +709,7 @@ pub fn fetch(dir: &Path, reg_opt: Option<&str>) -> Result<String, String> {
                             disponibles
                         )
                     })?;
+                let file = rv_idx.file.clone();
                 let art_path = reg.join(file);
                 let text = std::fs::read_to_string(&art_path).map_err(|_| {
                     format!("PKG-E0404: el índice apunta a {} que NO existe — registro manipulado", art_path.display())
@@ -675,12 +737,12 @@ pub fn fetch(dir: &Path, reg_opt: Option<&str>) -> Result<String, String> {
                     .and_then(|v| v.as_str())
                     .ok_or_else(|| format!("PKG-E0404: {} sin \"content\"", art_path.display()))?;
                 let hash_art = fnv1a64(content);
-                if hash_art != *idx.get(&dep.name).and_then(|v| v.get(&dep.version)).map(|(h, _)| h).unwrap_or(&hash_art) {
+                if hash_art != rv_idx.hash {
                     return Err(format!(
                         "PKG-E0404: {} manipulado — contenido {} ≠ índice {}",
                         art_path.display(),
                         hash_art,
-                        idx.get(&dep.name).and_then(|v| v.get(&dep.version)).map(|(h, _)| h.as_str()).unwrap_or("?")
+                        rv_idx.hash
                     ));
                 }
                 let s = content.to_string();
@@ -702,6 +764,27 @@ pub fn fetch(dir: &Path, reg_opt: Option<&str>) -> Result<String, String> {
                 dep.name, modulo.name
             ));
         }
+        // M52 — el CONTRATO del índice se verifica contra lo descargado
+        // (props/ensures del AST; assumes contra la marca M35 más abajo):
+        // la inmutabilidad de la versión extiende AL CONTRATO — si lo que
+        // llega difiere de lo registrado, PKG-E0405.
+        let contrato_idx: Option<Contrato> = match &dep.path {
+            Some(_) => None,
+            None => idx
+                .get(&dep.name)
+                .and_then(|v| v.get(&dep.version))
+                .and_then(|rv| rv.contrato.clone()),
+        };
+        if let Some(c) = &contrato_idx {
+            let props_ahora = modulo.properties.len();
+            let ensures_ahora: usize = modulo.functions.iter().map(|f| f.ensures.len()).sum();
+            if c.props != props_ahora || c.ensures != ensures_ahora {
+                return Err(format!(
+                    "PKG-E0405: {}@{} llegó con un CONTRATO distinto del registrado (índice: {} props, {} ensures; llegó: {} props, {} ensures) — el contrato viaja con la versión y es INMUTABLE",
+                    dep.name, dep.version, c.props, c.ensures, props_ahora, ensures_ahora
+                ));
+            }
+        }
         let hash = fnv1a64(&src);
         let vendido = vendor_dir.join(format!("{}.aba", dep.name));
         std::fs::write(&vendido, &src)
@@ -712,6 +795,20 @@ pub fn fetch(dir: &Path, reg_opt: Option<&str>) -> Result<String, String> {
         );
         // M35 — el watermark de assumes viaja TAMBIÉN desde el registro.
         let marca = marca_de(&vendido, &dep.name);
+        // M52 — la parte assumes del contrato: la marca del descargado
+        // contra la registrada (la misma fuente, coherente por diseño).
+        if let Some(c) = &contrato_idx {
+            if c.assumes != marca.count {
+                return Err(format!(
+                    "PKG-E0405: {}@{} llegó con {} assume declarada(s) y el índice registra {} — el contrato viaja con la versión y es INMUTABLE",
+                    dep.name, dep.version, marca.count, c.assumes
+                ));
+            }
+            report.push_str(&format!(
+                "contrato verificado: {} props, {} ensures, {} assume\n",
+                c.props, c.ensures, c.assumes
+            ));
+        }
         if marca.count > 0 {
             report.push_str(&format!(
                 "marca de assumes: {} {} obligación(es) (digest {})\n",
@@ -738,8 +835,12 @@ pub fn list(reg: &Path) -> Result<String, String> {
     let mut n_v = 0usize;
     let mut out = String::new();
     for (name, vers) in &idx {
-        for (v, (h, f)) in vers {
-            out.push_str(&format!("{} {} {} {}\n", name, v, &h[..16], f));
+        for (v, rv) in vers {
+            let contrato = match &rv.contrato {
+                Some(c) => format!(" (props: {}, ensures: {}, assume: {})", c.props, c.ensures, c.assumes),
+                None => " (contrato: sin registrar)".to_string(),
+            };
+            out.push_str(&format!("{} {} {} {}{}\n", name, v, &rv.hash[..16], rv.file, contrato));
             n_v += 1;
         }
     }

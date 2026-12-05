@@ -383,5 +383,14 @@ roadmap M15+.
   crates `abada-*`, binario `abada_checker`, VSIX `abada-lang-0.8.2`,
   paquetes `abada.pkg`/`abada.lock`, id LSP `abada`; la historia de
   artefactos no se reescribe. 666 tests (m51 añade 0), humo 29/29.
-  Pendiente v0.9: propiedades exportables con el paquete, O-6/O-7
-  (versión de módulo y cotas inline).
+- **M52 ✓ — el contrato viaja (v0.9.0)** (entregada): el paquete registra
+  su contrato (props/ensures/assume) en el índice y la inmutabilidad de
+  la versión se extiende al contrato (PKG-E0405); el call site del
+  consumidor descarga la postcondición del paquete (E0209 con
+  contraejemplo cross-module); PKG-E0402 para contratos a medias;
+  índice legado honesto. O-6 completo (pin exacto de versión ya era
+  M46 + contrato inmutable ahora). CI en 3 OS + release automática por
+  tag; guard cc honesto en m11–m17 (portabilidad). 680 tests (m52 añade
+  14), humo 29/29. Pendiente v1.0: O-7 cotas inline, std.physics
+  marquee, decisión UTF-8, freeze de gramática — el ciclo en
+  docs/CAMINO-1.0.md.

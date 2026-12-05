@@ -1572,5 +1572,19 @@ oráculo real de `version()` es `stdcliente v0.4 (ROM: money+stat+si)` —
 la transcripción histórica divergía del stdout. La historia de artefactos
 (tarballs `abaco-v*`) conserva su nombre como hecho histórico.
 
-Suite: 666 tests verdes --workspace (m51 añade 0 — el renombre no cambia
-semántica); 0 warnings; humo 29/29.
+Suite: 680 tests verdes --workspace (m52 añade 14); 0 warnings; humo
+29/29. CI en 3 OS (la suite ES la compuerta de la release).
+
+## M52 — EL CONTRATO VIAJA (post-MVP, 2026-11-27)
+
+El paquete registra su contrato (props/ensures/assume) en el índice y la
+inmutabilidad de la versión lo cubre: PKG-E0405 si lo descargado difiere
+de lo registrado. La postcondición del paquete se descarga EN EL
+CONSUMIDOR: `saldo(1.00, 5.00)` viola `no_negativo(a, b)` (cuerpo del
+paquete, viaja inline) → E0209 con contraejemplo `a ∈ [1.00..1.00],
+b ∈ [5.00..5.00]`; `saldo(5.00, 1.00)` → 4.00. Los tests diferenciales C
+(m11–m17) ganan el guard honesto «cc no disponible → omitida» (patrón
+m2/m3/m4) para correr en los tres OS del CI. 680/680.
+
+Suite: 680 tests verdes --workspace (m52 añade 14); 0 warnings; humo 29/29
+(textos.aba, el 29º cliente).

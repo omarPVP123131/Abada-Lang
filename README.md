@@ -118,6 +118,17 @@ notas con los valores que el solver conocía y ayuda de corrección.
 
 ## Estado
 
+**v0.9.0** — hitos M0…M52 cerrados: **EL CONTRATO VIAJA (M52)**: el
+paquete registra su contrato (props/ensures/assume) en el índice del
+registro y la inmutabilidad de la versión se extiende AL CONTRATO
+(PKG-E0405 — un contrato alterado bajo la misma versión no pasa); el
+call site del consumidor descarga la postcondición del paquete (E0209
+con contraejemplo aunque la propiedad viva en otro módulo). Y la
+infraestructura del proyecto crece: CI en Linux/macOS/Windows y release
+automática por tag (binarios de los tres OS verificados con la suite
+completa antes de publicar — `.github/workflows/`). El camino al 1.0
+queda fijado en `docs/CAMINO-1.0.md`.
+
 **v0.8.2** — hitos M0…M51 cerrados: **EL RENOMBRE — Ábaco → Ábada: mismo lenguaje, misma extensión `.aba`, mismo ABI `aba_*` — solo cambia la identidad. «Ábaco» es genérico (está en todos los diccionarios); Ábada es IDENTIDAD PROPIA: la bestia de un cuerno del bestiario español (el rinoceronte de las cortes renacentistas, llamado «ábada» en castellano) y — criterio de adopción — el nombre con MENOS colisiones en software: Abax es una cotizada noruega de flotas con API pública, Abaris tiene SaaS de ECM y consultoras, Abacum es una FP&A con Series B de €52.5M; ábada no lo usa NADIE (M51)**. Crates `abada-*`, binario `abada_checker`, VSIX `abada-lang`, paquetes `abada.pkg` + `abada.lock`, id de lenguaje LSP `abada`. Los vectores no cambian NI UNO: `Ábada` = 6 bytes UTF-8, exactamente como `Ábaco` — la honestidad del byte se conserva byte a byte. La historia no se reescribe: los 32 tarballs `abaco-v*` y las versiones históricas de los docs conservan su nombre.
 
 **v0.8.1** — hitos M0…M50 cerrados: **CHAR Y STRINGS — el texto exacto se puede medir: `Char` es UN byte EXACTO de la frontera (literal `#a`, solo ASCII — `#á` son DOS bytes UTF-8 y el byte es INDIVISIBLE; NUL prohibido: así strlen/strcmp de C son el ESPEJO exacto); el byte NO es aritmético (R5) — `codigo(c)` con intervalo [0,255] DEMOSTRADO y `char(n)` con E0903 son el puente explícito byte↔código; CUATRO medidas exactas — `largo(s)` (bytes honestos, UTF-8 sin mentiras; el literal compone CONOCIDO → intervalo [n, n]), `byte(s, i)` (base 1 como las matrices, E0403 estático cuando el literal permite la demostración), `char(n)`, `codigo(c)`; la comparación de la frontera es byte-lexicográfica (strcmp espejo) sin mezclas; `texto()` acepta Char; `examples/textos.aba` es el 29º cliente (M50)**:

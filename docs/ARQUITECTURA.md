@@ -193,6 +193,23 @@ exhibió tres fugas históricas que se corrigieron en el momento:
   go-to-def a la stdlib real, formatter que conserva la trivia. El MISMO
   binario del CI verifica en el editor (sin servidores "lite").
 
+### El contrato viaja (M52)
+
+* **El paquete registra su contrato**: `pkg publish` computa props/
+  ensures/assume (props+ensures del AST; assume = la marca M35, la misma
+  fuente del lock) y los escribe en el índice; `pkg fetch` VERIFICA el
+  contrato de lo descargado contra el índice — **PKG-E0405**: el contrato
+  viaja con la versión y es INMUTABLE. Índice legado (pre-M52) se lee sin
+  garantía («contrato: sin registrar»); contrato a medias = PKG-E0402.
+* **La descarga en el CONSUMIDOR**: el call site instancia la ensures del
+  paquete con los intervalos reales de sus argumentos y decide con el
+  cuerpo de la propiedad del paquete (que viaja inline en el EnsuresItem
+  desde M34/M49) — E0209 con contraejemplo aunque la propiedad viva en
+  otro módulo. `pkg list` muestra el contrato por versión.
+* **CI + release automática**: `.github/workflows/ci.yml` (suite en cada
+  push) y `release.yml` (cada tag v*: suite completa en Linux/macOS/
+  Windows como compuerta → binarios de los tres OS → GitHub Release).
+
 ### El renombre (M51)
 
 * **Ábaco → Ábada** — identidad, no semántica. «Ábaco» es genérico; Ábada

@@ -104,6 +104,14 @@ end col2;
 
 // ─── A. Exacto ──────────────────────────────────────────────────────────────
 
+fn cc_disponible() -> bool {
+    std::process::Command::new("cc")
+        .arg("--version")
+        .output()
+        .map(|o| o.status.success())
+        .unwrap_or(false)
+}
+
 #[test]
 fn m14_dot_exacto_con_unidades() {
     // [1.00,2.00,3.00]ᵀ·[4.00,5.00,6.00]ᵀ = 4+10+18 = 32.0000 en [m²].
@@ -221,6 +229,10 @@ fn m14_listing_muestra_lo_nuevo() {
 
 #[test]
 fn m14_e2e_gcc_con_libm() {
+    if !cc_disponible() {
+        eprintln!("cc no disponible: m14_e2e_gcc_con_libm omitida (el corpus oráculo ya verificó la semántica)");
+        return;
+    }
     // El C usa <math.h> → el anfitrión enlaza -lm (documentado).
     let ir = ir_of(SONDA);
     let dir = std::env::temp_dir().join(format!("aba_m14_e2e_{}", std::process::id()));

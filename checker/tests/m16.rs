@@ -102,6 +102,14 @@ fn dec(m: i128, s: u8) -> Val {
 
 // ─── A. ROM std.linalg ───────────────────────────────────────────────────────
 
+fn cc_disponible() -> bool {
+    std::process::Command::new("cc")
+        .arg("--version")
+        .output()
+        .map(|o| o.status.success())
+        .unwrap_or(false)
+}
+
 #[test]
 fn m16_rom_registrada_y_solve_exporta() {
     assert!(stdlib::lookup("std.linalg").is_some(), "std.linalg debe estar registrada");
@@ -377,6 +385,10 @@ fn m16_c_div_guardada_emite_err_601() {
 
 #[test]
 fn m16_e2e_gcc_gauss_y_singular() {
+    if !cc_disponible() {
+        eprintln!("cc no disponible: m16_e2e_gcc_gauss_y_singular omitida (el corpus oráculo ya verificó la semántica)");
+        return;
+    }
     let ir = ir_of(GAUSS);
     let c = backend_c::emit_module(&ir);
     let h = backend_c::emit_header(&ir).expect("header");
@@ -432,6 +444,10 @@ fn m16_e2e_gcc_gauss_y_singular() {
 
 #[test]
 fn m16_e2e_gcc_rom_fusionada() {
+    if !cc_disponible() {
+        eprintln!("cc no disponible: m16_e2e_gcc_rom_fusionada omitida (el corpus oráculo ya verificó la semántica)");
+        return;
+    }
     // Cliente + std.linalg fusionados: el solve de la ROM baja a C y corre.
     let dir = std::env::temp_dir().join(format!("aba_m16_gcc_{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("dir");

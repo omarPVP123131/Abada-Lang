@@ -1,0 +1,96 @@
+# RELEASE AUTOMÁTICA — cada tag `v*` que llega a GitHub dispara:
+#   1. la suite completa (680 tests) en Linux, macOS y Windows (la compuerta);
+#   2. humo --exec en los tres OS;
+#   3. build por OS + empaquetado del binario abada_checker;
+#   4. GitHub Release del tag con los TRES binarios como assets.
+# Sin secrets: la release sale de la sesión del Actions (GITHUB_TOKEN con
+# contents:write, limitado a este repo).
+
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    name: Suite (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Suite completa (--workspace, la compuerta de la release)
+        run: cargo test --release --workspace
+      - name: Humo (--version + --exec de caida.aba y textos.aba)
+        shell: bash
+        run: |
+          ./target/release/abada_checker --version
+          ./target/release/abada_checker --exec examples/caida.aba d_hi '[]'
+          ./target/release/abada_checker --exec examples/textos.aba el_orden '[]'
+
+  build:
+    name: Binario (${{ matrix.os }})
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            artifact: abada-checker-linux-x86_64.tar.gz
+          - os: macos-latest
+            artifact: abada-checker-macos-aarch64.tar.gz
+          - os: windows-latest
+            artifact: abada-checker-windows-x86_64.tar.gz
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build release
+        run: cargo build --release --workspace
+      - name: Empaquetar el binario (tar.gz — tar nativo también en Windows)
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp target/release/abada_checker* dist/
+          tar czf "dist/${{ matrix.artifact }}" -C dist abada_checker*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: dist/${{ matrix.artifact }}
+          if-no-files-found: error
+
+  release:
+    name: GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Bajar los tres binarios
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publicar la release del tag
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          body: |
+            Binarios de **${{ github.ref_name }}** — compilados y VERIFICADOS por la
+            suite completa en Linux (x86_64), macOS (aarch64) y Windows (x86_64):
+            `cargo test --release --workspace` verde en los tres antes de publicar.
+
+            Uso: descomprime y ejecuta `./abada_checker --help` (o `abada_checker.exe`).
+            Ejemplos del lenguaje en `examples/` del repo. Docs: README + docs/.
+
+            Pre-release de 0.x — semver honesto (el 1.0 congela la gramática).
+          generate_release_notes: true

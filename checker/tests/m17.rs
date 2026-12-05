@@ -127,6 +127,14 @@ end distancia;
 
 // ─── A. 'sqrt exacto ─────────────────────────────────────────────────────────
 
+fn cc_disponible() -> bool {
+    std::process::Command::new("cc")
+        .arg("--version")
+        .output()
+        .map(|o| o.status.success())
+        .unwrap_or(false)
+}
+
 #[test]
 fn m17_sqrt_irracional_y_cuadrados() {
     let ir = ir_of(RAIZ);
@@ -286,6 +294,10 @@ fn m17_indice_no_entero_e0403() {
 
 #[test]
 fn m17_e2e_gcc_sqrt_y_mediana() {
+    if !cc_disponible() {
+        eprintln!("cc no disponible: m17_e2e_gcc_sqrt_y_mediana omitida (el corpus oráculo ya verificó la semántica)");
+        return;
+    }
     let ir = ir_of(RAIZ);
     let c = backend_c::emit_module(&ir);
     let h = backend_c::emit_header(&ir).expect("header");
