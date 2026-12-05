@@ -62,7 +62,7 @@ jobs:
           - os: macos-latest
             artifact: abada-checker-macos-aarch64.tar.gz
           - os: windows-latest
-            artifact: abada-checker-windows-x86_64.tar.gz
+            artifact: abada-checker-windows-x86_64.zip
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -71,12 +71,14 @@ jobs:
       - name: Build release
         working-directory: checker
         run: cargo build --release --workspace
-      - name: Empaquetar el binario (tar.gz — tar nativo también en Windows)
+      - name: Empaquetar el binario (tar.gz; Windows=zip — bsdtar -a elige por extensión)
         shell: bash
         run: |
           mkdir -p "$GITHUB_WORKSPACE/dist"
           cp checker/target/release/abada_checker* "$GITHUB_WORKSPACE/dist/"
-          tar czf "$GITHUB_WORKSPACE/dist/${{ matrix.artifact }}" -C "$GITHUB_WORKSPACE/dist" abada_checker*
+          cd "$GITHUB_WORKSPACE/dist"
+          # el glob lo expande el shell en el CWD: por eso cd antes de tar
+          tar -a -cf "${{ matrix.artifact }}" abada_checker*
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
