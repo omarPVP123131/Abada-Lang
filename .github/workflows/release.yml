@@ -31,7 +31,13 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Suite completa (--workspace, la compuerta de la release)
         working-directory: checker
-        run: cargo test --release --workspace
+        shell: bash
+        run: |
+          if ! cargo test --release --workspace 2>&1 | tee suite.log; then
+            MSG=$(tail -c 2200 suite.log | sed ':a;N;$!ba;s/\n/%0A/g')
+            echo "::error::$MSG"
+            exit 1
+          fi
       - name: Humo (--version + --exec de caida.aba y textos.aba)
         shell: bash
         working-directory: checker
