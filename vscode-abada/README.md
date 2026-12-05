@@ -1,45 +1,58 @@
-# Ábada Language — extensión VS Code (v0.8.2, M50)
+# Ábada Language — extensión VS Code (v1.0.0-rc.1, M56)
 
-La superficie del LSP de Ábada (M27–M29 + M48) empaquetada para el editor:
+La superficie del LSP de **Ábada** — el lenguaje de aritmética EXACTA
+verificada: decimales de presupuesto demostrado, unidades que el
+compilador no deja mezclar, intervalos que propagan y contratos
+`property`/`ensures` descargados con contraejemplo.
+
+## Features
 
 | Feature | Origen | Qué hace |
 |---|---|---|
 | Diagnósticos en vivo | M27 | universos Exact/Approx, unidades, contratos, presupuestos de dígitos |
-| `semanticTokens` | **M48** | keyword/type/function/variable/parameter/number/string/**comment** — la trivia es código |
-| `documentSymbol` | **M48** | TODAS las decls: unit→Struct, type→Interface, const→Constant, function→Function |
-| `documentHighlight` | **M48** | POR SCOPE — el param `x` de `f` no se resalta dentro de `g` |
-| go-to-def | M29+**M48** | binding local → función → hermano → **`std.*` al archivo REAL `stdlib/*.aba`** |
-| Formatter (Shift+Alt+F) | **M48** | la forma canónica CONSERVA los comentarios `--` (idempotente byte a byte) |
-| hover/completion | M28 | firma de funciones y palabras del lenguaje |
+| `semanticTokens` | M48 | keyword/type/function/variable/parameter/number/string/**comment** — la trivia es código |
+| `documentSymbol` | M48 | TODAS las decls: unit→Struct, type→Interface, const→Constant, function→Function |
+| `documentHighlight` | M48 | POR SCOPE — el param `x` de `f` no se resalta dentro de `g` |
+| go-to-def | M29+M48 | binding local → función → hermano → **`std.*` al archivo REAL `stdlib/*.aba`** |
+| Hover con cotas | M28+M53 | el tipo CON su dominio: `Decimal<8,3>[kg] where 0.000 .. 500.000` |
+| Formatter (Shift+Alt+F) | M48 | la forma canónica CONSERVA los comentarios `--` (idempotente byte a byte) |
 
-## Instalar (desde el fuente)
+## Requisitos
+
+La extensión es el cliente; el servidor es **el mismo binario del
+compilador** (sin servidores «lite»). Necesitas `abada_checker` en el
+`PATH` (o apunta `abada.serverPath` a él). Se construye desde el repo:
 
 ```bash
-cd vscode-abada
-npm install          # vscode-languageclient (única dependencia)
-npm run compile      # no hay build: extension.js es el cliente completo
-npx @vscode/vsce package   # → abada-lang-0.8.2.vsix
-code --install-extension abada-lang-0.8.2.vsix
+git clone https://github.com/omarPVP123131/Abada-Lang
+cd Abada-Lang/checker && cargo build --release --workspace
 ```
 
-## Requisito
+…o descarga el binario de tu OS desde
+[la última release](https://github.com/omarPVP123131/Abada-Lang/releases)
+(linux/macos `.tar.gz`, windows `.zip` — los tres verificados por la
+suite completa).
 
-El binario `abada_checker` (v0.8.2) en el PATH — o la ruta en
-`Settings → Ábada → Server Path`. Es el MISMO binario del CI: el editor
-verifica con el checker completo (sin versiones "lite" del servidor).
+## Cómo empezar
 
-## La filosofía en el editor
+Crea un `hola.aba`:
 
-1. **El texto que ves es el valor verificado**: `semanticTokens` pinta los
-   comentarios porque la trivia ES código (M48) — y el formatter los
-   PRESERVA: formatear no es destruir la documentación.
-2. **El scope es real**: el resaltado respeta la función que encierra —
-   `let x` de `g` no resalta los `x` de `f` (M48).
-3. **La ROM es navegable**: go-to-def de `std.stat.mediana` abre el archivo
-   REAL `stdlib/stat.aba` — la stdlib embebida tiene fuente legible (M48).
-4. **El texto compuesto es exacto**: `texto(e1, e2, …)` produce cadenas de
-   frontera con el render verificado — sin un "valor de display" distinto
-   del valor calculado (M48).
-5. **La postcondición se declara** (M49): `ensures positivo(resultado)` —
-   el valor de RETORNO entra al contrato del destilado de Lean, con and/or
-   en los cuerpos de las propiedades.
+```text
+module hola;
+
+export function suma () -> Decimal<6, 2>
+is
+begin
+    return 0.10 + 0.20;    -- Ok(0.30) EXACTO, no 0.30000000000000004
+end suma;
+```
+
+El diagnóstico en vivo aparece al guardar; el hover muestra el tipo con
+su dominio; Shift+Alt+F aplica la forma canónica. El tutorial completo:
+`docs/TUTORIAL-5-minutos.md` del repo.
+
+## La identidad
+
+El logo es el **ábada**: la bestia de un cuerno del bestiario castellano
+(el rinoceronte de las cortes renacentistas) — un nombre sin colisiones
+en software y un animal que no confunde el número con su aproximación.
