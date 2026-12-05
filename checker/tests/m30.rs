@@ -123,7 +123,7 @@ fn m30_e2e_oraculo_exacto() {
     // la ruta es constante de compilación: se INCORPORA al fuente
     let src = format!(
         "module e2e;\ntype L = Decimal<8, 3>;\nfunction total() -> Decimal<12, 3> is\nbegin\n    let m : Matrix<4, 2, L> = leer_csv<8, 3>(\"{}\", 4, 2);\n    return sum(m);\nend total;\n",
-        csv.display()
+        csv.display().to_string().replace('\\', "/")
     );
     let aba = dir.join("e2e.aba");
     std::fs::write(&aba, src).expect("aba");
@@ -162,7 +162,7 @@ fn m30_e2e_dims_que_no_cuadran_es_e0802() {
     std::fs::write(&csv, "1.000,2.000\n3.000,4.000\n5.000,6.000\n").expect("csv");
     let src = format!(
         "module n;\ntype L = Decimal<8, 3>;\nfunction total() -> Decimal<12, 3> is\nbegin\n    let m : Matrix<4, 2, L> = leer_csv<8, 3>(\"{}\", 4, 2);\n    return sum(m);\nend total;\n",
-        csv.display()
+        csv.display().to_string().replace('\\', "/")
     );
     let aba = dir.join("n.aba");
     std::fs::write(&aba, &src).expect("aba");
@@ -187,7 +187,7 @@ fn m30_e2e_celda_fuera_de_presupuesto_y_formato() {
     std::fs::write(&csv, "99999999.999,0.000\n0.000,0.000\n0.000,0.000\n0.000,0.000\n").expect("csv");
     let src = format!(
         "module n;\ntype L = Decimal<8, 3>;\nfunction total() -> Decimal<12, 3> is\nbegin\n    let m : Matrix<4, 2, L> = leer_csv<8, 3>(\"{}\", 4, 2);\n    return sum(m);\nend total;\n",
-        csv.display()
+        csv.display().to_string().replace('\\', "/")
     );
     let aba = dir.join("n.aba");
     std::fs::write(&aba, &src).expect("aba");
@@ -233,7 +233,7 @@ fn m30_backend_c_emite_aba_leer_csv() {
     std::fs::write(&csv, CSV).expect("csv");
     let src = format!(
         "module e;\ntype L = Decimal<8, 3>;\nfunction total() -> Decimal<12, 3> is\nbegin\n    let m : Matrix<4, 2, L> = leer_csv<8, 3>(\"{}\", 4, 2);\n    return sum(m);\nend total;\n",
-        csv.display()
+        csv.display().to_string().replace('\\', "/")
     );
     let aba = dir.join("e.aba");
     std::fs::write(&aba, src).expect("aba");
