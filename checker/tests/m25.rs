@@ -160,8 +160,11 @@ end suma_cuadrados;
 
 // ─── B. Negativas de soundness: la identidad NO se presume ───────────────────
 
-fn check_negativa(src: &str, esperado: &str) -> String {
-    let dir = std::env::temp_dir().join(format!("aba_m25_neg_{}", std::process::id()));
+fn check_negativa(tag: &str, src: &str, esperado: &str) -> String {
+    // dir ÚNICO por test: los tests de un binario corren en paralelo y dos
+    // escrituras al mismo neg.aba se pisan (leído a medio escribir = "fin
+    // de archivo"). El CI lo destapó; local era suerte de scheduling.
+    let dir = std::env::temp_dir().join(format!("aba_m25_neg_{}_{}", std::process::id(), tag));
     std::fs::create_dir_all(&dir).expect("dir");
     let path = dir.join("neg.aba");
     std::fs::write(&path, src).expect("escribir negativa");
@@ -190,6 +193,7 @@ fn m25_negativa_dot_distintos() {
     // dot(v, w) con w idéntico en forma: la identidad NO se presume para
     // identificadores distintos — el contrato no-negativo lo RECHAZA.
     check_negativa(
+        "producto_distintos",
         r#"module neg;
 
 import std.stat.*;
@@ -210,6 +214,7 @@ fn m25_negativa_producto_distintos() {
     // x·y con y distinto: el producto de fronteras incluye lo·hi < 0 —
     // el where no-negativo lo rechaza (la identidad es del mismo nombre).
     check_negativa(
+        "resta_distintos",
         r#"module neg;
 
 type NoNeg = Decimal<25, 12> where 0.0 .. 1000000000000.0;
@@ -227,6 +232,7 @@ end rompe;
 fn m25_negativa_resta_distintos() {
     // x − y con y distinto: NO es 0 — el contrato [0, 0] lo rechaza.
     check_negativa(
+        "dot_distintos",
         r#"module neg;
 
 type Cero = Decimal<15, 6> where 0.0 .. 0.0;

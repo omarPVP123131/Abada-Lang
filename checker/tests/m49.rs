@@ -231,7 +231,7 @@ const CSTR_SRC: &str = concat!(
 
 #[test]
 fn m49_cstr_param_passthrough_interp() {
-    let f = std::env::temp_dir().join("m49_cstr.aba");
+    let f = std::env::temp_dir().join("m49_cstr_a.aba");
     let f = f.to_str().unwrap();
     std::fs::write(f, CSTR_SRC).expect("escribir fuente");
     let outdir = std::env::temp_dir().join("m49_cstr_out");
@@ -245,7 +245,7 @@ fn m49_cstr_param_passthrough_interp() {
 
 #[test]
 fn m49_cstr_param_espejo_c() {
-    let f = std::env::temp_dir().join("m49_cstr.aba");
+    let f = std::env::temp_dir().join("m49_cstr_b.aba");
     let f = f.to_str().unwrap();
     std::fs::write(f, CSTR_SRC).expect("escribir fuente");
     let dir = std::env::temp_dir().join(format!("aba_m49_c_{}", std::process::id()));
@@ -285,7 +285,7 @@ fn m49_cstr_param_espejo_c() {
 #[test]
 fn m49_cstr_param_abi_const_char() {
     // el ABI declara el parámetro como `const char *` (frontera honesta)
-    let f = std::env::temp_dir().join("m49_cstr.aba");
+    let f = std::env::temp_dir().join("m49_cstr_c.aba");
     let f = f.to_str().unwrap();
     std::fs::write(f, CSTR_SRC).expect("escribir fuente");
     let outdir2 = std::env::temp_dir().join("m49_cstr_out2");

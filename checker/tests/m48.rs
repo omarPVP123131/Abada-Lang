@@ -539,7 +539,7 @@ fn cli(args: &[&str]) -> (bool, String, String) {
 
 #[test]
 fn m48_texto_oraculos_exactos() {
-    let f = std::env::temp_dir().join("m48_texto.aba");
+    let f = std::env::temp_dir().join("m48_texto_a.aba");
     let f = f.to_str().unwrap();
     std::fs::write(f, TEXTO_SRC).expect("escribir fuente");
     // la composición es EXACTA: los decimales a su escala, sin suciedad binaria
@@ -606,7 +606,7 @@ fn m48_texto_espejo_gcc_byte_a_byte() {
     // el C emitido dice LO MISMO que el intérprete, byte a byte (gcc):
     // cada función IMPRIME su composición; el C segment == el stdout del
     // intérprete SIN la línea final del valor de retorno (--exec la añade).
-    let f = std::env::temp_dir().join("m48_texto.aba");
+    let f = std::env::temp_dir().join("m48_texto_b.aba");
     let f = f.to_str().unwrap();
     std::fs::write(f, TEXTO_SRC).expect("escribir fuente");
     let dir = std::env::temp_dir().join(format!("aba_m48_c_{}", std::process::id()));
