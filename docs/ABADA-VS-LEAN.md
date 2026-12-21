@@ -45,7 +45,7 @@ cuatro álgebras del dominio.
 | Reales | `ℝ` (constructivo, Dedekind/Cauchy) — para ENUNCIADOS; el cómputo numérico eficiente va por tácticas o `Float` no verificado | **No hay reales** en el Exact: decimales a escala fija; el redondeo es una operación EXPLÍCITA con modo (`'round(f, half_even)`) |
 | Flotantes IEEE-754 | Existen en el ecosistema pero NO están formalizados en el núcleo; mezclarlos con `ℝ` exige castings manuales | Universo SEPARADO (`Approx32/64`) con unidades verificadas; la frontera Exact↔Approx es única (`approx()` / `exact_checked`) y la mezcla implícita es E0701 |
 | Decimales financieros | El usuario se los construye (estructuras + lemas) — no son primitivos | **Primitivos del lenguaje**: `Decimal<8, 2>[USD] where 0.00 .. 999999.99` |
-| Redondeo | Definido por el usuario para sus estructuras | 5 modos del estándar (§3.5),义务 en el manifiesto de compilación |
+| Redondeo | Definido por el usuario para sus estructuras | 5 modos del estándar (§3.5), obligaciones en el manifiesto de compilación |
 
 ## 4. Unidades y dimensiones
 

@@ -70,19 +70,26 @@ programa que compila no divide por cero «por accidente».
 ```text
 module hola;
 
-property no_negativo (a : Decimal<6, 2>, b : Decimal<6, 2>) : a >= b;
+property no_negativo (x : Decimal<6, 2>) : x >= 0.00;
 
-export function resta (a : Decimal<6, 2>, b : Decimal<6, 2>) -> Result<Decimal<7, 2>>
-ensures no_negativo(resultado)
+export function resta (a : Decimal<6, 2> where 10.00 .. 20.00,
+                       b : Decimal<6, 2> where 1.00 .. 2.00)
+                      -> Decimal<6, 2> where 0.00 .. 9999.99
+ensures no_negativo(resultado);
 is
 begin
-    return checked(a - b);
+    return a - b;
 end resta;
 ```
 
-El solver DESCARGA la propiedad donde puede demostrarla y te muestra un
-CONTRAEJEMPLO donde no. Con M53, la cota vive inline:
-`Decimal<6,2> where 0.00 .. 100000.00` — la firma ES el contrato.
+Este ejemplo compila TAL CUAL (verificado por la suite, m57): la
+propiedad se NOMBRA, el `ensures` lleva su `;` y `resultado` liga al
+valor de retorno. Con los `where` de la firma, el solver DEMUESTRA la
+propiedad en la firma (`no_negativo DEMOSTRADA en la firma — intervalos
+exactos` en el manifiesto) y te muestra un CONTRAEJEMPLO con los
+intervalos REALES de los argumentos donde no (E0209). Con M53, la cota
+vive inline: `Decimal<6,2> where 0.00 .. 100000.00` — la firma ES el
+contrato.
 
 ## 6. Texto exacto y la frontera C
 

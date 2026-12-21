@@ -141,9 +141,12 @@ fn m49_property_and_cuerpo_demostrado() {
 }
 
 #[test]
-fn m49_property_and_e0209_cuando_un_lado_falla() {
-    // el lado `v < 5.00` NO se demuestra con el where 0.01..99.99 → E0209
-    let e = render_errores(concat!(
+fn m49_property_and_call_site_descarga_con_el_retorno_real() {
+    // rc.2 (grieta B): el call site PROPAGA el retorno real del cuerpo —
+    // `bien()` devuelve 1.00 LITERAL, que cumple v > 0.00 and v < 5.00:
+    // la descarga en call site es real y pasa. La rc.1 lo rechazaba con
+    // el rango DECLARADO [1.00..999.99] (falso positivo de la grieta B).
+    let m = parse_module(concat!(
         "module aandmal;\n",
         "property r(v : Decimal<4, 2>) : v > 0.00 and v < 5.00;\n",
         "function bien() -> Decimal<4, 2> where 1.00 .. 999.99\n",
@@ -153,13 +156,42 @@ fn m49_property_and_e0209_cuando_un_lado_falla() {
         "    return 1.00;\n",
         "end bien;\n",
         "\n",
-        "-- la llamada obliga a la descarga: 999.99 no cumple v < 5.00 → E0209\n",
-        "function llamador() -> Decimal<4, 2> is\n",
+        "function llamador() -> Decimal<4, 2> where 1.00 .. 999.99 is\n",
         "begin\n",
         "    return bien();\n",
         "end llamador;\n",
+    ))
+    .expect("parse");
+    assert!(
+        check::check_project(&m, &[], false).ok,
+        "1.00 CUMPLE v > 0.00 and v < 5.00: el call site lo descarga con el retorno real"
+    );
+
+    // El violador REAL se rechaza con su intervalo EXACTO: 99.00 cumple el
+    // where 1.00..999.99 pero NO v < 5.00 → E0209 con [99.00 .. 99.00]
+    // (el retorno propagado, no el rango declarado).
+    let e = render_errores(concat!(
+        "module aandmal;\n",
+        "property r(v : Decimal<4, 2>) : v > 0.00 and v < 5.00;\n",
+        "function mal() -> Decimal<4, 2> where 1.00 .. 999.99\n",
+        "    ensures r(resultado);\n",
+        "is\n",
+        "begin\n",
+        "    return 99.00;\n",
+        "end mal;\n",
+        "\n",
+        "-- 99.00 no cumple v < 5.00 → E0209 con el intervalo REAL\n",
+        "function llamador() -> Decimal<4, 2> where 1.00 .. 999.99 is\n",
+        "begin\n",
+        "    return mal();\n",
+        "end llamador;\n",
     ));
     assert!(e.contains("E0209"), "el lado v < 5.00 no se demuestra: {}", e);
+    assert!(
+        e.contains("[99.00 .. 99.00]"),
+        "el contraejemplo es el retorno REAL propagado: {}",
+        e
+    );
 }
 
 #[test]

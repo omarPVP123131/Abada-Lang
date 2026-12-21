@@ -19,11 +19,12 @@
 // ─── La versión ES la rc ─────────────────────────────────────────────────────
 
 #[test]
-fn m56_la_version_es_1_0_0_rc_1() {
+fn m56_la_version_es_rc() {
     // CARGO_PKG_VERSION se cocina en compile-time desde checker/Cargo.toml:
-    // si la workspace no está a rc.1, la suite avisa — la versión es parte
-    // del contrato de release.
-    assert_eq!(env!("CARGO_PKG_VERSION"), "1.0.0-rc.1");
+    // si la workspace no está a la rc VIGENTE, la suite avisa — la versión
+    // es parte del contrato de release. rc.2 = la fix de la revisión
+    // externa (grietas A/B/C — m57); la gramática NO cambió (freeze).
+    assert_eq!(env!("CARGO_PKG_VERSION"), "1.0.0-rc.2");
 }
 
 // ─── La gramática congelada (RFC-0003 v1.0) ─────────────────────────────────

@@ -19,7 +19,9 @@
 //!   * externals — llamadas `leer_csv` (superficie E0802), módulos std.*
 //!     de la ROM y estado del vendor (abada.lock + pkg verify).
 //!   * rng     — std.random presente = determinismo con semilla fija.
-//!   * veredicto — CONFIANZA COMPLETA / OBLIGACIONES DECLARADAS / FALLA.
+//!   * veredicto — CONFIANZA COMPLETA / CONFIANZA PARCIAL (saturate) /
+//!     OBLIGACIONES DECLARADAS / FALLA. FIX rc.2 (grieta A): una obligación
+//!     de call site sin NINGÚN descargador jamás certifica completa.
 //!
 //! Con `--prove` el audit INTENTA la descarga por intervalos exactos
 //! antes de reportar (mismo motor que el checker).
@@ -148,6 +150,15 @@ pub fn run(path: &str, prove: bool) -> Result<(String, bool), String> {
         "contratos:    {} ensures · {} descargada(s) en firma · {} obligación(es) de call site\n",
         ensures, demostradas, oblig_call
     ));
+    // FIX rc.2 (grieta A): obligaciones que NADIE descargó — ni la firma
+    // (no demostrable) ni NINGÚN call site del módulo (no hay / no bastan).
+    // Los call sites externos heredan la obligación: el veredicto no la
+    // puede contar como cubierta.
+    let sin_desc = &outcome.oblig_call_sin_descarga;
+    r.push_str(&format!(
+        "pendientes:   {} obligación(es) de call site SIN descargar (ningún call site del módulo las cubre)\n",
+        sin_desc.len()
+    ));
 
     // assumes: el sorry declarado, por su nombre
     r.push_str(&format!(
@@ -209,13 +220,32 @@ pub fn run(path: &str, prove: bool) -> Result<(String, bool), String> {
         ));
         return Ok((r, false));
     }
-    if outcome.assumes.is_empty() {
+    // FIX rc.2 (grieta A + C): el veredicto cuenta TODAS las obligaciones
+    // vivas — assumes declarados, call sites sin descargar y saturate (el
+    // recorte es explícito y registrado, pero NO certificado).
+    let pend = sin_desc.len();
+    if outcome.assumes.is_empty() && pend == 0 && n_sat == 0 {
         r.push_str("veredicto:    CONFIANZA COMPLETA — 0 obligaciones sin descargar\n");
+    } else if outcome.assumes.is_empty() && pend == 0 {
+        r.push_str(&format!(
+            "veredicto:    CONFIANZA PARCIAL — saturate={} recorta valores: pérdida EXPLÍCITA pero no certificada\n",
+            n_sat
+        ));
     } else {
         r.push_str(&format!(
             "veredicto:    OBLIGACIONES DECLARADAS: {} — honestidad sobre presunción (--prove las intenta descargar)\n",
-            outcome.assumes.len()
+            outcome.assumes.len() + pend
         ));
+        for (f, p) in sin_desc {
+            r.push_str(&format!(
+                "  · call site sin descargar: `{f}` — property `{p}` no se demostró en la firma y NINGÚN call site del módulo la descarga (los call sites externos heredan la obligación)\n"
+            ));
+        }
+        if n_sat > 0 {
+            r.push_str(&format!(
+                "  · saturate={n_sat}: recorte de valor EXPLÍCITO pero no certificado — el manifiesto lo registra, el veredicto no lo cubre\n"
+            ));
+        }
     }
     Ok((r, true))
 }

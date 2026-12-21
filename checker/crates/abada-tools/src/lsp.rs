@@ -582,6 +582,7 @@ fn hover_pos(text: &str, uri: &str, line0: u32, char0: u32) -> Option<String> {
                 // re-inferencia con el FnCtx del checker: bindings en orden
                 let mut notes = Vec::new();
                 let mut assumes = Vec::new();
+                let mut descargas = Vec::new();
                 let mut ctx = abada_app::infer::FnCtx {
                     env: &env,
                     fn_name: f.name.clone(),
@@ -597,6 +598,7 @@ fn hover_pos(text: &str, uri: &str, line0: u32, char0: u32) -> Option<String> {
                     local_buf: Btm::new(),
                     notes: &mut notes,
                     assumes: &mut assumes,
+                    descargas_call: &mut descargas,
                     prove: false,
                 };
                 for (pn, pt) in &info.params {

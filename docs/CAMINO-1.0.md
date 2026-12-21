@@ -64,6 +64,21 @@ garantías documentadas. Este documento fija el camino, en hitos M…
 
 `v1.0.0` se publica cuando TODAS estas casillas están verdes:
 
+### La revisión externa (2026-12-21) — el examen de la rc.1
+
+Una revisión técnica externa midió la rc.1 (verificada reproducible por
+repro antes de tocar nada): «software 9/10, matemática 6/10 con la
+etiqueta mal calibrada». Sus TRES GRIETAS están cerradas en rc.2 y
+vigiladas por m57: (A) `--audit` ya no certifica obligaciones que nadie
+descargó; (B) el contraejemplo de E0209 cita los intervalos REALES (el
+retorno del callee se propaga con los argumentos actuales); (C)
+`saturate` impide CONFIANZA COMPLETA. Su hoja de ruta para el «primer
+nivel matemático» queda registrada como la agenda POST-1.0: dominio de
+formas lineales/octágonos (correlación entre variables), escala de
+veredicto explícita, fuzzing de soundness con oráculo exacto y la
+publicación de la semántica + enunciado de soundness de las cuatro
+álgebras. Nada de eso toca el freeze: es la v1.1 hablando.
+
 - [x] Gramática congelada (RFC-0003 v1.0) — sin cambios sintácticos pendientes (M56)
 - [x] Diagnósticos estables (RFC-0002 v1.0) — códigos y mensajes prometidos (M56)
 - [x] Suite completa en los 3 OS (CI verde) — Linux, macOS, Windows (verde en cada release desde M52; la rc sigue su reloj de 2 semanas)

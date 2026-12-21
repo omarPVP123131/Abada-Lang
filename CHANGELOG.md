@@ -7,6 +7,31 @@ y los RFC. Semver desde 1.0: **breaking = minor+1 prohibido**;
 deprecation solo con aviso. La gramática y los diagnósticos están
 CONGELADOS desde `v1.0.0-rc.1` (RFC-0003 v1.0, RFC-0002 v1.0-rc).
 
+## [1.0.0-rc.2] — 2026-12-21 (LA REVISIÓN EXTERNA — las tres grietas)
+
+- **Revisión técnica externa de la rc.1**: reproducida ANTES de
+  arreglarse. Veredicto de la revisión: «como software 9/10; como
+  matemática 6/10, con la etiqueta mal calibrada — y `--audit` puede
+  certificar CONFIANZA COMPLETA sobre un contrato falso».
+- **Grieta A (la fix que más cambia la nota)**: una obligación
+  `ensures` sin descarga en la firma y con NINGÚN call site que la
+  descargue JAMÁS produce «CONFIANZA COMPLETA» — el veredicto del
+  audit reconcilia obligaciones de firma contra descargas de call site
+  REALES (nueva línea `pendientes:` + detalle por fn/property). La
+  semántica de M35 se preserva (contratos.aba sigue COMPLETA).
+- **Grieta B**: el call site sustituye el intervalo REAL del argumento
+  también cuando la propiedad habla de `resultado` — el retorno del
+  cuerpo del callee se PROPAGA con los argumentos actuales (sound por
+  monotonía; lo impuro cae a la cota declarada). El contraejemplo de
+  E0209 cita el intervalo REAL, no el rango declarado. `eco(5.00)`
+  pasa; `eco(0.00)` se rechaza con `[0.00 .. 0.00]`.
+- **Grieta C**: `saturate` presente JAMÁS certifica — veredicto
+  «CONFIANZA PARCIAL» (recorte explícito pero no certificado).
+- **Docs**: el ejemplo estrella del TUTORIAL compila tal cual (en la
+  rc.1 iba roto: E0900); sin restos en otra lengua en ABADA-VS-LEAN.
+- Códigos E0xxx/E9xxx, gramática y `abapkg-v1`: INTACTOS (el freeze
+  respira — m57 vigila las tres grietas para siempre).
+
 ## [1.0.0-rc.1] — 2026-12-05 (M56 — EL CONGELAMIENTO)
 
 - **La gramática queda CONGELADA** (RFC-0003 v1.0): todo cambio

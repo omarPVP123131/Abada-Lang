@@ -1133,7 +1133,8 @@ abada.lock. Oráculos EXACTOS, todos al primer tiro:
 | lock del watermark | JSON EXACTO (abajo) | digest = FNV-1a 64 de "duplica: x ≥ 1.00" — computado por el test con el MISMO show() |
 | audit + --prove | veredicto VOLTEA | assume(a >= 0.00) con where 0.00.. : sin prove → OBLIGACIONES DECLARADAS: 1; con prove → auto-descargado=1 + CONFIANZA COMPLETA |
 | audit simstat.aba | rng std.random · rom=2 · 'div=1 · OBLIGACIONES: 2 (normaliza) | la superficie declarada del corpus Monte Carlo |
-| audit contratos.aba | 3 ensures · 2 firma · 1 call site · CONFIANZA COMPLETA | M34 visto por el audit |
+| audit contratos.aba | 3 ensures · 2 firma · 1 call site · CONFIANZA COMPLETA | M34 visto por el audit (pendientes: 0 — nomina descarga) |
+| rc.2: grieta A de la revisión externa | obligación sin NINGÚN call site que la descargue → OBLIGACIONES DECLARADAS, jamás CONFIANZA COMPLETA | la fix rc.2 reconcilia obligaciones de firma contra descargas de call site reales (m57) |
 
 El reporte EXACTO del corpus auditoria.aba (determinismo byte a byte, testeado):
 
@@ -1143,6 +1144,7 @@ fuente:       examples/auditoria.aba
 kernel:       fnv64:c712b1a2b8e9ab09 (kernel.rs) · fnv64:89fb3a841ee52d23 (backend_c.rs) · espejo C bajo prueba diferencial (M11/M32)
 check:        OK · 3 nota(s) en manifiesto
 contratos:    1 ensures · 1 descargada(s) en firma · 0 obligación(es) de call site
+pendientes:   0 obligación(es) de call site SIN descargar (ningún call site del módulo las cubre)
 assumes:      1 obligación(es) de prueba
   · retiene: base ≥ 1000.00[u] (línea 35)
 estrategias:  'round=1 · 'div=0 · checked=0 · saturate=0 · auto-descargado=0

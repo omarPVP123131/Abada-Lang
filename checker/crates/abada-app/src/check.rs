@@ -56,6 +56,13 @@ pub struct CheckOutcome {
     pub notes: Vec<String>,
     /// Obligaciones de prueba `assume(...)` pendientes de descarga (M3).
     pub assumes: Vec<AssumeRec>,
+    /// FIX rc.2 (grieta A): obligaciones `ensures` NO demostrables en la
+    /// firma y que NINGÚN call site del módulo descargó — (fn_callee, prop).
+    /// El veredicto del audit JAMÁS puede ser CONFIANZA COMPLETA con alguna:
+    /// los call sites externos (el módulo es `export`) heredan la obligación
+    /// sin nada que la respalde — el contrato puede ser falso y nadie lo
+    /// habría visto (revisión externa 2026-12, repro fallo_A).
+    pub oblig_call_sin_descarga: Vec<(String, String)>,
 }
 
 /// Punto de entrada: verifica un módulo completo (sin `--prove`).
@@ -68,7 +75,7 @@ pub fn check_module(m: &Module) -> CheckOutcome {
 pub fn check_module_prove(m: &Module, prove: bool) -> CheckOutcome {
     let env = match Env::build(m) {
         Ok(e) => e,
-        Err(d) => return CheckOutcome { ok: false, diags: vec![d], notes: Vec::new(), assumes: Vec::new() },
+        Err(d) => return CheckOutcome { ok: false, diags: vec![d], notes: Vec::new(), assumes: Vec::new(), oblig_call_sin_descarga: Vec::new() },
     };
     check_with_env(m, env, prove)
 }
@@ -78,12 +85,12 @@ pub fn check_module_prove(m: &Module, prove: bool) -> CheckOutcome {
 pub fn check_project(main: &Module, deps: &[&Module], prove: bool) -> CheckOutcome {
     let mut env = match Env::build(main) {
         Ok(e) => e,
-        Err(d) => return CheckOutcome { ok: false, diags: vec![d], notes: Vec::new(), assumes: Vec::new() },
+        Err(d) => return CheckOutcome { ok: false, diags: vec![d], notes: Vec::new(), assumes: Vec::new(), oblig_call_sin_descarga: Vec::new() },
     };
     for dep in deps {
         match Env::build(dep) {
             Ok(e) => crate::env::inject_external(&mut env, &e),
-            Err(d) => return CheckOutcome { ok: false, diags: vec![d], notes: Vec::new(), assumes: Vec::new() },
+            Err(d) => return CheckOutcome { ok: false, diags: vec![d], notes: Vec::new(), assumes: Vec::new(), oblig_call_sin_descarga: Vec::new() },
         }
     }
     check_with_env(main, env, prove)
@@ -105,12 +112,25 @@ fn check_with_env(m: &Module, env: Env, prove: bool) -> CheckOutcome {
     let mut diags = Vec::new();
     let mut notes = Vec::new();
     let mut assumes = Vec::new();
+    // FIX rc.2 (grieta A): quién DEBE descargar (obligación no demostrable
+    // en la firma) y quién DESCARGÓ (call site real que la probó con los
+    // intervalos actuales) — la reconciliación decide la honestidad del
+    // veredicto del audit: obligación sin NINGÚN descargador = contrato
+    // en el aire.
+    let mut oblig_firma: Vec<(String, String)> = Vec::new();
+    let mut descargas_call: Vec<(String, String)> = Vec::new();
     for f in &m.functions {
-        if let Err(d) = check_function(&env, f, &mut notes, &mut assumes, prove) {
+        if let Err(d) = check_function(&env, f, &mut notes, &mut assumes, &mut oblig_firma, &mut descargas_call, prove) {
             diags.push(d);
         }
     }
-    CheckOutcome { ok: diags.is_empty(), diags, notes, assumes }
+    let mut oblig_call_sin_descarga: Vec<(String, String)> = Vec::new();
+    for (f, p) in &oblig_firma {
+        if !descargas_call.contains(&(f.clone(), p.clone())) {
+            oblig_call_sin_descarga.push((f.clone(), p.clone()));
+        }
+    }
+    CheckOutcome { ok: diags.is_empty(), diags, notes, assumes, oblig_call_sin_descarga }
 }
 
 fn check_function(
@@ -118,6 +138,8 @@ fn check_function(
     f: &FunctionDecl,
     notes: &mut Vec<String>,
     assumes: &mut Vec<AssumeRec>,
+    oblig_firma: &mut Vec<(String, String)>,
+    descargas_call: &mut Vec<(String, String)>,
     prove: bool,
 ) -> Result<(), Diagnostic> {
     let info = env
@@ -139,6 +161,7 @@ fn check_function(
         local_buf: std::collections::BTreeMap::new(),
         notes,
         assumes,
+        descargas_call,
         prove,
     };
     for (pn, pt) in &info.params {
@@ -156,11 +179,16 @@ fn check_function(
                 ctx.ctx("ensures"),
                 item.prop
             )),
-            EnsuresVeredicto::NoDemostrable => ctx.notes.push(format!(
-                "{} > property {} NO demostrable en la firma: obligación que se descarga en cada call site",
-                ctx.ctx("ensures"),
-                item.prop
-            )),
+            EnsuresVeredicto::NoDemostrable => {
+                // FIX rc.2 (grieta A): la obligación queda REGISTRADA — al
+                // final se contrasta contra las descargas de call site.
+                oblig_firma.push((f.name.clone(), item.prop.clone()));
+                ctx.notes.push(format!(
+                    "{} > property {} NO demostrable en la firma: obligación que se descarga en cada call site",
+                    ctx.ctx("ensures"),
+                    item.prop
+                ))
+            }
         }
     }
     for stmt in &f.body {

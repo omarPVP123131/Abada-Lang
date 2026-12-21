@@ -110,6 +110,10 @@ pub struct FnCtx<'a> {
     pub notes: &'a mut Vec<String>,
     /// Obligaciones de prueba `assume(...)` para el manifiesto M3.
     pub assumes: &'a mut Vec<crate::check::AssumeRec>,
+    /// FIX rc.2 (grieta A): descargas de `ensures` en call site REALES —
+    /// (callee, prop). El audit reconcilia contra las obligaciones de
+    /// firma: obligación sin NINGÚN descargador = contrato en el aire.
+    pub descargas_call: &'a mut Vec<(String, String)>,
     /// `--prove`: descarga las obligaciones demostrables por intervalos (M4).
     pub prove: bool,
 }
@@ -1360,6 +1364,75 @@ impl<'a> FnCtx<'a> {
     }
 
 
+    /// FIX rc.2 (grieta B) — el intervalo REAL del retorno del callee EN
+    /// ESTA llamada: la expresión de retorno única (`modelo_de`: un solo
+    /// `return e;`) re-inferida en un contexto FRESCO del callee con los
+    /// params enlazados a los intervalos ACTUALES de los argumentos.
+    ///
+    /// SOUND por monotonía: los intervalos actuales son ⊆ los declarados
+    /// (check_call_arg ya lo probó contra el where) y la propagación de
+    /// intervalos es monótona, así que el retorno re-inferido es ⊆ el
+    /// retorno del cuerpo bajo wheres declarados, que E0501 ya probó ⊆ el
+    /// tipo declarado. Si el cuerpo NO es puro (llamadas — la recursión
+    /// queda imposible—, matrices, texto, genéricos) → None y el call site
+    /// cae a la cota declarada (el comportamiento conservador previo).
+    fn retorno_narrow_env(
+        env: &crate::env::Env,
+        info: &crate::env::FnInfo,
+        params: &[(String, crate::env::ResolvedType)],
+        arg_sigs: &[Sig],
+    ) -> Option<(Interval, u8)> {
+        use abada_lang::ast::ExprKind as E;
+        if !info.generics.is_empty() {
+            return None;
+        }
+        let body = info.body.as_ref()?;
+        // Puro: literales exactos, idents (params/consts), negación,
+        // aritmética binaria y potencia entera. NADA que llame, indexe,
+        // lea CSV/ROM o produzca texto/matrices.
+        fn puro(e: &Expr) -> bool {
+            match &e.kind {
+                E::Literal(..) | E::Ident(_) | E::Neg(_) => true,
+                E::Bin { lhs, rhs, .. } => puro(lhs) && puro(rhs),
+                E::Pow { base, .. } => puro(base),
+                _ => false,
+            }
+        }
+        if !puro(body) {
+            return None;
+        }
+        let mut scratch_notes = Vec::new();
+        let mut scratch_assumes = Vec::new();
+        let mut scratch_desc = Vec::new();
+        let mut ctx = FnCtx {
+            env,
+            fn_name: info.name.clone(),
+            ret: info.ret.clone(),
+            locals: BTreeMap::new(),
+            dim_bounds: BTreeMap::new(),
+            loop_counts: Vec::new(),
+            in_checked: false,
+            local_buf: BTreeMap::new(),
+            notes: &mut scratch_notes,
+            assumes: &mut scratch_assumes,
+            descargas_call: &mut scratch_desc,
+            prove: false,
+        };
+        for (i, (pn, pt)) in params.iter().enumerate() {
+            let iv = match &arg_sigs[i] {
+                Sig::Val(v) => v.num.interval.clone(),
+                _ => return None,
+            };
+            ctx.locals
+                .insert(pn.clone(), Local::Typed(pt.clone(), false, iv));
+        }
+        let sig = ctx.infer(body).ok()?;
+        match sig {
+            Sig::Val(v) => Some((v.num.interval, v.num.scale)),
+            _ => None,
+        }
+    }
+
     fn infer_call(&mut self, func: &str, generics: &[i64], args: &[Expr]) -> Result<Sig, Diagnostic> {
         match func {
             "sum" => return self.infer_sum(args),
@@ -1671,10 +1744,19 @@ impl<'a> FnCtx<'a> {
                 // M49: el intervalo REAL del retorno para la ligadura de
                 // `resultado` (postcondición) — los bindings ya están
                 // completos tras check_call_arg de todos los args.
+                // FIX rc.2 (grieta B): el intervalo del retorno se PROPAGA
+                // desde el cuerpo del callee con los intervalos ACTUALES de
+                // los argumentos — el tipo declarado del retorno es la COTA,
+                // no la respuesta (`return x` en eco(5.00) devuelve
+                // [5.00..5.00], no el rango declarado de x). Sin cuerpo puro
+                // se cae a la cota declarada: sound por monotonía.
                 let ret_iv: Option<(Interval, u8)> =
-                    match substitute_sig(&ret_tpl, &bindings) {
-                        Sig::Val(v) => Some((v.num.interval.clone(), v.num.scale)),
-                        _ => None,
+                    match Self::retorno_narrow_env(self.env, info, &params, &arg_sigs) {
+                        Some(fino) => Some(fino),
+                        None => match substitute_sig(&ret_tpl, &bindings) {
+                            Sig::Val(v) => Some((v.num.interval.clone(), v.num.scale)),
+                            _ => None,
+                        },
                     };
                 let items = info.ensures.clone();
                 for item in &items {
@@ -1683,7 +1765,18 @@ impl<'a> FnCtx<'a> {
                     // completa (tomar y drenar dejó la 2ª cláusula sin ivs).
                     let modo = EnsuresModo::CallSite(ivs.clone(), ret_iv);
                     match self.discharge_ensures(item, modo, &mut contra)? {
-                        EnsuresVeredicto::Demostrada => {}
+                        EnsuresVeredicto::Demostrada => {
+                            // FIX rc.2 (grieta A): registrar la descarga REAL
+                            // — el audit distingue "descargada en este módulo"
+                            // de "nadie la descarga" (0 call sites).
+                            self.descargas_call
+                                .push((func.to_string(), item.prop.clone()));
+                            self.notes.push(format!(
+                                "{} > property {} DESCARGADA en call site (intervalos exactos de los argumentos)",
+                                self.ctx("ensures"),
+                                item.prop
+                            ));
+                        }
                         EnsuresVeredicto::NoDemostrable => {
                             return Err(Diagnostic::new(
                                 DiagCode::E0209,
