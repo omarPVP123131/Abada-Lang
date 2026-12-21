@@ -113,7 +113,7 @@ pub struct FnCtx<'a> {
     /// FIX rc.2 (grieta A): descargas de `ensures` en call site REALES —
     /// (callee, prop). El audit reconcilia contra las obligaciones de
     /// firma: obligación sin NINGÚN descargador = contrato en el aire.
-    pub descargas_call: &'a mut Vec<(String, String)>,
+    pub call_site_discharges: &'a mut Vec<(String, String)>,
     /// `--prove`: descarga las obligaciones demostrables por intervalos (M4).
     pub prove: bool,
 }
@@ -1376,7 +1376,7 @@ impl<'a> FnCtx<'a> {
     /// tipo declarado. Si el cuerpo NO es puro (llamadas — la recursión
     /// queda imposible—, matrices, texto, genéricos) → None y el call site
     /// cae a la cota declarada (el comportamiento conservador previo).
-    fn retorno_narrow_env(
+    fn propagate_return_interval(
         env: &crate::env::Env,
         info: &crate::env::FnInfo,
         params: &[(String, crate::env::ResolvedType)],
@@ -1403,7 +1403,7 @@ impl<'a> FnCtx<'a> {
         }
         let mut scratch_notes = Vec::new();
         let mut scratch_assumes = Vec::new();
-        let mut scratch_desc = Vec::new();
+        let mut scratch_discharges = Vec::new();
         let mut ctx = FnCtx {
             env,
             fn_name: info.name.clone(),
@@ -1415,7 +1415,7 @@ impl<'a> FnCtx<'a> {
             local_buf: BTreeMap::new(),
             notes: &mut scratch_notes,
             assumes: &mut scratch_assumes,
-            descargas_call: &mut scratch_desc,
+            call_site_discharges: &mut scratch_discharges,
             prove: false,
         };
         for (i, (pn, pt)) in params.iter().enumerate() {
@@ -1750,8 +1750,8 @@ impl<'a> FnCtx<'a> {
                 // no la respuesta (`return x` en eco(5.00) devuelve
                 // [5.00..5.00], no el rango declarado de x). Sin cuerpo puro
                 // se cae a la cota declarada: sound por monotonía.
-                let ret_iv: Option<(Interval, u8)> =
-                    match Self::retorno_narrow_env(self.env, info, &params, &arg_sigs) {
+                let return_binding: Option<(Interval, u8)> =
+                    match Self::propagate_return_interval(self.env, info, &params, &arg_sigs) {
                         Some(fino) => Some(fino),
                         None => match substitute_sig(&ret_tpl, &bindings) {
                             Sig::Val(v) => Some((v.num.interval.clone(), v.num.scale)),
@@ -1760,16 +1760,16 @@ impl<'a> FnCtx<'a> {
                     };
                 let items = info.ensures.clone();
                 for item in &items {
-                    let mut contra = String::new();
+                    let mut counterexample = String::new();
                     // CLON por cláusula: cada ensures instancia la llamada
                     // completa (tomar y drenar dejó la 2ª cláusula sin ivs).
-                    let modo = EnsuresModo::CallSite(ivs.clone(), ret_iv);
-                    match self.discharge_ensures(item, modo, &mut contra)? {
-                        EnsuresVeredicto::Demostrada => {
+                    let mode = EnsuresModo::CallSite(ivs.clone(), return_binding);
+                    match self.discharge_ensures(item, mode, &mut counterexample)? {
+                        EnsuresVeredicto::Proven => {
                             // FIX rc.2 (grieta A): registrar la descarga REAL
                             // — el audit distingue "descargada en este módulo"
                             // de "nadie la descarga" (0 call sites).
-                            self.descargas_call
+                            self.call_site_discharges
                                 .push((func.to_string(), item.prop.clone()));
                             self.notes.push(format!(
                                 "{} > property {} DESCARGADA en call site (intervalos exactos de los argumentos)",
@@ -1777,7 +1777,7 @@ impl<'a> FnCtx<'a> {
                                 item.prop
                             ));
                         }
-                        EnsuresVeredicto::NoDemostrable => {
+                        EnsuresVeredicto::NotProven => {
                             return Err(Diagnostic::new(
                                 DiagCode::E0209,
                                 format!(
@@ -1785,7 +1785,7 @@ impl<'a> FnCtx<'a> {
                                     func,
                                     item.prop,
                                     item.body.show(),
-                                    contra
+                                    counterexample
                                 ),
                             )
                             .with_span(call_site)

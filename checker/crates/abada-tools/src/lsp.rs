@@ -598,7 +598,7 @@ fn hover_pos(text: &str, uri: &str, line0: u32, char0: u32) -> Option<String> {
                     local_buf: Btm::new(),
                     notes: &mut notes,
                     assumes: &mut assumes,
-                    descargas_call: &mut descargas,
+                    call_site_discharges: &mut descargas,
                     prove: false,
                 };
                 for (pn, pt) in &info.params {

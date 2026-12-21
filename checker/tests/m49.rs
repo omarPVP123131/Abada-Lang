@@ -4,9 +4,10 @@
 //! * `resultado` — el identificador RESERVADO liga al valor de RETORNO dentro
 //!   de la descarga de `ensures` (la postcondición del destilado de Lean):
 //!   en la FIRMA liga al intervalo DECLARADO del retorno (el `where`); en el
-//!   CALL SITE también (v1: el intervalo real del retorno exige simular el
-//!   callee — documentado en ARQUITECTURA §La postcondición). Un retorno no
-//!   escalar Exact es E0211 estático; violarla en una llamada es E0209.
+//!   CALL SITE liga al intervalo REAL PROPAGADO del cuerpo del callee con
+//!   los argumentos actuales (rc.2 — sound por monotonía; el cuerpo impuro
+//!   cae a la cota declarada). Un retorno no escalar Exact es E0211
+//!   estático; violarla en una llamada es E0209.
 //! * and/or/not VERIFICADOS en los cuerpos de property (M49): AND exige ambos
 //!   lados, OR basta con uno, NOT niega — SOUND con intervalos conservadores
 //!   (si P vale en todos los estados, P∨Q también). Operandos no booleanos →

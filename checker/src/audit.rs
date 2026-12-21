@@ -154,7 +154,7 @@ pub fn run(path: &str, prove: bool) -> Result<(String, bool), String> {
     // (no demostrable) ni NINGÚN call site del módulo (no hay / no bastan).
     // Los call sites externos heredan la obligación: el veredicto no la
     // puede contar como cubierta.
-    let sin_desc = &outcome.oblig_call_sin_descarga;
+    let sin_desc = &outcome.undischarged_call_obligations;
     r.push_str(&format!(
         "pendientes:   {} obligación(es) de call site SIN descargar (ningún call site del módulo las cubre)\n",
         sin_desc.len()

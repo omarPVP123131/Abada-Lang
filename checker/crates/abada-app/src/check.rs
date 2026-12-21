@@ -24,13 +24,13 @@ pub struct AssumeRec {
     pub kind: &'static str,
 }
 
-/// M34 — veredicto de una descarga `ensures` por intervalos exactos.
+/// M34 — verdict of an `ensures` discharge by exact intervals.
 pub enum EnsuresVeredicto {
     /// La comparación se cumple para TODO el intervalo enlazado.
-    Demostrada,
+    Proven,
     /// El solver no pudo demostrarla: en la firma queda como obligación
     /// visible del manifiesto; en un call site es E0209 con contraejemplo.
-    NoDemostrable,
+    NotProven,
 }
 
 /// M34 — de dónde salen los intervalos enlazados a los params de la
@@ -40,7 +40,7 @@ pub enum EnsuresVeredicto {
 /// reales de los argumentos de la llamada.
 pub enum EnsuresModo {
     /// Los args de la cláusula se infieren en el ctx actual (firma del callee).
-    Firma,
+    Signature,
     /// Enlace posicional: (intervalo, escala) por cada param de la propiedad.
     /// M49: el 2º elemento es el intervalo REAL del RETORNO del callee —
     /// la ligadura de `resultado` en la descarga (postcondición).
@@ -62,7 +62,7 @@ pub struct CheckOutcome {
     /// los call sites externos (el módulo es `export`) heredan la obligación
     /// sin nada que la respalde — el contrato puede ser falso y nadie lo
     /// habría visto (revisión externa 2026-12, repro fallo_A).
-    pub oblig_call_sin_descarga: Vec<(String, String)>,
+    pub undischarged_call_obligations: Vec<(String, String)>,
 }
 
 /// Punto de entrada: verifica un módulo completo (sin `--prove`).
@@ -75,7 +75,7 @@ pub fn check_module(m: &Module) -> CheckOutcome {
 pub fn check_module_prove(m: &Module, prove: bool) -> CheckOutcome {
     let env = match Env::build(m) {
         Ok(e) => e,
-        Err(d) => return CheckOutcome { ok: false, diags: vec![d], notes: Vec::new(), assumes: Vec::new(), oblig_call_sin_descarga: Vec::new() },
+        Err(d) => return CheckOutcome { ok: false, diags: vec![d], notes: Vec::new(), assumes: Vec::new(), undischarged_call_obligations: Vec::new() },
     };
     check_with_env(m, env, prove)
 }
@@ -85,12 +85,12 @@ pub fn check_module_prove(m: &Module, prove: bool) -> CheckOutcome {
 pub fn check_project(main: &Module, deps: &[&Module], prove: bool) -> CheckOutcome {
     let mut env = match Env::build(main) {
         Ok(e) => e,
-        Err(d) => return CheckOutcome { ok: false, diags: vec![d], notes: Vec::new(), assumes: Vec::new(), oblig_call_sin_descarga: Vec::new() },
+        Err(d) => return CheckOutcome { ok: false, diags: vec![d], notes: Vec::new(), assumes: Vec::new(), undischarged_call_obligations: Vec::new() },
     };
     for dep in deps {
         match Env::build(dep) {
             Ok(e) => crate::env::inject_external(&mut env, &e),
-            Err(d) => return CheckOutcome { ok: false, diags: vec![d], notes: Vec::new(), assumes: Vec::new(), oblig_call_sin_descarga: Vec::new() },
+            Err(d) => return CheckOutcome { ok: false, diags: vec![d], notes: Vec::new(), assumes: Vec::new(), undischarged_call_obligations: Vec::new() },
         }
     }
     check_with_env(main, env, prove)
@@ -117,20 +117,20 @@ fn check_with_env(m: &Module, env: Env, prove: bool) -> CheckOutcome {
     // intervalos actuales) — la reconciliación decide la honestidad del
     // veredicto del audit: obligación sin NINGÚN descargador = contrato
     // en el aire.
-    let mut oblig_firma: Vec<(String, String)> = Vec::new();
-    let mut descargas_call: Vec<(String, String)> = Vec::new();
+    let mut signature_obligations: Vec<(String, String)> = Vec::new();
+    let mut call_site_discharges: Vec<(String, String)> = Vec::new();
     for f in &m.functions {
-        if let Err(d) = check_function(&env, f, &mut notes, &mut assumes, &mut oblig_firma, &mut descargas_call, prove) {
+        if let Err(d) = check_function(&env, f, &mut notes, &mut assumes, &mut signature_obligations, &mut call_site_discharges, prove) {
             diags.push(d);
         }
     }
-    let mut oblig_call_sin_descarga: Vec<(String, String)> = Vec::new();
-    for (f, p) in &oblig_firma {
-        if !descargas_call.contains(&(f.clone(), p.clone())) {
-            oblig_call_sin_descarga.push((f.clone(), p.clone()));
+    let mut undischarged_call_obligations: Vec<(String, String)> = Vec::new();
+    for (f, p) in &signature_obligations {
+        if !call_site_discharges.contains(&(f.clone(), p.clone())) {
+            undischarged_call_obligations.push((f.clone(), p.clone()));
         }
     }
-    CheckOutcome { ok: diags.is_empty(), diags, notes, assumes, oblig_call_sin_descarga }
+    CheckOutcome { ok: diags.is_empty(), diags, notes, assumes, undischarged_call_obligations }
 }
 
 fn check_function(
@@ -138,8 +138,8 @@ fn check_function(
     f: &FunctionDecl,
     notes: &mut Vec<String>,
     assumes: &mut Vec<AssumeRec>,
-    oblig_firma: &mut Vec<(String, String)>,
-    descargas_call: &mut Vec<(String, String)>,
+    signature_obligations: &mut Vec<(String, String)>,
+    call_site_discharges: &mut Vec<(String, String)>,
     prove: bool,
 ) -> Result<(), Diagnostic> {
     let info = env
@@ -161,7 +161,7 @@ fn check_function(
         local_buf: std::collections::BTreeMap::new(),
         notes,
         assumes,
-        descargas_call,
+        call_site_discharges,
         prove,
     };
     for (pn, pt) in &info.params {
@@ -173,16 +173,16 @@ fn check_function(
     // visible en el manifiesto y se descarga en cada call site (E0209).
     for item in &info.ensures {
         let mut contra = String::new();
-        match ctx.discharge_ensures(item, EnsuresModo::Firma, &mut contra)? {
-            EnsuresVeredicto::Demostrada => ctx.notes.push(format!(
+        match ctx.discharge_ensures(item, EnsuresModo::Signature, &mut contra)? {
+            EnsuresVeredicto::Proven => ctx.notes.push(format!(
                 "{} > property {} DEMOSTRADA en la firma (intervalos exactos)",
                 ctx.ctx("ensures"),
                 item.prop
             )),
-            EnsuresVeredicto::NoDemostrable => {
+            EnsuresVeredicto::NotProven => {
                 // FIX rc.2 (grieta A): la obligación queda REGISTRADA — al
                 // final se contrasta contra las descargas de call site.
-                oblig_firma.push((f.name.clone(), item.prop.clone()));
+                signature_obligations.push((f.name.clone(), item.prop.clone()));
                 ctx.notes.push(format!(
                     "{} > property {} NO demostrable en la firma: obligación que se descarga en cada call site",
                     ctx.ctx("ensures"),
@@ -827,17 +827,17 @@ impl<'a> FnCtx<'a> {
     pub(crate) fn discharge_ensures(
         &mut self,
         item: &crate::env::EnsuresItem,
-        modo: EnsuresModo,
-        contra: &mut String,
+        mode: EnsuresModo,
+        counterexample: &mut String,
     ) -> Result<EnsuresVeredicto, Diagnostic> {
         // 1. Enlazar params → intervalos: en FIRMA se infieren los args de
         //    la cláusula (ctx del callee); en CALL SITE llegan posicionales.
-        let mut prev = Vec::new();
-        let mut enlazados = Vec::new();
-        let en_firma = matches!(modo, EnsuresModo::Firma);
-        let mut ivs_call: std::vec::IntoIter<(Interval, u8)> = match &modo {
-            EnsuresModo::Firma => Vec::new().into_iter(),
-            EnsuresModo::CallSite(ivs, _) => ivs.clone().into_iter(),
+        let mut saved_bindings = Vec::new();
+        let mut bound_params = Vec::new();
+        let at_signature = matches!(mode, EnsuresModo::Signature);
+        let mut call_intervals: std::vec::IntoIter<(Interval, u8)> = match &mode {
+            EnsuresModo::Signature => Vec::new().into_iter(),
+            EnsuresModo::CallSite(bindings_ivs, _) => bindings_ivs.clone().into_iter(),
         };
         // M49 — la postcondición: `resultado` liga al VALOR DE RETORNO dentro
         // de la descarga. En FIRMA es el intervalo DECLARADO del retorno; en
@@ -845,7 +845,7 @@ impl<'a> FnCtx<'a> {
         // cláusula (o el cuerpo) refiere `resultado` y el retorno no es un
         // escalar Exact descargable → NoDemostrable con contraejemplo honesto
         // (el E0211 estático vive en Env::build).
-        let ret_iv: Option<(Interval, u8)> = if en_firma {
+        let return_binding: Option<(Interval, u8)> = if at_signature {
             // El ret del CALLEE es el ret del FnCtx que descarga la firma.
             let rt = &self.ret;
             match rt {
@@ -854,15 +854,15 @@ impl<'a> FnCtx<'a> {
                 }
                 _ => None,
             }
-        } else if let EnsuresModo::CallSite(_, r) = &modo {
+        } else if let EnsuresModo::CallSite(_, r) = &mode {
             *r
         } else {
             None
         };
         if item.usa_resultado() {
-            match ret_iv {
+            match return_binding {
                 Some((iv, sc)) => {
-                    prev.push(("resultado".to_string(), self.locals.insert(
+                    saved_bindings.push(("resultado".to_string(), self.locals.insert(
                         "resultado".to_string(),
                         Local::Typed(
                             crate::env::ResolvedType::Dec(crate::env::DecimalInfo {
@@ -875,28 +875,28 @@ impl<'a> FnCtx<'a> {
                     )));
                 }
                 None => {
-                    *contra = format!(
+                    *counterexample = format!(
                         "la cláusula refiere `resultado` pero el retorno no es un escalar Exact descargable · cuerpo: {}",
                         item.body.show()
                     );
-                    return Ok(EnsuresVeredicto::NoDemostrable);
+                    return Ok(EnsuresVeredicto::NotProven);
                 }
             }
         }
         for (pi, (pn, pt)) in item.params.iter().enumerate() {
             // M49: si el arg de la cláusula es `resultado`, el intervalo es
             // el del RETORNO del callee (no el posicional de la llamada).
-            let es_resultado = !en_firma
+            let is_resultado = !at_signature
                 && item.args.get(pi).map(|a| matches!(&a.kind, ExprKind::Ident(n) if n == "resultado")).unwrap_or(false);
-            let (iv, sc) = if es_resultado {
-                match ret_iv {
+            let (iv, sc) = if is_resultado {
+                match return_binding {
                     Some(p) => p,
                     None => {
-                        *contra = format!("la cláusula refiere `resultado` sin retorno descargable · cuerpo: {}", item.body.show());
-                        return Ok(EnsuresVeredicto::NoDemostrable);
+                        *counterexample = format!("la cláusula refiere `resultado` sin retorno descargable · cuerpo: {}", item.body.show());
+                        return Ok(EnsuresVeredicto::NotProven);
                     }
                 }
-            } else if en_firma {
+            } else if at_signature {
                 let ae = &item.args[pi];
                 let sig = self
                     .infer(ae)
@@ -905,33 +905,33 @@ impl<'a> FnCtx<'a> {
                         Sig::Val(v) => (v.num.interval, v.num.scale),
                         // El universo Approx no se descarga por intervalos exactos (M34).
                         _ => {
-                            *contra = format!("universo Approx no descargable · cuerpo: {}", item.body.show());
-                            return Ok(EnsuresVeredicto::NoDemostrable);
+                            *counterexample = format!("universo Approx no descargable · cuerpo: {}", item.body.show());
+                            return Ok(EnsuresVeredicto::NotProven);
                         }
                     }
             } else {
-                match ivs_call.next() {
+                match call_intervals.next() {
                     Some(p) => p,
                     None => {
-                        *contra = format!("sin enlace completo de argumentos · cuerpo: {}", item.body.show());
-                        return Ok(EnsuresVeredicto::NoDemostrable);
+                        *counterexample = format!("sin enlace completo de argumentos · cuerpo: {}", item.body.show());
+                        return Ok(EnsuresVeredicto::NotProven);
                     }
                 }
             };
-            enlazados.push((pn.clone(), iv, sc));
-            prev.push((pn.clone(), self.locals.insert(pn.clone(), Local::Typed(pt.clone(), false, iv))));
+            bound_params.push((pn.clone(), iv, sc));
+            saved_bindings.push((pn.clone(), self.locals.insert(pn.clone(), Local::Typed(pt.clone(), false, iv))));
         }
         // 2. Decidir el cuerpo (comparación o combinación booleana — M49).
         //    AND: ambos lados demostrables; OR: al menos uno (SOUND: si P
         //    vale en todos los estados, P∨Q también); NOT: el opuesto. La
         //    inferencia del cuerpo valida que TODO es Boolean.
-        let veredicto = match self.prove_bool(&item.body) {
-            Some(true) => EnsuresVeredicto::Demostrada,
-            _ => EnsuresVeredicto::NoDemostrable,
+        let verdict = match self.prove_bool(&item.body) {
+            Some(true) => EnsuresVeredicto::Proven,
+            _ => EnsuresVeredicto::NotProven,
         };
         // 3. Restaurar el contexto del llamador (el cuerpo puede referir
         //    nombres que chocan con locales — el enlace es temporal).
-        for (pn, old) in prev {
+        for (pn, old) in saved_bindings {
             match old {
                 Some(l) => {
                     self.locals.insert(pn, l);
@@ -941,14 +941,14 @@ impl<'a> FnCtx<'a> {
                 }
             }
         }
-        if matches!(veredicto, EnsuresVeredicto::NoDemostrable) && contra.is_empty() {
-            let parts: Vec<String> = enlazados
+        if matches!(verdict, EnsuresVeredicto::NotProven) && counterexample.is_empty() {
+            let parts: Vec<String> = bound_params
                 .iter()
                 .map(|(n, iv, s)| format!("{} ∈ [{} .. {}]", n, crate::infer::fmt_val(iv.lo, *s), crate::infer::fmt_val(iv.hi, *s)))
                 .collect();
-            *contra = format!("argumentos: {} · cuerpo: {}", parts.join(", "), item.body.show());
+            *counterexample = format!("argumentos: {} · cuerpo: {}", parts.join(", "), item.body.show());
         }
-        Ok(veredicto)
+        Ok(verdict)
     }
 
     /// Demuestra `lhs op rhs` con intervalos exactos: calcula el intervalo de

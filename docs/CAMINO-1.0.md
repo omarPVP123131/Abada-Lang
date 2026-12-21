@@ -79,6 +79,37 @@ veredicto explícita, fuzzing de soundness con oráculo exacto y la
 publicación de la semántica + enunciado de soundness de las cuatro
 álgebras. Nada de eso toca el freeze: es la v1.1 hablando.
 
+### M58 (pre-1.0) — la agenda del revisor arranca: primer nivel matemático
+
+De los 5 puntos del revisor, el 1 ya estaba hecho (rc.2) y el turno M58
+ejecuta el 3, el 4 y el 5 — SIN tocar el producto (el freeze respira):
+
+* **RFC-0004 — SEMÁNTICA Y SOUNDNESS** (el punto 5, la precondition
+  del «primer nivel matemático»): los cuatro dominios concreto→abstracto,
+  las funciones de transferencia expuestas a auditoría, el ENUNCIADO
+  S1–S4 (cada transferencia sobre-aproxima el conjunto concreto;
+  contratos jamás certificados falsos; monotonía de la propagación
+  rc.2; reconciliación exhaustiva del veredicto), la escala de
+  veredicto formal y el mapa honesto de la INCOMPLETUD.
+* **Fuzzing de soundness** (el punto 4, m58): 6,715 programas por
+  corrida con valor verdadero conocido — jamás falso acepto, jamás
+  falso rechazo con contraejemplo mentiroso, jamás divergencia de
+  intervalos generador/checker + 800 robustez (sopa pura y mutacional
+  semántico) con cero pánicos + determinismo bit a bit. La confianza
+  se convierte en evidencia estadística reproducible.
+* **Escala de veredicto formal** (el punto 3): ya en rc.2 (CONFIANZA
+  COMPLETA/PARCIAL/DECLARADAS/FALLA) — RFC-0004 §4 la formaliza y la
+  mapea a la del revisor (DEMOSTRADO/DECLARADA/CONFIADO).
+* **El punto 2 (octágonos)** es el RFC-0005 de la v1.1: el enunciado
+  de soundness NO cambia, cambia el PODER de la decisión.
+* **El idioma**: las 31 keywords YA son inglés desde siempre; la única
+  deuda de superficie son 3 intrínsecas (`texto/largo/codigo`) con vía
+  compatible a v1.1 (alias → deprecación → retirada v1.2). El
+  compilador adopta el estándar de código (ESTANDAR-DE-CODIGO.md):
+  identificadores inglés, comentarios español — tanda #1 hecha (el
+  código rc.2 nació limpio), campaña crate a crate con la suite como
+  guardián.
+
 - [x] Gramática congelada (RFC-0003 v1.0) — sin cambios sintácticos pendientes (M56)
 - [x] Diagnósticos estables (RFC-0002 v1.0) — códigos y mensajes prometidos (M56)
 - [x] Suite completa en los 3 OS (CI verde) — Linux, macOS, Windows (verde en cada release desde M52; la rc sigue su reloj de 2 semanas)
