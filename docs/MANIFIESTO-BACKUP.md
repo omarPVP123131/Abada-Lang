@@ -3,7 +3,7 @@
 El respaldo del proyecto es **auditable**: cada artefacto tiene ID de Drive
 y procedimiento de recuperación probado. Política: cada cierre de hito sube
 (a) tarball ⭐ con `.git` incluido y (b) los docs que cambian como archivos
-individuales ⭐. La historia completa es **38/38 tarballs** en Drive.
+individuales ⭐. La historia completa es **39/39 tarballs** en Drive.
 
 ## 1. Tarballs (histórico completo, todos ⭐)
 
@@ -47,9 +47,33 @@ individuales ⭐. La historia completa es **38/38 tarballs** en Drive.
 | abada-v0.9.1-m53.tar.gz | `10EclMBi-qnJwvtuufWxlQU5-N79zG7SY` | M53 (O-7 COTAS INLINE EN LA FIRMA v0.9.1) — recovery 24ª+25ª |
 | abada-v0.9.2-m54.tar.gz | `1u-QFKIWdQtIbZUS3fLA0iv7LOqs2wfjr` | M54 (SISTEMAS RÍGIDOS + AJUSTE NO LINEAL v0.9.2) — recovery 26ª |
 | abada-v0.9.3-m55.tar.gz | `1OG6bfm9JgpRzyqfkOo0bJ8ITmEkIMuPe` | M55 (LA DECISIÓN UTF-8: BYTE LOCKEADO v0.9.3) — recovery 27ª |
-| abada-v1.0.0-rc.1-m56.tar.gz | `18CnbWspkIlbbxITUgb-m8F47r0clcgBW` | M56 (EL CONGELAMIENTO v1.0.0-rc.1) — recovery 28ª |
+| abada-v1.0.0-rc.1-m56.tar.gz | `18CnbWspkIlbbxITUgb-m8F47r0clcgBW` | M56 (EL CONGELAMIENTO v1.0.0-rc.1) — recovery 28ª — PAPELERA (swap rc.2) |
+| abada-v1.0.0-rc.2-m57.tar.gz | `1mU_Q9I9UgtiKo6Sms0UI2Q10xvmKV9z3` | M57 (LA REVISIÓN EXTERNA v1.0.0-rc.2: grietas A/B/C cerradas) — recovery 29ª |
 
-**Estado actual (M56, v1.0.0-rc.1 — LA RC):** commit `4a9d8e1`,
+**Estado actual (M57, v1.0.0-rc.2 — LA REVISIÓN EXTERNA):** commit
+`5075ad6`, tag `v1.0.0-rc.2` → `5075ad6`, **RELEASE PUBLICADA por
+github-actions[bot] en
+github.com/omarPVP123131/Abada-Lang/releases/tag/v1.0.0-rc.2** (run
+#26, 50919980359 SUCCESS) con los tres binarios verificados por
+descarga: abada-checker-linux-x86_64.tar.gz (1,116,233 B, sha256
+6cc12d2b…), abada-checker-macos-aarch64.tar.gz (990,406 B, sha256
+06bed36c…), abada-checker-windows-x86_64.zip (4,884,480 B, sha256
+3e715354…). CI verde sobre 5075ad6 (50919979498). suite **752/752**
+`--workspace` (m57 añade 13), **0 warnings**, humo 32/32, **recovery
+29ª PROBADA** desde este tarball (build 15.44s, porcelain 0, describe
+v1.0.0-rc.2). **M57: la revisión técnica externa de la rc.1 se
+REPRODUJO antes de arreglarse y sus TRES GRIETAS están cerradas** —
+(A) el veredicto del audit reconcilia obligaciones de firma contra
+descargas de call site reales: obligación sin NINGÚN descargador jamás
+certifica CONFIANZA COMPLETA; (B) el contraejemplo de E0209 cita los
+intervalos REALES (el retorno del callee se propaga con los argumentos
+actuales — eco(5.00) pasa, eco(0.00) rechazado con [0.00..0.00]);
+(C) saturate presente → CONFIANZA PARCIAL. El ejemplo del TUTORIAL
+compila tal cual (rc.1 lo tenía roto). Códigos E0xxx/E9xxx, gramática
+y abapkg-v1: INTACTOS — el freeze respira. m57 vigila las tres grietas
+para siempre.
+
+**Estado en M56 (v1.0.0-rc.1 — LA RC):** commit `4a9d8e1`,
 tag `v1.0.0-rc.1` → `4a9d8e1` (mismo commit), **RELEASE PUBLICADA por
 github-actions[bot] en
 github.com/omarPVP123131/Abada-Lang/releases/tag/v1.0.0-rc.1** (run
@@ -440,7 +464,7 @@ ESPEJO, probado bit a bit con gcc); recovery 11ª PROBADA.
 · RFC-0003 `1clE27PpyHW8tQsBQYNdvkFCJ0kVD6O4wVZ33S7jbQ-s` — Docs vivos;
 desde M48 el sync es por ARCHIVO ⭐ con byte-parity garantizada.)
 
-## 4. Procedimiento de recuperación (PROBADO en M33, M35, M36–M52 y M51 ×6)
+## 4. Procedimiento de recuperación (PROBADO en M33, M35, M36–M52, M51 ×6 y M57 — recovery 29ª)
 
 LECCIÓN de la recovery 20ª (reset #3 del sandbox, 2026-11-27): la papelera
 de Drive PURGA a los 30 días — un artefacto ⭐ en papelera NO es respaldo
@@ -458,12 +482,12 @@ curl -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable --profil
 source ~/.cargo/env
 
 # 2. historial completo desde el ÚLTIMO tarball (incluye .git)
-tar xzf abada-v1.0.0-rc.1-m56.tar.gz -C /home/user .git
-git log --oneline -1   # 4a9d8e1 M56 (v1.0.0-rc.1) — el congelamiento
+tar xzf abada-v1.0.0-rc.2-m57.tar.gz -C /home/user .git
+git log --oneline -1   # 5075ad6 M57 (v1.0.0-rc.2) — la revisión externa
 
 # 3. rebuild y verificación
 cd checker && cargo build --release --workspace
-cargo test --release --workspace   # 666/666
+cargo test --release --workspace   # 752/752
 ```
 
 Probado: el árbol restaurado coincide **byte a byte** con el commit
@@ -471,6 +495,27 @@ Probado: el árbol restaurado coincide **byte a byte** con el commit
 persisten en el workspace local — la historia tiene redundancia doble
 (local + Drive) y los docs viven en TRES capas: workspace, tarball y
 archivo individual ⭐.
+
+**Actualizado hasta M57 (v1.0.0-rc.2):** docs individuales m57 en
+Drive ⭐ — CHANGELOG-v1.0.0-rc.2-m57.md `1GhMZZjf9WGae-pU3bHFbjaZxTD68JXjW` ·
+GOLDEN-CORPUS-v1-rc.2-m57.md `1u2IdyyhER4jboLFEPpwHKTK9GNLs7zWu` ·
+CAMINO-1.0.md `1NzAOs0D-K1vfK22l_39ZpcRE7Gl9H9Vq` · RFC-0002-v1.0.0-rc.2-m57.md
+`1ZOxhCBn2uTv6hWdqYsgqNGTNlF4Tym-y` · TUTORIAL-5-minutos.md `1KPch2C-x7yPW86Gp9gqLU_1G3K41X1ss` ·
+abada-lang-1.0.0-rc.2.vsix `17HpqI_OSnGG_c_u47jCUjmS1s9DQ62UZ` (icono 128 + README
+marketplace) · abada-v1.0.0-rc.2-m57.tar.gz `1mU_Q9I9UgtiKo6Sms0UI2Q10xvmKV9z3`
+(md5 204c9e34…, recovery 29ª) · MANIFIESTO-BACKUP-v1.0.0-rc.2-m57.md
+— este archivo (v11.0). SIGUEN VIGENTES de la rc.1: README
+`1Qs8XhWX9y7368KmuwVB5gEMRHbM96l5W` · EVALUACION
+`1IOrstBjBvOiAtho5lUj9C-gQVj5gYxkF` · RFC-0003 CONGELADA
+`1ewDXJQlsiomx6Zg8W2DMn0EBSt1klGuY` · logo-abada.png
+`17R9Hl56kSNhzfhDYgiljWs_rYYR5Q0tZ` · GUIA-PUBLICACION-1.0.md
+`192WpPYi2gUpwaUtEyRd-Zsl35Z-OulCj` · ARQUITECTURA-v0.9.3-m55.md
+`1BninDxDzY8cnVl-IpxT54e5Ad-nGW5Hx`. A PAPELERA (swap rc.2):
+tarball rc.1 `18CnbWsp…` · VSIX rc.1 `1qQZCD8L…` · CHANGELOG rc.1
+`1vZ6LhH6…` · GOLDEN rc.1 `1f8uH_Es…` · CAMINO rc.1 `1qLmHexF…` ·
+RFC-0002 rc.1 `1E7mtD1r…` · TUTORIAL rc.1 `1YMNoDdK…` · manifiesto
+v10.9-bis `1Z1wX7Ia…` — recuperables del tarball rc.1 (también en
+papelera, 30 días) y del git (eeb23d4..4a9d8e1 en origin).
 
 **Actualizado hasta M56 (v1.0.0-rc.1):** docs individuales m56 en
 Drive ⭐ — CHANGELOG.md `1vZ6LhH6wLJSrC5dwcyXD6sBvxPORUSEo` · README-v1.0.0-rc.1-m56.md
