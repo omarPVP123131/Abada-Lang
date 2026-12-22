@@ -28,3 +28,6 @@ pub mod dims;
 pub mod interval;
 pub mod json;
 pub mod units;
+
+/// RFC-0005 fase 1 — el dominio octagonal (la correlación comprada).
+pub mod octagon;
