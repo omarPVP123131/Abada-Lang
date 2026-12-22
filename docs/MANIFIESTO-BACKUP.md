@@ -496,6 +496,46 @@ persisten en el workspace local — la historia tiene redundancia doble
 (local + Drive) y los docs viven en TRES capas: workspace, tarball y
 archivo individual ⭐.
 
+**Actualizado hasta M61-post I (RFC-0006 fase B — este archivo v11.8):**
+LOS CERTIFICADOS Y EL KERNEL DE BRUIJN: la demostración del refutador es
+ahora un ARTEFACTO verificable — certificado JSON canónico (los NUEVE
+campos del contrato §4, orden fijo: modulo/hash FNV-1a del render
+canónico · propiedad · clase · dominio (null en las cotas dependientes) ·
+veredicto · testigo · podados_octagono · evaluados · presupuesto) + el
+kernel verificador INDEPENDIENTE (`abada-kernel`, crate propio ~560
+líneas, CERO dependencias de abada-app). El criterio de de Bruijn: el
+cuerpo se convierte a ÍNDICES (una captura de variable es imposible por
+construcción) y el kernel re-enumera el dominio con SU PROPIO evaluador
+exacto — sin intervalos, sin octágonos, sin poda: la verdad bruta. Dos
+lecturas independientes del mismo lenguaje deben COINCIDIR (veredicto +
+punto). El modo `--refuta` del CLI: barre cada propiedad cuantificada
+(sueltas o attached) con `--presupuesto N` y emite el certificado — la
+refutación es una RESPUESTA del barrido, no un error del módulo. La
+batería de ALTERACIÓN (m61): veredicto invertido, testigo cambiado,
+dominio alterado, hash roto, propiedad fantasma y presupuesto recortado —
+TODOS detectados (el tamper del presupuesto deja al kernel en agotado,
+jamás en un veredicto inventado). Lecciones de la fase B: el sombreado
+legítimo de binders deja la asignación con el nombre REPETIDO — el
+testigo certifica el binder VISIBLE (última ocurrencia, de Bruijn lo ve
+igual); la PODA decide por dominios sin hojas — no nombra testigo (un
+intervalo no elige puntos: cert con podados>0 y testigo null, el kernel
+compara punto solo cuando hubo enumeración). Hallazgo de autorevisión: el
+retorno final del sweep del kernel estaba INVERTIDO (`V(!is_all)`) y el
+mapeo veredicto también — cazados con el primer smoke contra el checker
+(el kernel «refutaba» mono en el punto vacío). **m61: 15/15** (certs
+canónicos + determinismo, kernel valida los tres oráculos de fase A —
+fermat re-encontrado INDEPENDIENTEMENTE en (3, 4, 5) —, 6 tampers
+detectados, sombreado, cota dependiente, agotado coincidente, dominio
+vacío, sin-cuantificador, JSON malformado) · suite íntegra **809/809**,
+0 warnings (783 base + 16 m59 + 11 m60 + 15 m61 · kernel 0 en el conteo
+del binario). La reinstalación #3 de rustup del sandbox ocurrió a mitad
+de fase B (cargo/target efímeros; el trabajo en disco sobrevivió).
+Restante del RFC-0006: NADA — el refutador exacto está COMPLETO (fase A
++ fase B). Sigue la agenda v1.1: stdlib contratada → corpus conjeturas
+(Goldbach/Fermat n=2/Collatz/Euler) → --diff-audit → --explain →
+distancias E0501 → RFC-0007 afín (v1.2).
+Commit `«ver git log»`.
+
 **Actualizado hasta M60-post I (RFC-0006 fase A — este archivo v11.7):**
 LOS CUANTIFICADORES ACOTADOS del refutador exacto viven en el checker:
 gramática `(all|exists) k in lo..hi, j in p-1..hi : cuerpo` — dominios

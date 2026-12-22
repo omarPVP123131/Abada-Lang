@@ -25,6 +25,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "abada-kernel"
+version = "1.0.0-rc.2"
+dependencies = [
+ "abada-domain",
+ "abada-lang",
+ "abada-syntax",
+]
+
+[[package]]
 name = "abada-lang"
 version = "1.0.0-rc.2"
 dependencies = [
@@ -56,6 +65,7 @@ dependencies = [
  "abada-app",
  "abada-domain",
  "abada-ir",
+ "abada-kernel",
  "abada-lang",
  "abada-syntax",
  "abada-tools",

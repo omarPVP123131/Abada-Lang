@@ -3,6 +3,9 @@
 //! * Sin argumentos: suite del corpus M0 (AST manual) — regresión.
 //! * Con rutas: parsea archivos `.aba` reales y los verifica; reporta con
 //!   spans (línea:columna). `--json` emite diagnósticos como JSON (RFC-0003).
+//! * RFC-0006 fase B: `--refuta <file> [--presupuesto N]` barre cada
+//!   propiedad cuantificada y emite su certificado canónico (el kernel
+//!   `abada-kernel` lo verifica con SU propio evaluador de Bruijn).
 //! * M2: `--exec <file> <fn> <inputs>` ejecuta el oráculo (IR SSA);
 //!   `--emit-ir <file>` lista el SSA; `--emit-c <file> [outdir]` emite C99;
 //!   `--emit-json <file>` emite el SSA como JSON (M18, para tooling);
@@ -39,6 +42,15 @@ fn main() {
             bench_mode(&args[1], &args[2], n, opt)
         }
         "--manifest" if args.len() >= 2 => manifest_mode(&args[1], prove),
+        "--refuta" if args.len() >= 2 => {
+            let presupuesto: u64 = args
+                .iter()
+                .position(|a| a == "--presupuesto")
+                .and_then(|i| args.get(i + 1))
+                .and_then(|s| s.parse().ok())
+                .unwrap_or(check::QUANT_BUDGET as u64);
+            refuta_mode(&args[1], presupuesto)
+        }
         "--audit" if args.len() >= 2 => {
             match audit::run(&args[1], prove) {
                 Ok((report, ok)) => {
@@ -462,5 +474,53 @@ fn project_parse_and_check(
         Ok((out.diags, out.notes.len()))
     } else {
         Err(out.diags)
+    }
+}
+
+/// RFC-0006 fase B — el modo del conjeturador: barre cada propiedad
+/// cuantificada del módulo y emite su certificado canónico (una línea
+/// JSON por propiedad). La refutación es una RESPUESTA, no un error;
+/// el kernel `abada-kernel <cert.json> <modulo.ab>` la verifica con SU
+/// propio evaluador (dos lecturas independientes del mismo lenguaje).
+fn refuta_mode(path: &str, presupuesto: u64) {
+    let src = match std::fs::read_to_string(path) {
+        Ok(s) => s,
+        Err(e) => {
+            eprintln!("error: no se puede leer {}: {}", path, e);
+            std::process::exit(1);
+        }
+    };
+    let m = match abada_checker::syntax::parse_module(&src) {
+        Ok(m) => m,
+        Err(d) => {
+            print!("{}", d.render());
+            std::process::exit(1);
+        }
+    };
+    let out = check::check_project_opts(&m, &[], false, Some(check::Refuta { presupuesto }));
+    println!(
+        "══ REFUTADOR EXACTO — {} (presupuesto: {} hojas) ══",
+        path, presupuesto
+    );
+    let mut hay = false;
+    for n in &out.notes {
+        if n.contains("--refuta") {
+            println!("  · {}", n);
+            hay = true;
+        }
+    }
+    for c in &out.certs {
+        println!("CERT: {}", c);
+        hay = true;
+    }
+    if !hay {
+        println!("  (sin propiedades cuantificadas — nada que barrer)");
+    }
+    if !out.ok {
+        println!("\nel módulo tiene diagnósticos:");
+        for d in &out.diags {
+            print!("{}", d.render());
+        }
+        std::process::exit(1);
     }
 }

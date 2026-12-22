@@ -67,6 +67,10 @@ pub struct CheckOutcome {
     /// sin nada que la respalde — el contrato puede ser falso y nadie lo
     /// habría visto (revisión externa 2026-12, repro fallo_A).
     pub undischarged_call_obligations: Vec<(String, String)>,
+    /// RFC-0006 fase B — los certificados canónicos del modo `--refuta`
+    /// (una línea JSON por propiedad cuantificada; el orden de los campos
+    /// ES el contrato del RFC-0006 §4). El kernel de Bruijn los verifica.
+    pub certs: Vec<String>,
 }
 
 // ═══ RFC-0005 fase 2 — EL DOMINIO OCTAGONAL EN EL CHECKER ═══════════════
@@ -292,6 +296,12 @@ impl OctState {
     }
 }
 
+/// RFC-0006 fase B — el modo `--refuta`: presupuesto del barrido y
+/// emisión de certificados canónicos por propiedad cuantificada.
+pub struct Refuta {
+    pub presupuesto: u64,
+}
+
 /// Punto de entrada: verifica un módulo completo (sin `--prove`).
 pub fn check_module(m: &Module) -> CheckOutcome {
     check_module_prove(m, false)
@@ -302,25 +312,37 @@ pub fn check_module(m: &Module) -> CheckOutcome {
 pub fn check_module_prove(m: &Module, prove: bool) -> CheckOutcome {
     let env = match Env::build(m) {
         Ok(e) => e,
-        Err(d) => return CheckOutcome { ok: false, diags: vec![d], notes: Vec::new(), assumes: Vec::new(), undischarged_call_obligations: Vec::new() },
+        Err(d) => return CheckOutcome { ok: false, diags: vec![d], notes: Vec::new(), assumes: Vec::new(), undischarged_call_obligations: Vec::new(), certs: Vec::new() },
     };
-    check_with_env(m, env, prove)
+    check_with_env(m, env, prove, None)
 }
 
 /// M6 — verifica el módulo principal con las firmas EXPORTADAS de los
 /// módulos importados inyectadas en su entorno (comparación estructural).
 pub fn check_project(main: &Module, deps: &[&Module], prove: bool) -> CheckOutcome {
+    check_project_opts(main, deps, prove, None)
+}
+
+/// RFC-0006 fase B — el proyecto con el modo `--refuta`: cada propiedad
+/// cuantificada del módulo emite su certificado canónico (la refutación
+/// es una RESPUESTA del barrido, no un error del módulo).
+pub fn check_project_opts(
+    main: &Module,
+    deps: &[&Module],
+    prove: bool,
+    refuta: Option<Refuta>,
+) -> CheckOutcome {
     let mut env = match Env::build(main) {
         Ok(e) => e,
-        Err(d) => return CheckOutcome { ok: false, diags: vec![d], notes: Vec::new(), assumes: Vec::new(), undischarged_call_obligations: Vec::new() },
+        Err(d) => return CheckOutcome { ok: false, diags: vec![d], notes: Vec::new(), assumes: Vec::new(), undischarged_call_obligations: Vec::new(), certs: Vec::new() },
     };
     for dep in deps {
         match Env::build(dep) {
             Ok(e) => crate::env::inject_external(&mut env, &e),
-            Err(d) => return CheckOutcome { ok: false, diags: vec![d], notes: Vec::new(), assumes: Vec::new(), undischarged_call_obligations: Vec::new() },
+            Err(d) => return CheckOutcome { ok: false, diags: vec![d], notes: Vec::new(), assumes: Vec::new(), undischarged_call_obligations: Vec::new(), certs: Vec::new() },
         }
     }
-    check_with_env(main, env, prove)
+    check_with_env(main, env, prove, refuta.as_ref())
 }
 
 /// M6 — entorno del proyecto para la BAJADA del módulo principal: firmas
@@ -335,7 +357,7 @@ pub fn project_env(main: &Module, deps: &[&Module]) -> Result<Env, Diagnostic> {
     Ok(env)
 }
 
-fn check_with_env(m: &Module, env: Env, prove: bool) -> CheckOutcome {
+fn check_with_env(m: &Module, env: Env, prove: bool, refuta: Option<&Refuta>) -> CheckOutcome {
     let mut diags = Vec::new();
     let mut notes = Vec::new();
     let mut assumes = Vec::new();
@@ -357,7 +379,210 @@ fn check_with_env(m: &Module, env: Env, prove: bool) -> CheckOutcome {
             undischarged_call_obligations.push((f.clone(), p.clone()));
         }
     }
-    CheckOutcome { ok: diags.is_empty(), diags, notes, assumes, undischarged_call_obligations }
+    // RFC-0006 fase B — el barrido del conjeturador: cada propiedad
+    // cuantificada emite su certificado (DESPUÉS del check normal — el
+    // módulo ya está tipado y el barrido es aditivo).
+    let mut certs = Vec::new();
+    if let Some(r) = refuta {
+        certs = refuta_props(m, &env, prove, r.presupuesto, &mut notes);
+    }
+    CheckOutcome { ok: diags.is_empty(), diags, notes, assumes, undischarged_call_obligations, certs }
+}
+
+// ═══ RFC-0006 fase B — el modo --refuta: el barrido del conjeturador ═══
+
+/// El FNV-1a 64 del lazo certificado ↔ módulo (duplicado en el kernel a
+/// propósito: la independencia del verificador es el punto del RFC — el
+/// kernel NO puede depender de este crate para verificarlo).
+fn fnv1a64(bytes: &[u8]) -> u64 {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for b in bytes {
+        h ^= *b as u64;
+        h = h.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    h
+}
+
+fn json_escape(s: &str) -> String {
+    let mut out = String::new();
+    for c in s.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\t' => out.push_str("\\t"),
+            _ => out.push(c),
+        }
+    }
+    out
+}
+
+/// ¿Hay un cuantificador por DEBAJO de la raíz? (el testigo del certificado
+/// solo cubre los binders de la raíz — anidado → testigo null.)
+fn contiene_quant_body(e: &Expr) -> bool {
+    match &e.kind {
+        ExprKind::All { .. } | ExprKind::Exists { .. } => true,
+        ExprKind::Neg(a) => contiene_quant_body(a),
+        ExprKind::And(a, b) | ExprKind::Or(a, b) => contiene_quant_body(a) || contiene_quant_body(b),
+        ExprKind::Not(a) => contiene_quant_body(a),
+        _ => false,
+    }
+}
+
+/// El barrido `--refuta`: cada propiedad cuantificada del módulo se
+/// evalúa DIRECTAMENTE (sin `ensures` que la instancien) y emite su
+/// certificado canónico (RFC-0006 §4). La refutación aquí es una
+/// RESPUESTA del barrido, no un error del módulo — el certificado la
+/// lleva, y el kernel de Bruijn la verifica con SU propio evaluador.
+fn refuta_props(
+    m: &Module,
+    env: &Env,
+    prove: bool,
+    presupuesto: u64,
+    notas: &mut Vec<String>,
+) -> Vec<String> {
+    let mut certs = Vec::new();
+    let hash = fnv1a64(abada_lang::fmt::fmt_module(m).as_bytes());
+    for p in env.properties.values() {
+        let (is_all, binders, anidado) = match &p.body.kind {
+            ExprKind::All { binders, body } => (true, binders, contiene_quant_body(body)),
+            ExprKind::Exists { binders, body } => (false, binders, contiene_quant_body(body)),
+            _ => continue, // sin cuantificador acotado: la descarga normal la decide
+        };
+        // El FnCtx del barrido: los formales de la propiedad enlazados a
+        // sus intervalos declarados; sin octágono (el refutador es bruto).
+        let mut dummy_assumes = Vec::new();
+        let mut dummy_discharges = Vec::new();
+        let mut ctx = FnCtx {
+            env,
+            fn_name: format!("refuta:{}", p.name),
+            ret: crate::env::ResolvedType::Dec(crate::env::DecimalInfo {
+                ty: abada_domain::decimal::DecimalType { digits: 38, scale: 0, unit: Default::default() },
+                range: None,
+            }),
+            locals: BTreeMap::new(),
+            dim_bounds: BTreeMap::new(),
+            loop_counts: Vec::new(),
+            in_checked: false,
+            local_buf: BTreeMap::new(),
+            notes: notas,
+            assumes: &mut dummy_assumes,
+            call_site_discharges: &mut dummy_discharges,
+            prove,
+            oct: None,
+            oct_replay: None,
+            oct_formals: BTreeMap::new(),
+            quant_budget: presupuesto as i64,
+            quant_pts: None,
+        };
+        for (pn, pt) in &p.params {
+            ctx.locals.insert(pn.clone(), Local::Typed(pt.clone(), false, initial_interval(pt)));
+        }
+        let antes = ctx.quant_budget;
+        let veredicto;
+        let mut testigo: Option<Vec<(String, i128)>> = None;
+        let mut detalle = String::new();
+        match ctx.prove_bool(&p.body) {
+            Ok(Some(true)) => {
+                veredicto = "demostrado".to_string();
+                if !is_all && !anidado {
+                    testigo = ctx.quant_pts.clone();
+                }
+            }
+            Ok(Some(false)) => {
+                veredicto = "refutado".to_string();
+                if is_all && !anidado {
+                    testigo = ctx.quant_pts.clone();
+                }
+            }
+            Ok(None) => {
+                veredicto = "agotado".to_string();
+                detalle = " — hoja no decidida, el barrido no alcanza veredicto".to_string();
+            }
+            Err(d) => {
+                veredicto = "agotado".to_string();
+                detalle = format!(" — {}", d.detail);
+            }
+        }
+        let evaluados = (antes - ctx.quant_budget).max(0) as u64;
+        // La PODA (cotas literales, dominio completo decidido en bloque)
+        // se reconoce por CERO evaluaciones con veredicto decidido: el
+        // octágono/intervalos decidieron TODO el dominio sin hojas.
+        let mut podados: u64 = 0;
+        if evaluados == 0 && veredicto != "agotado" {
+            let mut prod: u64 = 1;
+            let mut todo_lit = !binders.is_empty();
+            for b in binders {
+                match (&b.lo, &b.hi) {
+                    (abada_lang::ast::Bound::Lit(lo), abada_lang::ast::Bound::Lit(hi)) if lo <= hi => {
+                        prod = prod.saturating_mul((*hi - *lo + 1).max(0) as u64);
+                    }
+                    (abada_lang::ast::Bound::Lit(_), abada_lang::ast::Bound::Lit(_)) => {
+                        // dominio vacío de un binder: producto 0
+                        prod = 0;
+                    }
+                    _ => todo_lit = false,
+                }
+            }
+            if todo_lit {
+                podados = prod;
+            }
+        }
+        // El JSON canónico — el ORDEN de los campos ES el contrato (§4).
+        let mut dom_txt: Vec<String> = Vec::new();
+        for b in binders {
+            match (&b.lo, &b.hi) {
+                (abada_lang::ast::Bound::Lit(lo), abada_lang::ast::Bound::Lit(hi)) => {
+                    dom_txt.push(format!("[{},{}]", lo, hi));
+                }
+                _ => dom_txt.push("null".to_string()),
+            }
+        }
+        // El sombreado legítimo de binders (all n in 1..3, n in 4..6) deja
+        // la asignación con el nombre REPETIDO — el testigo del certificado
+        // es el punto de los binders VISIBLES: la última ocurrencia gana.
+        let testigo: Option<Vec<(String, i128)>> = testigo.map(|pts| {
+            let mut v: Vec<(String, i128)> = Vec::new();
+            for (n, val) in pts {
+                if let Some(slot) = v.iter_mut().find(|(m, _)| *m == n) {
+                    slot.1 = val;
+                } else {
+                    v.push((n, val));
+                }
+            }
+            v
+        });
+        let testigo_txt = match &testigo {
+            Some(pts) => {
+                let parts: Vec<String> =
+                    pts.iter().map(|(n, v)| format!("\"{}\":{}", json_escape(n), v)).collect();
+                format!("{{{}}}", parts.join(","))
+            }
+            None => "null".to_string(),
+        };
+        let clase = if is_all { "all" } else { "exists" };
+        let cert = format!(
+            "{{ \"modulo\": {}, \"propiedad\": \"{}\", \"clase\": \"{}\", \"dominio\": [{}], \"veredicto\": \"{}\", \"testigo\": {}, \"podados_octagono\": {}, \"evaluados\": {}, \"presupuesto\": {} }}",
+            hash,
+            json_escape(&p.name),
+            clase,
+            dom_txt.join(","),
+            veredicto,
+            testigo_txt,
+            podados,
+            evaluados,
+            presupuesto
+        );
+        notas.push(format!(
+            "--refuta property {} ({}): {}{}",
+            p.name,
+            clase,
+            veredicto.to_uppercase(),
+            detalle
+        ));
+        certs.push(cert);
+    }
+    certs
 }
 
 fn check_function(

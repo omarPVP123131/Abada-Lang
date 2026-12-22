@@ -7,6 +7,7 @@ members = [
     "crates/abada-app",
     "crates/abada-ir",
     "crates/abada-tools",
+    "crates/abada-kernel",
 ]
 
 [workspace.package]
@@ -37,6 +38,9 @@ abada-syntax = { path = "crates/abada-syntax" }
 abada-app = { path = "crates/abada-app" }
 abada-ir = { path = "crates/abada-ir" }
 abada-tools = { path = "crates/abada-tools" }
+
+[dev-dependencies]
+abada-kernel = { path = "crates/abada-kernel" }
 
 [profile.release]
 opt-level = 2
