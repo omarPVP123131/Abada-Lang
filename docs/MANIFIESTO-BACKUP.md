@@ -496,21 +496,36 @@ persisten en el workspace local — la historia tiene redundancia doble
 (local + Drive) y los docs viven en TRES capas: workspace, tarball y
 archivo individual ⭐.
 
-**Actualizado hasta M58-post VI (RFC-0005 fase 1 — este archivo v11.2):**
-la FASE 1 del dominio octagonal está en la **rama `octagon-domain`**
-(push a GitHub, head `69030bb`): `checker/crates/abada-domain/src/octagon.rs`
-(DBM 2n×2n sobre formas unitarias, cierre FW + espejo `d[i][j]=d[j̄][ī]` +
-ajuste par, transferencias exactas assign/assign_neg/assign_add_const,
-join = unión (MAX de cotas), proyección div_euclid, bandera de vacío por
-diagonal negativa) + `pub mod octagon;` en lib.rs. 12 unit tests verdes
-incl. soundness por enumeración bruta (40 octágonos LCG seed 0x0C70_2027,
-[−8..8]³) y canonicidad. Suite íntegra **767/767** (755 intactos + 12), 0
-warnings, adición pura a main: CERO. La batería cazó 3 bugs de diseño
-(espejo transpuesto en close; join como min = intersección; desborde de
-i128 en is_empty con ciclos negativos — la bandera es la cura). El bundle
-local `abada-github.bundle` está @`69030bb` (historial completo, incluye la
-rama; recovery de la fase: `git clone abada-github.bundle -b octagon-domain`).
-El merge a main es FASE 2 (con m59 + modo octagonal del fuzzer + bench).
+**Actualizado hasta M58-post VII (RFC-0005 fase 2 — este archivo v11.3):**
+la fase 2 del dominio octagonal está INTEGRADA en main (directiva del
+usuario: TODO en main, sin ramas — la rama `octagon-domain` de la fase 1
+se fusionó en `28720bb` y se eliminó local y remota). El replay relacional
+(`build_oct_replay` en check.rs) camina el cuerpo sobre un contexto
+desechable manteniendo el OctState; hooks en Let/Var/Assign (transferencia
+exacta de la forma afín: assign/assign_neg/assign_neg_const/
+assign_add_const, fallback por proyección), If (JOIN de ramas via
+`Octagon::remap` — la caminata lineal sería la intersección: unsound),
+While/For (degradación conservadora + resets al rango declarado). La
+descarga en FIRMA enlaza args que refieren LOCALES del cuerpo (ANTES:
+E9990) y `prove_cmp` consulta la DBM SOLO para mejorar a demostrado
+(sound). Los bugs que la integración cazó y corrigió: la fórmula ingenua
+−d[f_b][f̄_a] ≡ −U del lado Two era UN FALSO ACEPTE (corregida a
+−d[f̄_a][f_b] + test m59 de soundness); los formales debían anotarse
+SIEMPRE (no solo en la ruta de error). **m59: 7 tests** — los 3 oráculos
+de correlación (x−x=0, y=x transfiere el dominio, i=n−1⟹i<n — ANTES
+E9990), la suma del par, 2 negativos honestos y el tipado por proyección
+intacto. El parche M25 (identidad) se CONSERVA: el tipado consume la
+proyección por intervalos (RFC-0005 §3) y `x − x` debe caber en
+`where 0..0` — su retiro completo espera fase 3 (tipado sobre la DBM;
+el intento de retiro rompía m25_cuadrado_y_reflexiva). Suite íntegra
+**774/774** (767 + 7 m59), 0 warnings; el costo del cierre, medido:
+indistinguible del ruido a escala del corpus. Commit `9c9112c`.
+Recovery: `git clone abada-github.bundle` (bundle local @`9c9112c`,
+historial completo) o el tarball rc.2 + `git fetch` del remote.
+Restante (fase 3): tipado sobre la DBM (retiro del parche M25), el modo
+octagonal del fuzzer audita caso a caso, call sites con args locales del
+callee (la instancia posicional actual da E0209 "sin enlace completo" —
+semántica por diseñar), bench fino por función con ensures.
 
 **Actualizado hasta M58 (pre-1.0, SIN release):** commits
 `acfce70`→`96f2556` (CI verde ×4 — el último en verificar). La agenda del revisor arranca sin tocar el
