@@ -789,6 +789,12 @@ impl<'a> Lower<'a> {
 
     fn expr(&mut self, e: &Expr) -> Result<Tmp, String> {
         match &e.kind {
+            // RFC-0006 fase A: los cuantificadores viven SOLO en los
+            // contratos (propiedades/ensures — el terreno del checker);
+            // no son ejecutables y la bajada los rechaza honestamente.
+            ExprKind::All { .. } | ExprKind::Exists { .. } => {
+                Err("los cuantificadores all/exists son contratos, no expresiones ejecutables".to_string())
+            }
             ExprKind::Literal(lit, _suffix) => Ok(self.const_tmp(lit.m, lit.s)),
             ExprKind::FLit { v, width, suffix: _ } => {
                 let d = self.fresh();

@@ -498,6 +498,14 @@ fn emit(e: &Expr, _min: i32) -> String {
 fn emit2(e: &Expr) -> (String, i32) {
     let lvl = P_ATOM;
     match &e.kind {
+        ExprKind::All { binders, body } => {
+            let (bt, _) = emit2(body);
+            (format!("all {} : {}", crate::ast::show_binders(binders), bt), lvl)
+        }
+        ExprKind::Exists { binders, body } => {
+            let (bt, _) = emit2(body);
+            (format!("exists {} : {}", crate::ast::show_binders(binders), bt), lvl)
+        }
         ExprKind::Literal(l, unit) => (
             match unit {
                 None => fmt_lit(l),

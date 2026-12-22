@@ -77,6 +77,10 @@ pub struct CheckOutcome {
 const OCT_CAP: i128 = 1 << 100;
 /// El techo de variables por scope (matriz ≤ 64×64 — insignificante).
 const OCT_MAX_VARS: usize = 32;
+/// RFC-0006 fase A — el presupuesto de evaluaciones por función de los
+/// cuantificadores acotados (la familia honesta del `while` de M15):
+/// agotarlo es E0904 — la frontera declarada, jamás un silencio.
+pub const QUANT_BUDGET: i64 = 100_000;
 
 fn oct_p10(k: u8) -> i128 {
     10i128.pow(k as u32)
@@ -394,6 +398,8 @@ fn check_function(
         oct: None,
         oct_replay,
         oct_formals: BTreeMap::new(),
+        quant_budget: QUANT_BUDGET,
+        quant_pts: None,
     };
     for (pn, pt) in &info.params {
         let iv = initial_interval(pt);
@@ -478,6 +484,8 @@ fn build_oct_replay(env: &Env, f: &FunctionDecl, info: &crate::env::FnInfo) -> O
         oct: Some(st),
         oct_replay: None,
         oct_formals: BTreeMap::new(),
+        quant_budget: QUANT_BUDGET,
+        quant_pts: None,
     };
     for stmt in &f.body {
         if ctx.exec_stmt(stmt).is_err() {
@@ -1315,9 +1323,54 @@ impl<'a> FnCtx<'a> {
         //    AND: ambos lados demostrables; OR: al menos uno (SOUND: si P
         //    vale en todos los estados, P∨Q también); NOT: el opuesto. La
         //    inferencia del cuerpo valida que TODO es Boolean.
-        let verdict = match self.prove_bool(&item.body) {
+        // RFC-0006 fase A: el punto terminal del cuantificador parte
+        // limpio — una descarga anterior no contamina el contraejemplo.
+        self.quant_pts = None;
+        let verdict = match self.prove_bool(&item.body)? {
             Some(true) => EnsuresVeredicto::Proven,
-            _ => EnsuresVeredicto::NotProven,
+            Some(false) => {
+                // RFC-0006 fase A — REFUTADO: la negación se demostró en
+                // TODO el dominio (el punto exacto del cuantificador o el
+                // intervalo de los argumentos basta para verlo). El
+                // contraejemplo se construye ANTES de decidir el veredicto:
+                // en CALL SITE fluye al E0209 existente; en FIRMA la
+                // propiedad es falsa en su propia definición — ninguna
+                // llamada puede descargarla (reportar "obligación" sería
+                // mentir) → E0209 inmediato.
+                if counterexample.is_empty() {
+                    if let Some(pts) = &self.quant_pts {
+                        let parts: Vec<String> =
+                            pts.iter().map(|(n, v)| format!("{} = {}", n, v)).collect();
+                        *counterexample = format!(
+                            "cuantificador violado en {} · cuerpo: {}",
+                            parts.join(", "),
+                            item.body.show()
+                        );
+                    }
+                }
+                if counterexample.is_empty() {
+                    let parts: Vec<String> = bound_params
+                        .iter()
+                        .map(|(n, iv, s)| format!("{} ∈ [{} .. {}]", n, crate::infer::fmt_val(iv.lo, *s), crate::infer::fmt_val(iv.hi, *s)))
+                        .collect();
+                    *counterexample = format!("argumentos: {} · cuerpo: {}", parts.join(", "), item.body.show());
+                }
+                if at_signature {
+                    return Err(Diagnostic::new(
+                        abada_domain::diag::DiagCode::E0209,
+                        format!(
+                            "la propiedad `{}` está refutada en la firma: `{}` NO se cumple (contraejemplo: {})",
+                            item.prop,
+                            item.body.show(),
+                            counterexample
+                        ),
+                    )
+                    .with_span(item.body.span.clone())
+                    .with_context(self.ctx(&format!("ensures {}", item.prop))));
+                }
+                EnsuresVeredicto::NotProven
+            }
+            None => EnsuresVeredicto::NotProven,
         };
         // 3. Restaurar el contexto del llamador (el cuerpo puede referir
         //    nombres que chocan con locales — el enlace es temporal).
@@ -1329,6 +1382,17 @@ impl<'a> FnCtx<'a> {
                 None => {
                     self.locals.remove(&pn);
                 }
+            }
+        }
+        if matches!(verdict, EnsuresVeredicto::NotProven) && counterexample.is_empty() {
+            if let Some(pts) = &self.quant_pts {
+                // RFC-0006 fase A: el CONTRAEJEMPLO EXACTO del cuantificador
+                // (el punto que viola el `all` — decimales exactos, no coma
+                // flotante). La refutación con testigo re-ejecutable.
+                let parts: Vec<String> =
+                    pts.iter().map(|(n, v)| format!("{} = {}", n, v)).collect();
+                *counterexample =
+                    format!("cuantificador violado en {} · cuerpo: {}", parts.join(", "), item.body.show());
             }
         }
         if matches!(verdict, EnsuresVeredicto::NotProven) && counterexample.is_empty() {
@@ -1827,30 +1891,296 @@ impl<'a> FnCtx<'a> {
     /// M49: decisión booleana recursiva para cuerpos de propiedad con
     /// and/or/not — AND exige ambos, OR basta con uno (sound con intervalos
     /// conservadores), NOT niega. Cmp cae al solver de intervalos (M34).
-    fn prove_bool(&mut self, e: &Expr) -> Option<bool> {
+    /// RFC-0006 fase A — el veredicto TRI-ESTADO: `Some(true)` = demostrado,
+    /// `Some(false)` = REFUTADO (la negación vale en todo el intervalo),
+    /// `None` = no decidido. El `false` de antes confundía refutado con
+    /// no-decidido y el `Not` lo propagaba: `not (a = b)` con a, b
+    /// solapados se "demostraba" — la grieta que la fase A destapó y
+    /// cerró (el mapa de incompletud RFC-0004 §5 gana la tercera fila).
+    fn prove_bool(&mut self, e: &Expr) -> Result<Option<bool>, Diagnostic> {
         use abada_lang::ast::ExprKind as E;
         match &e.kind {
             E::Cmp { op, lhs, rhs } => {
                 if !matches!(self.infer(e), Ok(Sig::Bool)) {
-                    return None;
+                    return Ok(None);
                 }
-                self.prove_cmp(*op, lhs, rhs)
+                Ok(self.prove_cmp(*op, lhs, rhs))
             }
-            E::And(a, b) => match (self.prove_bool(a), self.prove_bool(b)) {
-                (Some(true), Some(true)) => Some(true),
-                (Some(false), _) | (_, Some(false)) => Some(false),
-                _ => None,
-            },
-            E::Or(a, b) => match (self.prove_bool(a), self.prove_bool(b)) {
-                (Some(true), _) | (_, Some(true)) => Some(true),
-                (Some(false), Some(false)) => Some(false),
-                _ => None,
-            },
-            E::Not(a) => self.prove_bool(a).map(|b| !b),
-            E::True => Some(true),
-            E::False => Some(false),
-            _ => None,
+            E::And(a, b) => {
+                let pa = self.prove_bool(a)?;
+                if pa == Some(false) {
+                    return Ok(Some(false)); // refutado ⟹ la conjunción refutada
+                }
+                let pb = self.prove_bool(b)?;
+                Ok(match (pa, pb) {
+                    (Some(true), Some(true)) => Some(true),
+                    (Some(false), _) | (_, Some(false)) => Some(false),
+                    _ => None,
+                })
+            }
+            E::Or(a, b) => {
+                let pa = self.prove_bool(a)?;
+                if pa == Some(true) {
+                    return Ok(Some(true)); // demostrado ⟹ la disyunción demostrada
+                }
+                let pb = self.prove_bool(b)?;
+                Ok(match (pa, pb) {
+                    (Some(true), _) | (_, Some(true)) => Some(true),
+                    (Some(false), Some(false)) => Some(false),
+                    _ => None,
+                })
+            }
+            E::Not(a) => Ok(self.prove_bool(a)?.map(|b| !b)),
+            E::True => Ok(Some(true)),
+            E::False => Ok(Some(false)),
+            E::All { .. } => self.prove_quant(e, true),
+            E::Exists { .. } => self.prove_quant(e, false),
+            _ => Ok(None),
         }
+    }
+
+    // ═══ RFC-0006 fase A — LOS CUANTIFICADORES ACOTADOS ═══════════════
+
+    /// La forma del cuerpo booleano de un cuantificador (comparación o
+    /// and/or/not/cuantificadores de comparaciones) — E0905 si no.
+    fn exige_bool_shape(&self, e: &Expr) -> Result<(), Diagnostic> {
+        let ok = match &e.kind {
+            ExprKind::Cmp { .. } | ExprKind::True | ExprKind::False => true,
+            ExprKind::And(a, b) | ExprKind::Or(a, b) => {
+                self.exige_bool_shape(a)?;
+                self.exige_bool_shape(b)?;
+                true
+            }
+            ExprKind::Not(a) => {
+                self.exige_bool_shape(a)?;
+                true
+            }
+            ExprKind::All { body, .. } | ExprKind::Exists { body, .. } => {
+                self.exige_bool_shape(body)?;
+                true
+            }
+            _ => false,
+        };
+        if ok {
+            Ok(())
+        } else {
+            Err(Diagnostic::new(
+                abada_domain::diag::DiagCode::E0905,
+                "el cuerpo del cuantificador debe ser una comparación (o and/or/not/cuantificadores de comparaciones)",
+            )
+            .with_span(e.span.clone()))
+        }
+    }
+
+    /// El `Local` de un binder: Decimal exacto escala 0 con el intervalo
+    /// dado (punto en la enumeración; el dominio en la poda).
+    fn quant_local(&self, lo: i128, hi: i128) -> Local {
+        // El tipo del binder es el MÍNIMO que cubre su dominio: declarar
+        // 38 dígitos haría que `n * n` pida 76 > presupuesto i128 (E0102)
+        // y la enumeración exacta jamás evaluaría una hoja. Con el ancho
+        // del dominio, el producto cabe y la hoja decide exacta.
+        let w = std::cmp::max(
+            lo.to_string().trim_start_matches('-').len(),
+            hi.to_string().trim_start_matches('-').len(),
+        )
+        .max(1);
+        Local::Typed(
+            crate::env::ResolvedType::Dec(crate::env::DecimalInfo {
+                ty: abada_domain::decimal::DecimalType {
+                    digits: w.min(38) as u8,
+                    scale: 0,
+                    unit: Default::default(),
+                },
+                range: None,
+            }),
+            false,
+            Interval { lo, hi },
+        )
+    }
+
+    /// La cota evaluada: literal, binder ANTERIOR (con desplazamiento), o
+    /// un binder EXTERNO de un cuantificador anidado (su local es un
+    /// PUNTO en la enumeración) — E0905 si no se puede evaluar.
+    fn bound_val(&self, b: &abada_lang::ast::Bound, asig: &[(String, i128)]) -> Result<i128, Diagnostic> {
+        match b {
+            abada_lang::ast::Bound::Lit(m) => Ok(*m),
+            abada_lang::ast::Bound::Var { name, off } => {
+                if let Some((_, v)) = asig.iter().find(|(n, _)| n == name) {
+                    return Ok(v + off);
+                }
+                // binder externo: el local del scope debe ser un PUNTO
+                // (la enumeración lo ligó) — un intervalo ancho no basta
+                // (la poda del cuantificador EXTERNO intentó decidir el
+                // cuerpo sobre el dominio completo: ahí el anidado se
+                // rinde y la poda lo captura como intento fallido).
+                if let Some(Local::Typed(_, _, iv)) = self.locals.get(name) {
+                    if iv.lo == iv.hi {
+                        return Ok(iv.lo + off);
+                    }
+                }
+                Err(Diagnostic::new(
+                    abada_domain::diag::DiagCode::E0905,
+                    format!(
+                        "el dominio refiere `{}`, que no es un cuantificador anterior (solo literales enteros o binders previos)",
+                        name
+                    ),
+                ))
+            }
+        }
+    }
+
+    /// La descarga del cuantificador: PODA por dominio (si el cuerpo se
+    /// demuestra sobre el dominio COMPLETO con intervalos, cero
+    /// evaluaciones) + ENUMERACIÓN EXACTA punto a punto con presupuesto.
+    /// Sound: cada punto se evalúa con aritmética exacta; el vacío
+    /// (lo > hi) vale true para `all` y false para `exists` (la
+    /// convención matemática — cero evaluaciones).
+    fn prove_quant(&mut self, e: &Expr, is_all: bool) -> Result<Option<bool>, Diagnostic> {
+        let (binders, body) = match &e.kind {
+            ExprKind::All { binders, body } => (binders.clone(), body.clone()),
+            ExprKind::Exists { binders, body } => (binders.clone(), body.clone()),
+            _ => unreachable!("prove_quant sobre un no-cuantificador"),
+        };
+        self.exige_bool_shape(&body)?;
+        // LA PODA: cotas todas literales y no vacías → el cuerpo sobre el
+        // dominio COMPLETO; Some(true) decide el cuantificador entero.
+        let todas_lit = !binders.is_empty()
+            && binders.iter().all(|b| {
+                matches!(b.lo, abada_lang::ast::Bound::Lit(_))
+                    && matches!(b.hi, abada_lang::ast::Bound::Lit(_))
+            });
+        if todas_lit {
+            let mut saved = Vec::new();
+            for b in &binders {
+                let (lo, hi) = match (&b.lo, &b.hi) {
+                    (
+                        abada_lang::ast::Bound::Lit(lo),
+                        abada_lang::ast::Bound::Lit(hi),
+                    ) => (*lo, *hi),
+                    _ => unreachable!("todas_lit verificado"),
+                };
+                if lo <= hi {
+                    saved.push((b.name.clone(), self.locals.insert(b.name.clone(), self.quant_local(lo, hi))));
+                }
+            }
+            let r = match self.prove_bool(&body) {
+                Ok(r) => r,
+                // el intento de poda puede chocar con un anidado que
+                // refiere binders EXTERNOS (aquí son intervalos, no
+                // puntos) — la poda se rinde y la ENUMERACIÓN decide
+                // (ahí los externos sí son puntos). E0905 real volverá
+                // a salir de la caminata.
+                Err(d) if matches!(d.code, abada_domain::diag::DiagCode::E0905) => {
+                    for (n, old) in saved {
+                        match old {
+                            Some(l) => {
+                                self.locals.insert(n, l);
+                            }
+                            None => {
+                                self.locals.remove(&n);
+                            }
+                        }
+                    }
+                    let mut asig: Vec<(String, i128)> = Vec::new();
+                    return self.quant_walk(&binders, 0, &body, is_all, &mut asig);
+                }
+                Err(d) => return Err(d),
+            };
+            for (n, old) in saved {
+                match old {
+                    Some(l) => {
+                        self.locals.insert(n, l);
+                    }
+                    None => {
+                        self.locals.remove(&n);
+                    }
+                }
+            }
+            if r == Some(true) {
+                return Ok(Some(true));
+            }
+        }
+        let mut asig: Vec<(String, i128)> = Vec::new();
+        self.quant_walk(&binders, 0, &body, is_all, &mut asig)
+    }
+
+    /// La caminata recursiva de los binders: el punto COMPLETO se evalúa
+    /// con aritmética exacta (intervalos punto → comparaciones exactas).
+    /// `all`: el primer refutado es el CONTRAEJEMPLO; `exists`: el primer
+    /// demostrado es el TESTIGO; un punto no decidido es honesto (None).
+    fn quant_walk(
+        &mut self,
+        binders: &[abada_lang::ast::QuantBinder],
+        idx: usize,
+        body: &Expr,
+        is_all: bool,
+        asig: &mut Vec<(String, i128)>,
+    ) -> Result<Option<bool>, Diagnostic> {
+        if idx == binders.len() {
+            if self.quant_budget <= 0 {
+                let regione: Vec<String> =
+                    asig.iter().map(|(n, v)| format!("{} = {}", n, v)).collect();
+                let regione_txt = if regione.is_empty() {
+                    "(dominio completo)".to_string()
+                } else {
+                    regione.join(", ")
+                };
+                return Err(Diagnostic::new(
+                    abada_domain::diag::DiagCode::E0904,
+                    format!(
+                        "el cuantificador agotó el presupuesto de {} evaluaciones (región alcanzada: {})",
+                        QUANT_BUDGET, regione_txt
+                    ),
+                )
+                .with_span(body.span.clone()));
+            }
+            self.quant_budget -= 1;
+            let mut saved = Vec::new();
+            for (n, v) in asig.iter() {
+                saved.push((n.clone(), self.locals.insert(n.clone(), self.quant_local(*v, *v))));
+            }
+            let r = self.prove_bool(body)?;
+            for (n, old) in saved {
+                match old {
+                    Some(l) => {
+                        self.locals.insert(n, l);
+                    }
+                    None => {
+                        self.locals.remove(&n);
+                    }
+                }
+            }
+            return Ok(r);
+        }
+        let b = &binders[idx];
+        let lo = self.bound_val(&b.lo, asig)?;
+        let hi = self.bound_val(&b.hi, asig)?;
+        if lo > hi {
+            // el dominio vacío: la convención matemática (sin evaluaciones)
+            return Ok(if is_all { Some(true) } else { Some(false) });
+        }
+        for v in lo..=hi {
+            asig.push((b.name.clone(), v));
+            let r = self.quant_walk(binders, idx + 1, body, is_all, asig)?;
+            let fracaso = r == Some(false) && is_all;
+            let testigo = r == Some(true) && !is_all;
+            if (fracaso || testigo) && self.quant_pts.is_none() {
+                // El marco MÁS PROFUNDO asigna primero (el punto ÍNTEGRO
+                // a·b·c); el des-enrollo no lo acorta con sus prefijos.
+                self.quant_pts = Some(asig.clone());
+            }
+            asig.pop();
+            if fracaso {
+                return Ok(Some(false));
+            }
+            if testigo {
+                return Ok(Some(true));
+            }
+            if r.is_none() {
+                return Ok(None);
+            }
+        }
+        Ok(if is_all { Some(true) } else { Some(false) })
     }
 
     fn prove_cmp(&mut self, op: abada_lang::ast::CmpOp, lhs: &Expr, rhs: &Expr) -> Option<bool> {
@@ -1903,15 +2233,60 @@ impl<'a> FnCtx<'a> {
         if matches!(op, C::In) {
             return None; // M43: idem — fuera del solver de propiedades
         }
-        Some(match op {
-            C::Ge => diff.lo >= 0,
-            C::Gt => diff.lo > 0,
-            C::Le => diff.hi <= 0,
-            C::Lt => diff.hi < 0,
-            C::Eq => diff.lo == 0 && diff.hi == 0,
-            C::Ne => diff.lo > 0 || diff.hi < 0,
+        // RFC-0006 fase A — el TRI-ESTADO: true = demostrado en TODO el
+        // intervalo; false = REFUTADO (la negación vale en todo el
+        // intervalo — 0 fuera de la frontera ⟹ a ≠ b para todo estado);
+        // None = no decidido. El falso de antes mezclaba ambas cosas y
+        // el `Not` lo propagaba como refutación (la grieta del Not).
+        match op {
+            C::Ge => Some(if diff.lo >= 0 {
+                true
+            } else if diff.hi < 0 {
+                false
+            } else {
+                return None;
+            }),
+            C::Gt => Some(if diff.lo > 0 {
+                true
+            } else if diff.hi <= 0 {
+                false
+            } else {
+                return None;
+            }),
+            C::Le => Some(if diff.hi <= 0 {
+                true
+            } else if diff.lo > 0 {
+                false
+            } else {
+                return None;
+            }),
+            C::Lt => Some(if diff.hi < 0 {
+                true
+            } else if diff.lo >= 0 {
+                false
+            } else {
+                return None;
+            }),
+            C::Eq => {
+                if diff.lo == 0 && diff.hi == 0 {
+                    Some(true)
+                } else if diff.lo > 0 || diff.hi < 0 {
+                    Some(false)
+                } else {
+                    None
+                }
+            }
+            C::Ne => {
+                if diff.lo > 0 || diff.hi < 0 {
+                    Some(true)
+                } else if diff.lo == 0 && diff.hi == 0 {
+                    Some(false)
+                } else {
+                    None
+                }
+            }
             C::In => unreachable!("`in` descartado por el guard M43"),
-        })
+        }
     }
 }
 

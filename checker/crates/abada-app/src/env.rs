@@ -145,6 +145,7 @@ fn busca_resultado_env(e: &Expr, v: &mut bool) {
         | ExprKind::Ident(_)
         | ExprKind::True
         | ExprKind::False => {}
+        ExprKind::All { body, .. } | ExprKind::Exists { body, .. } => busca_resultado_env(body, v),
         ExprKind::Neg(a) | ExprKind::Not(a) | ExprKind::Checked(a) | ExprKind::Saturate(a)
         | ExprKind::Assume(a) | ExprKind::Propagate(a) => busca_resultado_env(a, v),
         ExprKind::And(a, b) | ExprKind::Or(a, b) => {
@@ -305,7 +306,15 @@ impl Env {
             // M49: el cuerpo admite and/or/not sobre comparaciones lineales
             // (la decisión recursiva prove_bool exige ambos / alguno / niega
             // — SOUND con intervalos conservadores). Lo demás sigue E0208.
-            if !matches!(p.body.kind, ExprKind::Cmp { .. } | ExprKind::And(..) | ExprKind::Or(..) | ExprKind::Not(..)) {
+            if !matches!(
+                p.body.kind,
+                ExprKind::Cmp { .. }
+                    | ExprKind::And(..)
+                    | ExprKind::Or(..)
+                    | ExprKind::Not(..)
+                    | ExprKind::All { .. }
+                    | ExprKind::Exists { .. }
+            ) {
                 return Err(Diagnostic::new(
                     DiagCode::E0208,
                     format!(

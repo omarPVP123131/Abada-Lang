@@ -125,6 +125,13 @@ pub struct FnCtx<'a> {
     /// RFC-0005: formal de propiedad → índice en el octágono del replay
     /// (el arg de la cláusula era un `Ident` del cuerpo del callee).
     pub oct_formals: std::collections::BTreeMap<String, usize>,
+    /// RFC-0006 fase A: el presupuesto de enumeración de los
+    /// cuantificadores acotados (por función, por corrida — la familia
+    /// honesta del presupuesto del `while`).
+    pub quant_budget: i64,
+    /// RFC-0006 fase A: el punto terminal del cuantificador — el
+    /// CONTRAEJEMPLO (all violado) o el TESTIGO (exists demostrado).
+    pub quant_pts: Option<Vec<(String, i128)>>,
 }
 
 impl<'a> FnCtx<'a> {
@@ -363,6 +370,12 @@ impl<'a> FnCtx<'a> {
 
     fn infer_kind(&mut self, k: &ExprKind) -> Result<Sig, Diagnostic> {
         match k {
+            // RFC-0006 fase A: el cuantificador ES booleano — su tipo se
+            // declara aquí; la validación estructural del cuerpo es
+            // E0905 (exige_bool_shape en la descarga) y la decisión se
+            // toma punto a punto con los binders ligados (aquí NO se
+            // infiere el cuerpo: los binders no están en este ámbito).
+            ExprKind::All { .. } | ExprKind::Exists { .. } => Ok(Sig::Bool),
             ExprKind::Literal(lit, suffix) => {
                 let uv = match suffix {
                     None => UnitVector::dimensionless(),
@@ -1433,6 +1446,8 @@ impl<'a> FnCtx<'a> {
             oct: None,
             oct_replay: None,
             oct_formals: std::collections::BTreeMap::new(),
+            quant_budget: crate::check::QUANT_BUDGET,
+            quant_pts: None,
         };
         let mut oct_live = crate::check::OctState::new();
         for (i, (pn, pt)) in params.iter().enumerate() {

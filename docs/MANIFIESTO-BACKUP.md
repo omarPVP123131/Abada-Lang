@@ -496,6 +496,39 @@ persisten en el workspace local — la historia tiene redundancia doble
 (local + Drive) y los docs viven en TRES capas: workspace, tarball y
 archivo individual ⭐.
 
+**Actualizado hasta M60-post I (RFC-0006 fase A — este archivo v11.7):**
+LOS CUANTIFICADORES ACOTADOS del refutador exacto viven en el checker:
+gramática `(all|exists) k in lo..hi, j in p-1..hi : cuerpo` — dominios
+INCLUSIVOS, alcance MAXIMAL, cotas que leen binders anteriores (con
+desplazamiento `p-1`) o binders externos anidados (su punto). La
+descarga es TRI-ESTADO (`prove_bool`: demostrado / REFUTADO — la
+negación vale en todo el dominio / no decidido honesto): cierra la
+grieta del `not` (el falso-acepte `not (a = b)` con solape era posible
+con el booleano antiguo). Dos motores: la PODA (los binders todos con
+cota literal → el cuerpo sobre el dominio COMPLETO decide en bloque) y
+la ENUMERACIÓN EXACTA (punto a punto con aritmética exacta, presupuesto
+`QUANT_BUDGET` = 100 000 hojas → E0904 con la región alcanzada; cota no
+evaluable → E0905). Los VEREDICTOS con testigo re-ejecutable: `all`
+violado → E0209 con el CONTRAEJEMPLO EXACTO (fermat n = 2 en 1..40:
+`a = 3, b = 4, c = 5` — el ternario pitagórico); `exists` demostrado →
+el TESTIGO (13² = 169). La refutación en la FIRMA es E0209 inmediato:
+una propiedad falsa en su definición no tiene «obligación» que descargar
+(ninguna llamada puede); el call site conserva su E0209 propio con el
+contraejemplo. La lección técnica: el TIPO del binder es el MÍNIMO que
+cubre su dominio (declarar 38 dígitos hacía que `n*n` pidiera 76 >
+presupuesto i128 y la enumeración jamás evaluaba una hoja). La refutación
+sin cuantificador (intervalos) también es honesta: `v > 10.00` con
+v ∈ [1..9] → E0209 en firma. **m60: 11/11** oráculos (mono/cuad/fermat,
+falso acotado, E0904, E0905, dominio vacío all/exists, anidado,
+tri-estado solape→None y disjunto→demostrado) · **m59 portado al
+tri-estado** (16/16: la frontera `hi = 0` de `v > hi` ahora REFUTA — el
+posicional usa `>=` para conservar el solape; familia A con 3 clases) ·
+suite íntegra **794/794**, 0 warnings. IDEAS PROPIAS APROBADAS en el
+mismo commit: **RFC-0007** (el dominio afín — worktree) y la agenda
+v1.1 en CAMINO-1.0.md (8 ítems). Restante fase A: NADA — fase B
+(certificados JSON + kernel de Bruijn + `--refuta`) en la agenda.
+Commit `«ver git log»`.
+
 **Actualizado hasta M58-post X (RFC-0006 — este archivo v11.6):**
 EL REFUTADOR EXACTO, con la DECISIÓN VINCULANTE del autor: **SIN PUENTE
 a Lean** (la fase C eliminada — la traducción de código puede fallar en

@@ -45,6 +45,12 @@ pub enum Kw {
     Not,
     True,
     False,
+    /// RFC-0006 fase A: `all` — cuantificador universal acotado
+    /// (enumeración exacta con presupuesto; la poda por dominio).
+    All,
+    /// RFC-0006 fase A: `exists` — cuantificador existencial acotado
+    /// (el testigo exacto es el certificado).
+    Exists,
 }
 
 impl Kw {
@@ -81,6 +87,8 @@ impl Kw {
             "not" => Kw::Not,
             "true" => Kw::True,
             "false" => Kw::False,
+            "all" => Kw::All,
+            "exists" => Kw::Exists,
             _ => return None,
         })
     }
@@ -118,6 +126,8 @@ impl Kw {
             Kw::Not => "not",
             Kw::True => "true",
             Kw::False => "false",
+            Kw::All => "all",
+            Kw::Exists => "exists",
         }
     }
 }

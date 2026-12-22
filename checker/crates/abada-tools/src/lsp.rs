@@ -473,6 +473,8 @@ fn help_kw(k: abada_syntax::lexer::Kw) -> Option<&'static str> {
         Not => "`not` — negación lógica.",
         True => "`true` — literal Boolean.",
         False => "`false` — literal Boolean.",
+        All => "`all k in lo..hi : cuerpo` — cuantificador universal ACOTADO (RFC-0006): la enumeración exacta con presupuesto lo descarga o lo REFUTA con el contraejemplo.",
+        Exists => "`exists k in lo..hi : cuerpo` — cuantificador existencial ACOTADO (RFC-0006): el testigo exacto ES la prueba.",
     })
 }
 
@@ -603,6 +605,8 @@ fn hover_pos(text: &str, uri: &str, line0: u32, char0: u32) -> Option<String> {
                     oct: None,
                     oct_replay: None,
                     oct_formals: Btm::new(),
+                    quant_budget: abada_app::check::QUANT_BUDGET,
+                    quant_pts: None,
                 };
                 for (pn, pt) in &info.params {
                     ctx.locals.insert(pn.clone(), Local::Typed(pt.clone(), false, declared_interval(pt)));

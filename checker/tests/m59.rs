@@ -323,11 +323,14 @@ fn m59_la_obligacion_relativa_es_honesta_en_el_audit() {
 fn m59_el_falso_acepte_posicional_no_existe() {
     // fase 3 — el arg NO-Ident (`pos(1.00 - x)`) jamás se enlaza por
     // posición al primer arg de la llamada (el falso-acepte latente de la
-    // rc.2: la cláusula `1 − x > 0` es FALSA para x = 5 y el enlace
-    // posicional habría probado `5 > 0`). Hoy: hereda, no descarga.
+    // rc.2: la cláusula `1 − x >= 0` es FALSA para x = 5 y el enlace
+    // posicional habría probado `5 >= 0`). Hoy: hereda, no descarga.
+    // RFC-0006 fase A: el `>` estricto con v ∈ [−8, 0] (frontera hi = 0)
+    // ahora se REFUTA en la firma (E0209 honesto) — el `>=` conserva el
+    // SOLAPE que este test ejercita (None → obligación huérfana).
     let m = parse_module(
         "module m59p;\n\
-         property pos (v : Decimal<4, 2>) : v > 0.00;\n\
+         property pos (v : Decimal<4, 2>) : v >= 0.00;\n\
          function f (x : Decimal<4, 2> where 1.00 .. 9.00) -> Decimal<4, 2>\n\
              ensures pos(1.00 - x);\n\
          is\n\
@@ -365,11 +368,14 @@ impl Lcg59 {
 /// generador: la transferencia (`z = x`) conserva la demostrabilidad del
 /// intervalo; el par (`i = n − 1`) compra `i < n`; el false del par
 /// (`i < n − 1.50`) se queda honesto; el arg no expresable hereda.
+/// El TRI-ESTADO del RFC-0006 divide el falso: el solape es obligación
+/// y la frontera violada en todo el dominio es REFUTACIÓN (E0209).
 #[test]
 fn m59_la_bateria_relacional_del_generador() {
     let mut rng = Lcg59(0x0C59_2027);
     let mut demostradas = 0u32;
     let mut obligaciones = 0u32;
+    let mut refutadas = 0u32;
     for _ in 0..15 {
         let lo = 1 + rng.below(5) as i128; // 1..5
         let hi = lo + 4 + rng.below(6) as i128; // lo+4..lo+9
@@ -378,9 +384,17 @@ fn m59_la_bateria_relacional_del_generador() {
             let dec = v.rem_euclid(100);
             format!("{}.{}", ent, format!("{:02}", dec))
         };
-        // familia A: la transferencia — p(z) ≡ p(x)
-        for (k, espera) in [(lo * 100 - 100, true), (hi * 100, false)] {
-            let (ok, ns) = notas(&format!(
+        // familia A: la transferencia — p(z) ≡ p(x). El TRI-ESTADO
+        // (RFC-0006 fase A) parte el «falso» antiguo en dos honestos:
+        // el SOLAPE (k = hi − 1, algún v lo cumple) queda OBLIGACIÓN;
+        // la FRONTERA violada en todo el dominio (k = hi, v > hi jamás)
+        // se REFUTA en la firma (E0209 — ninguna llamada la descarga).
+        for (k, clase) in [
+            (lo * 100 - 100, "demostrada"),
+            (hi * 100 - 100, "obligacion"),
+            (hi * 100, "refutada"),
+        ] {
+            let src = format!(
                 "module m59g;\n\
                  property p (v : Decimal<4, 2>) : v > {};\n\
                  function f (x : Decimal<4, 2> where {} .. {}) -> Decimal<4, 2>\n\
@@ -394,14 +408,35 @@ fn m59_la_bateria_relacional_del_generador() {
                 fmt(k),
                 fmt(lo * 100),
                 fmt(hi * 100)
-            ));
-            assert!(ok, "fam A aceptada (k={})", k);
-            if espera {
-                assert!(ns.contains("property p DEMOSTRADA en la firma"), "A demostrada: {}", ns);
-                demostradas += 1;
-            } else {
-                assert!(ns.contains("property p NO demostrable"), "A honesta: {}", ns);
-                obligaciones += 1;
+            );
+            let m = parse_module(&src).expect("parse fam A");
+            let out = check::check_project(&m, &[], false);
+            let mut ns = out.notes.join("\n");
+            for d in &out.diags {
+                ns.push('\n');
+                ns.push_str(&d.render());
+            }
+            let ok = out.ok;
+            match clase {
+                "demostrada" => {
+                    assert!(ok, "fam A aceptada (k={})", k);
+                    assert!(ns.contains("property p DEMOSTRADA en la firma"), "A demostrada: {}", ns);
+                    demostradas += 1;
+                }
+                "obligacion" => {
+                    assert!(ok, "fam A solape honesto (k={})", k);
+                    assert!(ns.contains("property p NO demostrable"), "A honesta: {}", ns);
+                    obligaciones += 1;
+                }
+                _ => {
+                    assert!(!ok, "fam A frontera violada refuta (k={})", k);
+                    assert!(
+                        ns.contains("E0209") && ns.contains("refutada en la firma"),
+                        "A refutada: {}",
+                        ns
+                    );
+                    refutadas += 1;
+                }
             }
         }
         // familia B: el par — i = n − 1 compra i < n; el falso se queda
@@ -432,7 +467,8 @@ fn m59_la_bateria_relacional_del_generador() {
         }
     }
     assert_eq!(demostradas, 30, "las verdaderas se demuestran");
-    assert_eq!(obligaciones, 30, "las falsas quedan como obligaciones");
+    assert_eq!(obligaciones, 30, "los solapes quedan como obligaciones");
+    assert_eq!(refutadas, 15, "las fronteras violadas se refutan (E0209)");
 }
 
 // ═══ FASE 4 — LA DESCARGA RELACIONAL CRUZA LA FRONTERA ═══════════════════

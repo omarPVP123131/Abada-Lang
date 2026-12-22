@@ -13,6 +13,7 @@ use abada_domain::dims::DimExpr;
 use abada_lang::ast::{
     CaseAlt, ConstDecl, CmpOp, AttrName, EnsuresClause, Expr, ExprKind, ForBound, FunctionDecl, GenericParam,
     LitNum, Module, PropertyDecl, Stmt, StmtKind, TypeDecl, TypeExpr, UnitDecl, UnitTerms,
+    Bound, QuantBinder,
 };
 use crate::lexer::{Kw, Op, Tok, Token};
 
@@ -1058,9 +1059,80 @@ impl Parser {
         Ok(out)
     }
 
+    /// RFC-0006 fase A — la cota de un dominio: literal ENTERO (escala 0)
+    /// o un binder anterior con desplazamiento (`k`, `p - 1`).
+    fn quant_bound(&mut self) -> Result<Bound, Diagnostic> {
+        if let Tok::Num(n) = &self.peek().tok {
+            let lit = *n;
+            self.bump();
+            if lit.s != 0 {
+                return Err(self.err(
+                    "el dominio del cuantificador exige enteros (literales de escala 0)",
+                ));
+            }
+            return Ok(Bound::Lit(lit.m));
+        }
+        if let Tok::Ident(s) = &self.peek().tok {
+            let name = s.clone();
+            self.bump();
+            let mut off = 0i128;
+            if self.at_op(Op::Minus) {
+                self.bump();
+                let (lit, _) = self.signed_num()?;
+                if lit.s != 0 {
+                    return Err(self.err(
+                        "el desplazamiento del dominio exige enteros (literales de escala 0)",
+                    ));
+                }
+                off = -lit.m;
+            }
+            return Ok(Bound::Var { name, off });
+        }
+        Err(self.err(
+            "el dominio del cuantificador es un literal entero o un binder anterior (con desplazamiento `- n`)",
+        ))
+    }
+
+    /// RFC-0006 fase A — el cuantificador acotado: `(all|exists) k in
+    /// lo..hi, j in lo..hi : cuerpo` — el alcance del cuerpo es MAXIMAL
+    /// (la convención estándar: el cuerpo se extiende hasta el fin de la
+    /// expresión; los dominios son INCLUSIVOS, la convención del `for`).
+    fn quant_expr(&mut self, is_all: bool, span: Span) -> Result<Expr, Diagnostic> {
+        let mut binders = Vec::new();
+        loop {
+            let (name, _) = self.expect_ident()?;
+            self.expect_kw(Kw::In)?;
+            let lo = self.quant_bound()?;
+            self.expect_op(Op::DotDot)?;
+            let hi = self.quant_bound()?;
+            binders.push(QuantBinder { name, lo, hi });
+            if self.at_op(Op::Comma) {
+                self.bump();
+            } else {
+                break;
+            }
+        }
+        self.expect_op(Op::Colon)?;
+        let body = self.expr()?;
+        let kind = if is_all {
+            ExprKind::All { binders, body: Box::new(body) }
+        } else {
+            ExprKind::Exists { binders, body: Box::new(body) }
+        };
+        Ok(Expr { span, kind })
+    }
+
     fn primary(&mut self) -> Result<Expr, Diagnostic> {
         let span = self.peek().span;
         match &self.peek().tok {
+            Tok::Kw(Kw::All) => {
+                self.bump();
+                return self.quant_expr(true, span);
+            }
+            Tok::Kw(Kw::Exists) => {
+                self.bump();
+                return self.quant_expr(false, span);
+            }
             Tok::Num(n) => {
                 let lit = *n;
                 self.bump();

@@ -134,6 +134,30 @@ ejecuta el 3, el 4 y el 5 — SIN tocar el producto (el freeze respira):
 - [ ] Recovery probada desde el tarball 1.0 (la tradición del proyecto)
 - [ ] Drive ⭐ con la historia completa del 1.0 (33+ tarballs → 40)
 
+## La agenda v1.1 (aprobada por el autor, 2026-12-22)
+
+La cola de trabajo después de la ventana 1.0, en el orden acordado:
+
+1. **RFC-0006 fase A** — cuantificadores acotados `all`/`exists` con
+   enumeración exacta + poda + presupuesto (en curso con la fase A de
+   este turno; incluye el FIX de tri-estado en prove_bool/prove_cmp que
+   la fase destapó: `false` ya no confunde refutado con no-decidido).
+2. **RFC-0006 fase B** — certificados JSON canónicos + el kernel
+   verificador independiente (~500 líneas, de Bruijn) + `--refuta` CLI.
+3. **Stdlib contratada** — las ~78 funciones de `stdlib/` con `ensures`
+   demostrados (tasas en [0,1], errores ≤ ε, monotonías): la librería
+   como demostración viva del checker.
+4. **El golden corpus de conjeturas** — 20–50 conjeturas acotadas con
+   veredicto conocido (Goldbach pequeño, Fermat n=2 refutada con
+   testigo, Collatz acotado, Euler…): `--refuta` confiable de fábrica.
+5. **`--diff-audit`** — el diff de obligaciones entre dos versiones del
+   módulo («tu refactor perdió 2 demostrados y ganó 1 huérfano»).
+6. **`--explain E0xxx`** — la página por diagnóstico (estilo rustc).
+7. **Distancia al where en E0501** — el exceso cuantificado en el
+   render (campo nuevo, la familia §10 intacta).
+8. **RFC-0007 — el dominio afín** — `y = 2x` y la correlación con
+   coeficiente arbitrario (el gran salto de v1.2).
+
 ## Lo que NO cambia jamás (la identidad)
 
 Sin floats. Sin coerción implícita (R5). El byte indivisible. La

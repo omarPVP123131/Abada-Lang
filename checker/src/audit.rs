@@ -75,6 +75,7 @@ fn expr(e: &Expr) -> usize {
         | ExprKind::False => vec![],
         ExprKind::Neg(x) => vec![x.as_ref()],
         ExprKind::Iv { lo: a, hi: b } => vec![a.as_ref(), b.as_ref()],
+        ExprKind::All { binders: _, body: x } | ExprKind::Exists { binders: _, body: x } => vec![x.as_ref()],
         ExprKind::And(a, b) | ExprKind::Or(a, b) => vec![a.as_ref(), b.as_ref()],
         ExprKind::Bin { lhs: a, rhs: b, .. } => vec![a.as_ref(), b.as_ref()],
         ExprKind::Not(x)

@@ -66,7 +66,8 @@ octágonos):
 2. La ENUMERACIÓN EXACTA de la región restante: cada punto se evalúa
    con el mismo motor del intérprete (decimales exactos, cero coma
    flotante) bajo un PRESUPUESTO declarado (la familia honesta del
-   `while` de M15: 1M evaluaciones por defecto, configurable).
+   `while` de M15: 100 000 evaluaciones por defecto — la constante
+   `QUANT_BUDGET`, 100 000 hojas miden el coste por evaluación).
 3. Los veredictos: `∀` demostrado (la traza completa cabe en el
    certificado) / `∃` demostrado (el testigo exacto) / **REFUTADA** (el
    contraejemplo exacto) / presupuesto agotado → **E0904** (honesto:

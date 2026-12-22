@@ -21,6 +21,23 @@ impl LitNum {
     }
 }
 
+/// RFC-0006 fase A — un binder de cuantificador: `k in lo..hi`
+/// (dominios INCLUSIVOS, la convención del `for` del lenguaje).
+#[derive(Clone, Debug)]
+pub struct QuantBinder {
+    pub name: String,
+    pub lo: Bound,
+    pub hi: Bound,
+}
+
+/// La cota de un dominio de cuantificador: un literal ENTERO (escala 0)
+/// o un binder ANTERIOR con desplazamiento (`k`, `p - 1`).
+#[derive(Clone, Debug)]
+pub enum Bound {
+    Lit(i128),
+    Var { name: String, off: i128 },
+}
+
 /// Términos de una unidad simbólica: `kg·m·s^-2` → `[("kg",1),("m",1),("s",-2)]`.
 pub type UnitTerms = Vec<(String, i32)>;
 
@@ -136,6 +153,7 @@ fn busca_resultado(e: &Expr, v: &mut bool) {
         | ExprKind::Ident(_)
         | ExprKind::True
         | ExprKind::False => {}
+        ExprKind::All { body, .. } | ExprKind::Exists { body, .. } => busca_resultado(body, v),
         ExprKind::Neg(a) | ExprKind::Not(a) | ExprKind::Checked(a) | ExprKind::Saturate(a)
         | ExprKind::Assume(a) | ExprKind::Propagate(a) => busca_resultado(a, v),
         ExprKind::And(a, b) | ExprKind::Or(a, b) => {
@@ -312,6 +330,14 @@ pub enum AttrName {
 pub enum ExprKind {
     /// Literal con sufijo de unidad opcional (`100000.00[USD]`).
     Literal(LitNum, Option<UnitTerms>),
+    /// RFC-0006 fase A — el cuantificador universal ACOTADO:
+    /// `all k in 4..10000, j in 2..k : cuerpo` — dominios finitos
+    /// (literales enteros o binders anteriores), descarga por
+    /// enumeración EXACTA con presupuesto y poda por dominio.
+    All { binders: Vec<QuantBinder>, body: Box<Expr> },
+    /// RFC-0006 fase A — el cuantificador existencial ACOTADO: el
+    /// testigo exacto ES la prueba (y su ausencia, la refutación).
+    Exists { binders: Vec<QuantBinder>, body: Box<Expr> },
     /// Literal flotante con sufijo (`1.0725f64[s]`) — universo Approx.
     FLit { v: f64, width: u8, suffix: Option<UnitTerms> },
     /// Literal de cadena `"…"` (M12, O-5): valor de frontera `CStr`.
@@ -373,6 +399,27 @@ pub struct Module {
     /// M34: propiedades nombradas del módulo (`property … : comparación;`).
     pub properties: Vec<PropertyDecl>,
     pub functions: Vec<FunctionDecl>,
+}
+
+/// RFC-0006 fase A — el render de los binders para `Expr::show`.
+pub(crate) fn show_binders(binders: &[QuantBinder]) -> String {
+    binders
+        .iter()
+        .map(|b| {
+            let f = |x: &Bound| match x {
+                Bound::Lit(m) => m.to_string(),
+                Bound::Var { name, off } => {
+                    if *off == 0 {
+                        name.clone()
+                    } else {
+                        format!("{} - {}", name, -off)
+                    }
+                }
+            };
+            format!("{} in {}..{}", b.name, f(&b.lo), f(&b.hi))
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
 }
 
 impl Expr {
@@ -473,6 +520,12 @@ impl Expr {
             ExprKind::And(a, b) => format!("{} and {}", a.show(), b.show()),
             ExprKind::Or(a, b) => format!("{} or {}", a.show(), b.show()),
             ExprKind::Not(a) => format!("not {}", a.show()),
+            ExprKind::All { binders, body } => {
+                format!("all {} : {}", show_binders(binders), body.show())
+            }
+            ExprKind::Exists { binders, body } => {
+                format!("exists {} : {}", show_binders(binders), body.show())
+            }
             ExprKind::True => "true".into(),
             ExprKind::False => "false".into(),
         }
