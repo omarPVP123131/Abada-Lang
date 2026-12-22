@@ -838,26 +838,24 @@ impl<'a> FnCtx<'a> {
                     }
                 };
                 let (na, nb) = adopt_flex(&va, &vb);
-                let n = if *op == BinOp::Add { num_add(&na, &nb) } else { num_sub(&na, &nb) }
+                let mut n = if *op == BinOp::Add { num_add(&na, &nb) } else { num_sub(&na, &nb) }
                     .map_err(|er| self.alg_err(er, "operación"))?;
-                // M25: x − x = 0 EXACTO por identidad — el intervalo se
-                // contrae al punto (el producto de fronteras no puede).
-                // RFC-0005 fase 2: en las PROPIEDADES el teorema vive
-                // además en el dominio (la diagonal de la DBM es 0 por
-                // construcción); el parche se conserva porque el TIPADO
-                // consume la PROYECCIÓN por intervalos (RFC-0005 §3) y
-                // `x − x` debe caber en `where 0..0` — su retiro completo
-                // espera la fase 3 (tipado sobre la DBM).
-                let n = if mismo && *op == BinOp::Sub {
-                    Num {
-                        digits: n.digits,
-                        scale: n.scale,
-                        unit: n.unit,
-                        interval: Interval::point(0),
+                // RFC-0005 fase 3 — el TIPADO consulta la DBM: las celdas
+                // del octágono REFINAN el producto de fronteras (sound:
+                // el poliedro sobre-aproxima los estados — la intersección
+                // solo estrecha). AQUÍ MUERE EL PARCHE M25: `x − x = 0` es
+                // la DIAGONAL de la matriz (teorema del dominio), no un
+                // caso especial de la inferencia.
+                if dims.is_none() {
+                    if let Some((lo2, hi2)) = self.oct_par_interval(op, lhs, rhs, n.scale) {
+                        let nlo = lo2.map_or(n.interval.lo, |v| n.interval.lo.max(v));
+                        let nhi = hi2.map_or(n.interval.hi, |v| n.interval.hi.min(v));
+                        if nlo <= nhi {
+                            n.interval.lo = nlo;
+                            n.interval.hi = nhi;
+                        }
                     }
-                } else {
-                    n
-                };
+                }
                 Ok(Sig::Val(ValSig { dims, num: n, flex_unit: false }))
             }
             BinOp::Mul => match (&va.dims, &vb.dims) {
@@ -1436,6 +1434,7 @@ impl<'a> FnCtx<'a> {
             oct_replay: None,
             oct_formals: std::collections::BTreeMap::new(),
         };
+        let mut oct_live = crate::check::OctState::new();
         for (i, (pn, pt)) in params.iter().enumerate() {
             let iv = match &arg_sigs[i] {
                 Sig::Val(v) => v.num.interval.clone(),
@@ -1443,7 +1442,15 @@ impl<'a> FnCtx<'a> {
             };
             ctx.locals
                 .insert(pn.clone(), Local::Typed(pt.clone(), false, iv));
+            // RFC-0005 fase 3: el estado vivo enlaza los params a los
+            // intervalos ACTUALES de los argumentos — el refinement del
+            // tipado (x − x = 0 por la diagonal) también vive en la
+            // propagación fina del retorno.
+            if let crate::env::ResolvedType::Dec(di) = pt {
+                oct_live.ensure_var(pn, iv.lo, iv.hi, di.ty.scale);
+            }
         }
+        ctx.oct = Some(oct_live);
         let sig = ctx.infer(body).ok()?;
         match sig {
             Sig::Val(v) => Some((v.num.interval, v.num.scale)),
@@ -1778,6 +1785,36 @@ impl<'a> FnCtx<'a> {
                     };
                 let items = info.ensures.clone();
                 for item in &items {
+                    // RFC-0005 fase 3 — la instancia POSICIONAL solo aplica
+                    // cuando CADA arg de la cláusula es expresable por el
+                    // llamador: `resultado`, o el param del callee EN SU
+                    // POSICIÓN. Un arg arbitrario (`pos(y)` con y local del
+                    // callee, `menor(i, n)`, `pos(1.00 - x)`) NO es
+                    // expresable: el enlace por posición usaría el intervalo
+                    // del arg de llamada EQUIVOCADO (el falso-acepte latente
+                    // de la rc.2 con args reordenados/expresiones). Esas
+                    // cláusulas se HEREDAN del veredicto de la firma (la
+                    // reconciliación del audit reporta la obligación si la
+                    // firma tampoco la descargó — honesto; el llamador no
+                    // puede "ajustar" un local ajeno → sin E0209 espurio).
+                    let posicional = item
+                        .params
+                        .iter()
+                        .enumerate()
+                        .all(|(pi, _)| match item.args.get(pi).map(|a| &a.kind) {
+                            Some(ExprKind::Ident(n)) => {
+                                n == "resultado"
+                                    || info
+                                        .params
+                                        .get(pi)
+                                        .map(|(fpn, _)| fpn == n)
+                                        .unwrap_or(false)
+                            }
+                            _ => false,
+                        });
+                    if !posicional {
+                        continue;
+                    }
                     let mut counterexample = String::new();
                     // CLON por cláusula: cada ensures instancia la llamada
                     // completa (tomar y drenar dejó la 2ª cláusula sin ivs).

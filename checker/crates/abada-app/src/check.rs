@@ -131,9 +131,24 @@ enum OctSide {
     Two { a: (usize, bool), b: (usize, bool), shift: i128 },
 }
 
+/// El constante EXACTO `m · 10^−ls` llevado a la escala `s` — exige
+/// división exacta si el literal es más fino (si no, no participa).
+pub(crate) fn oct_const_scaled(m: i128, ls: u8, s: u8) -> Option<i128> {
+    if ls <= s {
+        m.checked_mul(oct_p10(s - ls))
+    } else {
+        let q = oct_p10(ls - s);
+        if m.rem_euclid(q) == 0 {
+            Some(m.div_euclid(q))
+        } else {
+            None
+        }
+    }
+}
+
 /// Los límites de UNA forma unitaria `(L, U)` — las celdas del par
 /// consigo misma codifican `2x`, la proyección exacta es `/2` (euclídea).
-fn oct_half(st: &OctState, f: usize) -> (Option<i128>, Option<i128>) {
+pub(crate) fn oct_half(st: &OctState, f: usize) -> (Option<i128>, Option<i128>) {
     let i = f / 2;
     let (up_cell, lo_cell) = if f % 2 == 0 {
         (st.oct.form_upper(2 * i, 2 * i + 1), st.oct.form_upper(2 * i + 1, 2 * i))
@@ -404,9 +419,18 @@ fn check_function(
             }
         }
     }
-    // RFC-0005: el cuerpo camina SIN consultas (fase 2 — la descarga en
-    // call site queda por intervalos; el replay ya hizo su trabajo).
+    // RFC-0005: el cuerpo camina SIN consultas de propiedad (el replay
+    // ya hizo su trabajo) — pero CON el estado vivo: fase 3, el TIPADO
+    // (infer_bin) refina los pares shallow desde la DBM.
     ctx.oct_replay = None;
+    let mut oct_live = OctState::new();
+    for (pn, pt) in &info.params {
+        if let crate::env::ResolvedType::Dec(di) = pt {
+            let iv = declared_interval(pt);
+            oct_live.ensure_var(pn, iv.lo, iv.hi, di.ty.scale);
+        }
+    }
+    ctx.oct = Some(oct_live);
     for stmt in &f.body {
         ctx.exec_stmt(stmt)?;
     }
@@ -1564,6 +1588,132 @@ impl<'a> FnCtx<'a> {
             },
             _ => None,
         }
+    }
+
+    /// RFC-0005 fase 3 — el TIPADO consulta la DBM: el intervalo `(L, U)`
+    /// de `lhs − rhs` (o `lhs + rhs`) con lados SHALLOW (ident, −ident,
+    /// literal exacto, ident ± literal) desde el estado VIVO del scope.
+    /// Un lado `None` = sin cota en esa dirección (el caller conserva la
+    /// frontera del producto). Sound: el poliedro sobre-aproxima los
+    /// estados del programa — la intersección con la frontera solo
+    /// estrecha. Aquí vive el retiro del parche M25: `x − x = 0` es la
+    /// DIAGONAL de la matriz, no un caso especial de `infer_bin`.
+    pub(crate) fn oct_par_interval(
+        &self,
+        op: &BinOp,
+        lhs: &Expr,
+        rhs: &Expr,
+        s: u8,
+    ) -> Option<(Option<i128>, Option<i128>)> {
+        use abada_lang::ast::{BinOp as B, ExprKind};
+        if !matches!(op, B::Add | B::Sub) {
+            return None;
+        }
+        let st = self.oct.as_ref()?;
+        if st.scale != s || st.oct.is_empty() {
+            return None;
+        }
+        enum Opnd {
+            Const(i128),
+            Form { f: usize, shift: i128 },
+        }
+        // el operando como forma shallow sobre el ESTADO VIVO (no los
+        // formales de propiedad — esto es el tipado del cuerpo)
+        let opnd = |e: &Expr| -> Option<Opnd> {
+            match &e.kind {
+                ExprKind::Literal(l, None) => {
+                    Some(Opnd::Const(oct_const_scaled(l.m, l.s, s)?))
+                }
+                ExprKind::Ident(n) => {
+                    let &(idx, _, _, _) = st.map.get(n)?;
+                    Some(Opnd::Form { f: 2 * idx, shift: 0 })
+                }
+                ExprKind::Neg(inner) => match &inner.kind {
+                    ExprKind::Ident(n) => {
+                        let &(idx, _, _, _) = st.map.get(n)?;
+                        Some(Opnd::Form { f: 2 * idx + 1, shift: 0 })
+                    }
+                    ExprKind::Literal(l, None) => {
+                        Some(Opnd::Const(oct_const_scaled(-l.m, l.s, s)?))
+                    }
+                    _ => None,
+                },
+                ExprKind::Bin { op: b2, lhs: l2, rhs: r2 } => {
+                    if !matches!(b2, B::Add | B::Sub) {
+                        return None;
+                    }
+                    let (ident, lit, orden) = match (&l2.kind, &r2.kind) {
+                        (ExprKind::Ident(n), ExprKind::Literal(l, None)) => (n, l, 0u8),
+                        (ExprKind::Literal(l, None), ExprKind::Ident(n)) => (n, l, 1u8),
+                        (ExprKind::Neg(inner), ExprKind::Literal(l, None)) => match &inner.kind {
+                            ExprKind::Ident(n) => (n, l, 2u8),
+                            _ => return None,
+                        },
+                        (ExprKind::Literal(l, None), ExprKind::Neg(inner)) => match &inner.kind {
+                            ExprKind::Ident(n) => (n, l, 3u8),
+                            _ => return None,
+                        },
+                        _ => return None,
+                    };
+                    let &(idx, _, _, _) = st.map.get(ident)?;
+                    let c = oct_const_scaled(lit.m, lit.s, s)?;
+                    let add = matches!(b2, B::Add);
+                    // (orden, es-suma) → (forma, desplazamiento):
+                    // 0: x ± c · 1: c ± x · 2: −x ± c · 3: c ± (−x)
+                    let (f, shift) = match (orden, add) {
+                        (0, true) => (2 * idx, c),
+                        (0, false) => (2 * idx, -c),
+                        (1, true) => (2 * idx, c),
+                        (1, false) => (2 * idx + 1, c), // c − x = −x + c
+                        (2, true) => (2 * idx + 1, c),
+                        (2, false) => (2 * idx + 1, -c),
+                        (3, true) => (2 * idx + 1, c),
+                        (3, false) => (2 * idx, c), // c − (−x) = x + c
+                        _ => unreachable!(),
+                    };
+                    Some(Opnd::Form { f, shift })
+                }
+                _ => None,
+            }
+        };
+        let a = opnd(lhs)?;
+        let b = opnd(rhs)?;
+        let add = matches!(op, B::Add);
+        let (lo, hi) = match (&a, &b) {
+            // la frontera ya es exacta para puros literales
+            (Opnd::Const(_), Opnd::Const(_)) => return None,
+            (Opnd::Form { f, shift }, Opnd::Const(c)) => {
+                let sh = if add { shift.checked_add(*c)? } else { shift.checked_sub(*c)? };
+                let (l, u) = oct_half(st, *f);
+                (l.and_then(|v| v.checked_add(sh)), u.and_then(|v| v.checked_add(sh)))
+            }
+            (Opnd::Const(c), Opnd::Form { f, shift }) => {
+                // Add: c + forma; Sub: c − forma = la forma NEGADA + c
+                let (ff, sh) = if add {
+                    (*f, c.checked_add(*shift)?)
+                } else {
+                    (*f ^ 1, c.checked_sub(*shift)?)
+                };
+                let (l, u) = oct_half(st, ff);
+                (l.and_then(|v| v.checked_add(sh)), u.and_then(|v| v.checked_add(sh)))
+            }
+            (Opnd::Form { f: f1, shift: s1 }, Opnd::Form { f: f2, shift: s2 }) => {
+                // expr = u(f1) − u(f2') + dd — UNA celda (y su espejo)
+                let (f2p, dd) = if add {
+                    (f2 ^ 1, s1.checked_add(*s2)?)
+                } else {
+                    (*f2, s1.checked_sub(*s2)?)
+                };
+                let u = st.oct.form_upper(*f1, f2p).and_then(|v| v.checked_add(dd));
+                let l = st
+                    .oct
+                    .form_upper(f2p, *f1)
+                    .and_then(|v| v.checked_mul(-1))
+                    .and_then(|v| v.checked_add(dd));
+                (l, u)
+            }
+        };
+        Some((lo, hi))
     }
 
     /// La consulta del par: `(L, U)` de `lhs − rhs` en unidades 10^−s
