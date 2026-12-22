@@ -45,7 +45,10 @@ pub enum EnsuresModo {
     /// Enlace posicional: (intervalo, escala) por cada param de la propiedad.
     /// M49: el 2º elemento es el intervalo REAL del RETORNO del callee —
     /// la ligadura de `resultado` en la descarga (postcondición).
-    CallSite(Vec<(Interval, u8)>, Option<(Interval, u8)>),
+    /// RFC-0005 fase 4: el 3º son las expresiones de la LLAMADA (espacio
+    /// del llamador) — los formales se anotan contra el estado vivo del
+    /// llamador y `prove_cmp` consulta SU DBM (el par cruza la frontera).
+    CallSite(Vec<(Interval, u8)>, Option<(Interval, u8)>, Vec<Expr>),
 }
 
 /// Resultado de verificar un módulo.
@@ -1190,7 +1193,12 @@ impl<'a> FnCtx<'a> {
         }
         let mut call_intervals: std::vec::IntoIter<(Interval, u8)> = match &mode {
             EnsuresModo::Signature => Vec::new().into_iter(),
-            EnsuresModo::CallSite(bindings_ivs, _) => bindings_ivs.clone().into_iter(),
+            EnsuresModo::CallSite(bindings_ivs, _, _) => bindings_ivs.clone().into_iter(),
+        };
+        // RFC-0005 fase 4: las expresiones de la llamada (caller scope).
+        let caller_args: Vec<Expr> = match &mode {
+            EnsuresModo::CallSite(_, _, es) => es.clone(),
+            _ => Vec::new(),
         };
         // M49 — la postcondición: `resultado` liga al VALOR DE RETORNO dentro
         // de la descarga. En FIRMA es el intervalo DECLARADO del retorno; en
@@ -1207,7 +1215,7 @@ impl<'a> FnCtx<'a> {
                 }
                 _ => None,
             }
-        } else if let EnsuresModo::CallSite(_, r) = &mode {
+        } else if let EnsuresModo::CallSite(_, r, _) = &mode {
             *r
         } else {
             None
@@ -1274,7 +1282,20 @@ impl<'a> FnCtx<'a> {
                 }
             } else {
                 match call_intervals.next() {
-                    Some(p) => p,
+                    Some(p) => {
+                        // RFC-0005 fase 4: si el arg del llamador es una
+                        // variable CONOCIDA por su octágono vivo, el formal
+                        // se anota — la consulta del par sale de SU DBM
+                        // (la correlación del llamador decide la cláusula).
+                        if let Some(ExprKind::Ident(n)) = caller_args.get(pi).map(|a| &a.kind) {
+                            if let Some(st) = self.oct.as_ref() {
+                                if let Some(&(idx, ..)) = st.map.get(n) {
+                                    self.oct_formals.insert(pn.clone(), idx);
+                                }
+                            }
+                        }
+                        p
+                    }
                     None => {
                         *counterexample = format!("sin enlace completo de argumentos · cuerpo: {}", item.body.show());
                         return Ok(EnsuresVeredicto::NotProven);
@@ -1723,18 +1744,29 @@ impl<'a> FnCtx<'a> {
     /// sobre-aproxima los estados del programa).
     fn oct_prove(&mut self, op: abada_lang::ast::CmpOp, lhs: &Expr, rhs: &Expr, s: u8) -> Option<bool> {
         use abada_lang::ast::CmpOp as C;
-        if self.oct_replay.is_none() || self.oct_formals.is_empty() {
+        if self.oct_formals.is_empty() {
             return None;
         }
-        if self.oct_replay.as_ref()?.state.scale != s {
-            return None;
-        }
-        if self.oct_replay.as_ref()?.state.oct.is_empty() {
+        // RFC-0005 fase 4: la fuente del estado es el replay en la descarga
+        // en FIRMA y el octágono VIVO del llamador en el CALL SITE — el par
+        // cruza la frontera de la función (sound: la DBM del llamador
+        // sobre-aproxima los valores pasados en ESTE punto).
+        let hay_estado = self.oct_replay.is_some() || self.oct.is_some();
+        if !hay_estado {
             return None;
         }
         let l = self.oct_classify_side(lhs, s)?;
         let r = self.oct_classify_side(rhs, s)?;
-        let st = &self.oct_replay.as_ref()?.state;
+        let st = if let Some(rp) = self.oct_replay.as_ref() {
+            &rp.state
+        } else if let Some(o) = self.oct.as_ref() {
+            o
+        } else {
+            return None;
+        };
+        if st.scale != s || st.oct.is_empty() {
+            return None;
+        }
         let (ll, uu) = match (l, r) {
             (OctSide::Const(_), OctSide::Const(_)) => return None,
             (a, OctSide::Const(c)) => {

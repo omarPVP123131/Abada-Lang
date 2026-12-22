@@ -1818,7 +1818,7 @@ impl<'a> FnCtx<'a> {
                     let mut counterexample = String::new();
                     // CLON por cláusula: cada ensures instancia la llamada
                     // completa (tomar y drenar dejó la 2ª cláusula sin ivs).
-                    let mode = EnsuresModo::CallSite(ivs.clone(), return_binding);
+                    let mode = EnsuresModo::CallSite(ivs.clone(), return_binding, args.to_vec());
                     match self.discharge_ensures(item, mode, &mut counterexample)? {
                         EnsuresVeredicto::Proven => {
                             // FIX rc.2 (grieta A): registrar la descarga REAL

@@ -496,7 +496,26 @@ persisten en el workspace local — la historia tiene redundancia doble
 (local + Drive) y los docs viven en TRES capas: workspace, tarball y
 archivo individual ⭐.
 
-**Actualizado hasta M58-post VIII (RFC-0005 fase 3 — este archivo v11.4):**
+**Actualizado hasta M58-post IX (RFC-0005 fase 4 — este archivo v11.5):**
+la descarga relacional CRUZA LA FRONTERA de la función: `EnsuresModo::
+CallSite` lleva las EXPRESIONES de la llamada (espacio del llamador) y
+`discharge_ensures` anota los formales contra el ESTADO VIVO del
+llamador — `prove_cmp` decide con SUS celdas de la DBM. El programa
+`f(i, n)` con `let i = n - 1.00;` descarga `ensures menor(a, b)` en el
+call site (la firma no puede: a, b independientes; los intervalos
+posicionales [1..9] vs [2..10] tampoco — la correlación del llamador
+sí). Sound: la DBM del llamador sobre-aproxima los valores pasados en
+ESTE punto. Los honestos verificados: el falso relacional (`a < b − 1.50`
+con i = n − 1) es E0209 con la correlación; sin correlación en el
+llamador, el tipado E0501 rechaza antes de evaluar la cláusula.
+**m59: 16/16** (+3 frontera) · suite íntegra **783/783**, 0 warnings ·
+RFC-0005 §7 → v0.3. NOTA de entorno: el sandbox restauró a mitad de
+turno (cargo/target efímeros — reinstalación #2 del turno; el trabajo en
+disco sobrevivió intacto). Restante (fase 5, opcional): modo octagonal
+del fuzzer m58 (divergencias auditable caso a caso) y --bench fino por
+función con ensures.
+
+**Actualizado hasta M58-post VIII (RFC-0005 fase 3 — archivo v11.4):**
 el TIPADO consulta la DBM y el PARCHE M25 está RETIRADO: `oct_par_interval`
 (check.rs) infiere el intervalo de `lhs − rhs` / `lhs + rhs` con lados
 shallow (ident, −ident, literal exacto, ident ± literal) desde el estado

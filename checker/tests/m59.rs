@@ -434,3 +434,75 @@ fn m59_la_bateria_relacional_del_generador() {
     assert_eq!(demostradas, 30, "las verdaderas se demuestran");
     assert_eq!(obligaciones, 30, "las falsas quedan como obligaciones");
 }
+
+// ═══ FASE 4 — LA DESCARGA RELACIONAL CRUZA LA FRONTERA ═══════════════════
+
+const F1_FRONTERA: &str = concat!(
+    "module m59f1;\n",
+    "property menor (i : Decimal<4, 2>, n : Decimal<4, 2>) : i < n;\n",
+    "function f (a : Decimal<4, 2> where 1.00 .. 9.00, b : Decimal<4, 2> where 2.00 .. 10.00) -> Decimal<4, 2>\n",
+    "    ensures menor(a, b);\n",
+    "is\n",
+    "begin\n",
+    "    return a;\n",
+    "end f;\n",
+    "\n",
+    "function llamador (n : Decimal<4, 2> where 2.00 .. 10.00) -> Decimal<4, 2> is\n",
+    "begin\n",
+    "    let i = n - 1.00;\n",
+    "    return f(i, n);\n",
+    "end llamador;\n",
+);
+
+#[test]
+fn m59_la_descarga_relacional_cruza_la_frontera() {
+    // RFC-0005 fase 4: la firma NO puede demostrar `menor(a, b)` (a y b
+    // independientes) → obligación; el CALL SITE la descarga con la DBM
+    // del LLAMADOR (i = n − 1 exacto) — los intervalos posicionales
+    // [1..9] vs [2..10] jamás podrían. El par cruza la frontera.
+    let m = parse_module(F1_FRONTERA).expect("parse");
+    let out = check::check_project(&m, &[], false);
+    assert!(out.ok, "el call site con correlación pasa: {:?}", out.diags.iter().map(|d| d.render()).collect::<Vec<_>>());
+    assert!(
+        out.notes.iter().any(|n| n.contains("property menor DESCARGADA en call site")),
+        "la cláusula se descargó en el call site con la DBM del llamador: {:?}",
+        out.notes
+    );
+    assert!(
+        out.undischarged_call_obligations.is_empty(),
+        "sin obligaciones huérfanas: {:?}",
+        out.undischarged_call_obligations
+    );
+}
+
+#[test]
+fn m59_la_descarga_relacional_falsa_es_honesta() {
+    // SOUNDNESS cross-frontera: el falso relacional (`a < b − 1.50` con
+    // i = n − 1 pasado) NO se descarga — la DBM del llamador sabe que
+    // i − (n − 1.50) = 0.50 > 0 y el E0209 sale con el contraejemplo.
+    let src = F1_FRONTERA
+        .replace("property menor", "property fuerte")
+        .replace("i < n;", "i < n - 1.50;")
+        .replace("ensures menor(a, b);", "ensures fuerte(a, b);");
+    let m = parse_module(&src).expect("parse");
+    let out = check::check_project(&m, &[], false);
+    assert!(!out.ok, "el falso relacional NO se acepta");
+    let e = out.diags.iter().map(|d| d.render()).collect::<Vec<_>>().join("\n");
+    assert!(e.contains("E0209"), "E0209 honesto: {}", e);
+}
+
+#[test]
+fn m59_sin_correlacion_el_tipado_rechaza_honesto() {
+    // Sin relación en el llamador (x, y independientes), el argumento y
+    // ∈ [1..9] NO cabe en b where 2..10 → E0501 del tipado (la frontera
+    // conservadora vigente; la cláusula jamás llega a evaluarse).
+    let src = F1_FRONTERA.replace(
+        "function llamador (n : Decimal<4, 2> where 2.00 .. 10.00) -> Decimal<4, 2> is\nbegin\n    let i = n - 1.00;\n    return f(i, n);",
+        "function llamador (x : Decimal<4, 2> where 1.00 .. 9.00, y : Decimal<4, 2> where 1.00 .. 9.00) -> Decimal<4, 2> is\nbegin\n    return f(x, y);",
+    );
+    let m = parse_module(&src).expect("parse");
+    let out = check::check_project(&m, &[], false);
+    assert!(!out.ok, "sin correlación, el tipado rechaza");
+    let e = out.diags.iter().map(|d| d.render()).collect::<Vec<_>>().join("\n");
+    assert!(e.contains("E0501"), "E0501 del tipado: {}", e);
+}
