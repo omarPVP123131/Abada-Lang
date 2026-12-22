@@ -502,8 +502,9 @@ ahora un ARTEFACTO verificable — certificado JSON canónico (los NUEVE
 campos del contrato §4, orden fijo: modulo/hash FNV-1a del render
 canónico · propiedad · clase · dominio (null en las cotas dependientes) ·
 veredicto · testigo · podados_octagono · evaluados · presupuesto) + el
-kernel verificador INDEPENDIENTE (`abada-kernel`, crate propio ~560
-líneas, CERO dependencias de abada-app). El criterio de de Bruijn: el
+kernel verificador INDEPENDIENTE (`abada-kernel`, crate propio 943
+líneas incluido el lector JSON del esquema fijo, CERO dependencias de
+abada-app). El criterio de de Bruijn: el
 cuerpo se convierte a ÍNDICES (una captura de variable es imposible por
 construcción) y el kernel re-enumera el dominio con SU PROPIO evaluador
 exacto — sin intervalos, sin octágonos, sin poda: la verdad bruta. Dos
