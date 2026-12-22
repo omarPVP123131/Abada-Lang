@@ -496,6 +496,22 @@ persisten en el workspace local — la historia tiene redundancia doble
 (local + Drive) y los docs viven en TRES capas: workspace, tarball y
 archivo individual ⭐.
 
+**Actualizado hasta M58 (pre-1.0, SIN release):** commit `acfce70`
+(CI 50930541303 verde). La agenda del revisor arranca sin tocar el
+producto: RFC-0004 SEMÁNTICA Y SOUNDNESS (el enunciado S1–S4, la
+escala de veredicto formal, el mapa de incompletud, la agenda de
+octágonos v1.1) `ID_RFC4` · ESTANDAR-DE-CODIGO (identificadores
+inglés / comentarios español; keywords YA inglés — la única deuda:
+texto/largo/codigo → vía compatible v1.1) `ID_ESTANDAR` · m58 = el
+FUZZER de soundness (6,715 casos de contrato + 800 robustez por
+corrida, determinista) — la suite sube a **755/755**, 0 warnings.
+Tanda #1 de renombres: el código rc.2 nacido limpio. Cambios de
+producto: NINGUNO (sin tag, sin release — el patrón M51-post).
+SIGUEN VIGENTES los individuales m57 (CHANGELOG/GOLDEN/CAMINO/
+RFC-0002/TUTORIAL/VSIX `17HpqI_O…`) y de la rc.1 (README/EVALUACION/
+RFC-0003/logo/GUÍA) — CAMINO en Drive es el de m57; el local lleva
+además la sección M58 (se subirá con el cierre de la rc.3 o del 1.0).
+
 **Actualizado hasta M57 (v1.0.0-rc.2):** docs individuales m57 en
 Drive ⭐ — CHANGELOG-v1.0.0-rc.2-m57.md `1GhMZZjf9WGae-pU3bHFbjaZxTD68JXjW` ·
 GOLDEN-CORPUS-v1-rc.2-m57.md `1u2IdyyhER4jboLFEPpwHKTK9GNLs7zWu` ·
