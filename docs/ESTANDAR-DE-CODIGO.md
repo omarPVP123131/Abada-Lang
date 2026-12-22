@@ -8,6 +8,7 @@ El contrato de limpieza del compilador. La regla que lo resume:
 | Capa | Idioma | Ejemplo |
 |---|---|---|
 | Identificadores de Rust (tipos, funciones, campos, locales) | **INGLÉS** (snake_case/CamelCase de Rust) | `propagate_return_interval`, `undischarged_call_obligations`, `EnsuresVeredicto::Proven` |
+| Nombres de las baterías de test (`mN_…`) | **español** — SON LA ESPECIFICACIÓN, la voz del proyecto que lee quien revisa la suite | `m57_grieta_a_contrato_falso_jamas_confianza_completa` |
 | Comentarios `//` y doc-comments `///` | **español** | `// FIX rc.2 (grieta A): descargas reales de call site` |
 | Mensajes de diagnóstico (los E0xxx/E9xxx, el audit, el manifiesto) | **español** — es SUPERFICIE DE PRODUCTO, API prometida (RFC-0002 §10): cambiarlos es breaking → vía RFC a v1.1 | `error[E0209]: call site viola la propiedad ensures` |
 | Palabras clave del lenguaje | **INGLÉS desde siempre** (las 31: module, import, unit, type, const, function, property, ensures, export, var, is, begin, end, let, for, in, loop, while, if, then, elsif, else, case, when, return, where, and, or, not, true, false + checked/saturate/assume) — RFC-0003 congelada | `export function f (…) -> Decimal<…> where …` |
@@ -39,6 +40,22 @@ comentarios son español POR DISEÑO. Método por tanda:
    el guardián es la suite, no la fe.
 3. Una tanda por crate hasta cubrir los seis (app, domain, ir, lang,
    syntax, tools).
+
+**Tanda #2 (M58-post, hecha)**: los supervivientes de la era MVP en
+código de producción — `Nota`→`Note` y `Emisor`→`Emitter` (la trivia
+del formateador), `Marca`→`AssumeMark` / `marca_de`→`assume_mark_of` /
+`Entrada`→`Entry` (el watermark de M35), `posicion`→`cursor_pos`,
+`firma_fn`→`fn_signature`, `ayuda_kw`→`help_kw`, `desde_linea`→
+`since_line`, `origen`→`origin`, `linea_actual`→`current_line`,
+`con_unidad`→`with_unit` — **118 renombres** en cinco ficheros. La
+suite cazó el único desliz en el primer tiro: dos mensajes de producto
+(PKG-E0101 ×2 y el reporte de marca de assumes) quedaron tocados por
+la sustitución y el test del lock EXACTO los delató — restaurados
+antes del commit. El censo por crate (con comentarios y strings
+excluidos del conteo) queda en CERO identificadores españoles de
+producción; los supervivientes declarados son: los nombres de test
+(español por diseño, arriba), los mensajes de diagnóstico (§10, API
+prometida) y los comentarios (español por diseño).
 
 **Tanda #1 (M58, hecha)**: todo el código de rc.2 nace limpio —
 `call_site_discharges`, `signature_obligations`, `undischarged_call_

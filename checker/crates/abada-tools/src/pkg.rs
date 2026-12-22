@@ -4,7 +4,7 @@
 //! Un paquete es un directorio con:
 //!
 //!   abada.pkg      — manifiesto: { "pkg", "version", "entry"?, "deps": [ … ] }
-//!   vendor/        — caché local: UN archivo `<nombre>.aba` por dependencia
+//!   vendor/        — caché local: UN archivo `<name>.aba` por dependencia
 //!   abada.lock     — resolución FIRMADA por contenido: { "pkg", "version",
 //!                    "entries", "assumes" (marcas M35: agujeros declarados),
 //!                    "entries": [ { name, version, hash, source } ] }
@@ -12,18 +12,18 @@
 //! La huella de contenido es FNV-1a 64 (cero dependencias) — el lock es
 //! reproducible: la misma entrada produce los mismos bytes SIEMPRE
 //! (BTreeMap ordenado). `pkg install` vendoriza (parsea, exige que el
-//! módulo declare el nombre de la dep y copia al vendor); `pkg verify`
+//! módulo declare el name de la dep y copia al vendor); `pkg verify`
 //! re-computa los hashes (detecta manipulación) y — si el manifiesto
 //! declara `entry` — verifica el proyecto completo con el checker.
 //!
 //! La INTEGRACIÓN con el lenguaje está en app/link.rs: cuando un import
-//! no encuentra hermano directo, se busca `vendor/<nombre>.aba` caminando
+//! no encuentra hermano directo, se busca `vendor/<name>.aba` caminando
 //! hacia arriba (máx 4 niveles) — los paquetes vendidos participan de la
 //! clausura como cualquier módulo (y el LSP hereda la resolución).
 //!
 //! Errores del gestor (exit 1, prefijo estable — documentados RFC-0003):
 //!   PKG-E0100 — abada.pkg ausente o inválido
-//!   PKG-E0101 — la dep declara un `module` que no coincide con su nombre
+//!   PKG-E0101 — la dep declara un `module` que no coincide con su name
 //!   PKG-E0102 — la dep no parsea
 //!   PKG-E0103 — la dep no está en el manifiesto / lock malformado
 //!   PKG-E0200 — vendor manipulado (hash ≠ lock)
@@ -34,7 +34,7 @@
 //! a-una-ruta, CERO dependencias y determinista):
 //!
 //!   <registro>/index.json                      — el índice (orden BTreeMap)
-//!   <registro>/pkgs/<nombre>@<versión>.abapkg  — el artefacto abapkg-v1
+//!   <registro>/pkgs/<name>@<versión>.abapkg  — el artefacto abapkg-v1
 //!
 //! El artefacto es una envolvente JSON con el FUENTE del módulo escapado:
 //! la cadena de suministro VIAJA en el archivo (deps con sus versiones).
@@ -86,7 +86,7 @@ pub struct Manifest {
 
 /// Una entrada del lock `abada.lock` (resolución firmada por contenido).
 #[derive(Debug, Clone)]
-pub struct Entrada {
+pub struct Entry {
     pub name: String,
     pub version: String,
     /// Huella FNV-1a 64 del CONTENIDO del módulo (`fnv64:<hex>`).
@@ -100,7 +100,7 @@ pub struct Entrada {
 /// quedan firmadas (count + digest FNV-1a 64 + muestra) — quien descarga
 /// el paquete sabe EXACTAMENTE qué agujeros declarados trae.
 #[derive(Debug, Clone)]
-pub struct Marca {
+pub struct AssumeMark {
     pub module: String,
     pub count: usize,
     pub digest: String,
@@ -162,7 +162,7 @@ pub fn read_manifest(dir: &Path) -> Result<Manifest, String> {
 
 /// M35 — obligaciones assume de una dep verificada CON SU CLAUSURA
 /// (hermanos del paquete). Devuelve (obligaciones "func: detail", …);
-/// clausura que no descubre → vacío (verify reporta la marca tal cual).
+/// clausura que no descubre → vacío (verify reporta la mark tal cual).
 fn obligaciones_de(src_path: &Path) -> Vec<String> {
     let path = match src_path.to_str() {
         Some(p) => p.to_string(),
@@ -182,17 +182,17 @@ fn obligaciones_de(src_path: &Path) -> Vec<String> {
     .unwrap_or_default()
 }
 
-/// M35 — la marca completa: count + digest determinista + muestra.
-fn marca_de(src_path: &Path, module: &str) -> Marca {
+/// M35 — la mark completa: count + digest determinista + muestra.
+fn assume_mark_of(src_path: &Path, module: &str) -> AssumeMark {
     let obs = obligaciones_de(src_path);
     let n = obs.len();
     if n == 0 {
-        return Marca { module: module.to_string(), count: 0, digest: String::new(), first: String::new() };
+        return AssumeMark { module: module.to_string(), count: 0, digest: String::new(), first: String::new() };
     }
     let mut sorted = obs.clone();
     sorted.sort();
     let digest = fnv1a64(&sorted.join("\n"));
-    Marca { module: module.to_string(), count: n, digest, first: obs[0].clone() }
+    AssumeMark { module: module.to_string(), count: n, digest, first: obs[0].clone() }
 }
 
 pub fn install(dir: &Path) -> Result<String, String> {
@@ -200,8 +200,8 @@ pub fn install(dir: &Path) -> Result<String, String> {
     let vendor_dir = dir.join(VENDOR);
     std::fs::create_dir_all(&vendor_dir)
         .map_err(|e| format!("PKG-E0100: no se pudo crear {}: {}", vendor_dir.display(), e))?;
-    let mut entradas: BTreeMap<String, Entrada> = BTreeMap::new();
-    let mut marcas: BTreeMap<String, Marca> = BTreeMap::new();
+    let mut entries: BTreeMap<String, Entry> = BTreeMap::new();
+    let mut marcas: BTreeMap<String, AssumeMark> = BTreeMap::new();
     let mut report = String::new();
     for dep in &man.deps {
         let dep_path = dep.path.clone().ok_or_else(|| {
@@ -230,42 +230,42 @@ pub fn install(dir: &Path) -> Result<String, String> {
         let vendido = vendor_dir.join(format!("{}.aba", dep.name));
         std::fs::write(&vendido, &src)
             .map_err(|e| format!("PKG-E0100: no se pudo escribir {}: {}", vendido.display(), e))?;
-        entradas.insert(
+        entries.insert(
             dep.name.clone(),
-            Entrada { name: dep.name.clone(), version: dep.version.clone(), hash: hash.clone(), source: dep_path.clone() },
+            Entry { name: dep.name.clone(), version: dep.version.clone(), hash: hash.clone(), source: dep_path.clone() },
         );
         // M35 — WATERMARK: la honestidad viaja en el lock. La dep se
         // verifica con su clausura y sus obligaciones assume quedan
         // firmadas (count + digest FNV-1a 64 + muestra del detail).
-        let marca = marca_de(&src_path, &dep.name);
-        if marca.count > 0 {
+        let mark = assume_mark_of(&src_path, &dep.name);
+        if mark.count > 0 {
             report.push_str(&format!(
                 "marca de assumes: {} {} obligación(es) (digest {})\n",
                 dep.name,
-                marca.count,
-                &marca.digest[..16]
+                mark.count,
+                &mark.digest[..16]
             ));
-            marcas.insert(dep.name.clone(), marca);
+            marcas.insert(dep.name.clone(), mark);
         }
         report.push_str(&format!("vendida: {} {} (desde {})\n", dep.name, &hash[..16], dep_path));
     }
-    let lock = render_lock(&man, &entradas, &marcas);
+    let lock = render_lock(&man, &entries, &marcas);
     std::fs::write(dir.join(LOCK), &lock)
         .map_err(|e| format!("PKG-E0100: no se pudo escribir el lock: {}", e))?;
-    if entradas.is_empty() {
+    if entries.is_empty() {
         report.push_str("sin dependencias (lock vacío)\n");
     }
     Ok(report)
 }
 
-/// El lock DETERMINISTA (M31): entradas ordenadas por nombre (BTreeMap),
+/// El lock DETERMINISTA (M31): entries ordenadas por name (BTreeMap),
 /// marcas de assumes M35 — la misma forma para install (M31) y fetch (M46).
 fn render_lock(
     man: &Manifest,
-    entradas: &BTreeMap<String, Entrada>,
-    marcas: &BTreeMap<String, Marca>,
+    entries: &BTreeMap<String, Entry>,
+    marcas: &BTreeMap<String, AssumeMark>,
 ) -> String {
-    let items: Vec<String> = entradas
+    let items: Vec<String> = entries
         .values()
         .map(|e| {
             format!(
@@ -409,7 +409,7 @@ pub const ART_FORMAT: &str = "abapkg-v1";
 
 /// M52 — el CONTRATO del paquete: lo que el módulo DECLARA y que el
 /// consumidor puede esperar. `props`/`ensures` vienen del AST (exactos);
-/// `assumes` es la marca de obligaciones M35 (la MISMA fuente del lock —
+/// `assumes` es la mark de obligaciones M35 (la MISMA fuente del lock —
 /// coherente por construcción). El contrato viaja en el índice y su
 /// integridad es PARTE de la inmutabilidad de la versión: alterarlo bajo
 /// la misma versión es PKG-E0405.
@@ -429,7 +429,7 @@ pub struct RegVersion {
     pub contrato: Option<Contrato>,
 }
 
-/// El índice: nombre → versión → RegVersion. BTreeMap: los bytes del
+/// El índice: name → versión → RegVersion. BTreeMap: los bytes del
 /// índice son REPRODUCIBLES (la misma historia produce el mismo índice).
 type Indice = BTreeMap<String, BTreeMap<String, RegVersion>>;
 
@@ -585,12 +585,12 @@ pub fn publish(dir: &Path, reg_opt: Option<&str>) -> Result<String, String> {
     }
     let hash = fnv1a64(&src);
     let file = format!("{}/{}@{}.abapkg", REG_PKGS, man.pkg, man.version);
-    // M52 — el CONTRATO que viaja: props/ensures del AST + la marca de
+    // M52 — el CONTRATO que viaja: props/ensures del AST + la mark de
     // assumes M35 (la misma fuente del lock — coherente por construcción).
     let contrato = Contrato {
         props: modulo.properties.len(),
         ensures: modulo.functions.iter().map(|f| f.ensures.len()).sum(),
-        assumes: marca_de(&src_path, &man.pkg).count,
+        assumes: assume_mark_of(&src_path, &man.pkg).count,
     };
     std::fs::create_dir_all(reg.join(REG_PKGS))
         .map_err(|e| format!("PKG-E0402: no se pudo crear {}: {}", reg.join(REG_PKGS).display(), e))?;
@@ -678,8 +678,8 @@ pub fn fetch(dir: &Path, reg_opt: Option<&str>) -> Result<String, String> {
     let vendor_dir = dir.join(VENDOR);
     std::fs::create_dir_all(&vendor_dir)
         .map_err(|e| format!("PKG-E0100: no se pudo crear {}: {}", vendor_dir.display(), e))?;
-    let mut entradas: BTreeMap<String, Entrada> = BTreeMap::new();
-    let mut marcas: BTreeMap<String, Marca> = BTreeMap::new();
+    let mut entries: BTreeMap<String, Entry> = BTreeMap::new();
+    let mut marcas: BTreeMap<String, AssumeMark> = BTreeMap::new();
     let mut report = String::new();
     for dep in &man.deps {
         let (src, source) = match &dep.path {
@@ -720,13 +720,13 @@ pub fn fetch(dir: &Path, reg_opt: Option<&str>) -> Result<String, String> {
                 if a.get("format").and_then(|v| v.as_str()) != Some(ART_FORMAT) {
                     return Err(format!("PKG-E0404: {} no es abapkg-v1", art_path.display()));
                 }
-                let nombre = a.get("pkg").and_then(|v| v.as_str()).unwrap_or("");
+                let name = a.get("pkg").and_then(|v| v.as_str()).unwrap_or("");
                 let version = a.get("version").and_then(|v| v.as_str()).unwrap_or("");
-                if nombre != dep.name || version != dep.version {
+                if name != dep.name || version != dep.version {
                     return Err(format!(
                         "PKG-E0404: {} dice ser {}@{} — el índice pide {}@{} — registro manipulado",
                         art_path.display(),
-                        nombre,
+                        name,
                         version,
                         dep.name,
                         dep.version
@@ -765,7 +765,7 @@ pub fn fetch(dir: &Path, reg_opt: Option<&str>) -> Result<String, String> {
             ));
         }
         // M52 — el CONTRATO del índice se verifica contra lo descargado
-        // (props/ensures del AST; assumes contra la marca M35 más abajo):
+        // (props/ensures del AST; assumes contra la mark M35 más abajo):
         // la inmutabilidad de la versión extiende AL CONTRATO — si lo que
         // llega difiere de lo registrado, PKG-E0405.
         let contrato_idx: Option<Contrato> = match &dep.path {
@@ -789,19 +789,19 @@ pub fn fetch(dir: &Path, reg_opt: Option<&str>) -> Result<String, String> {
         let vendido = vendor_dir.join(format!("{}.aba", dep.name));
         std::fs::write(&vendido, &src)
             .map_err(|e| format!("PKG-E0100: no se pudo escribir {}: {}", vendido.display(), e))?;
-        entradas.insert(
+        entries.insert(
             dep.name.clone(),
-            Entrada { name: dep.name.clone(), version: dep.version.clone(), hash: hash.clone(), source: source.clone() },
+            Entry { name: dep.name.clone(), version: dep.version.clone(), hash: hash.clone(), source: source.clone() },
         );
         // M35 — el watermark de assumes viaja TAMBIÉN desde el registro.
-        let marca = marca_de(&vendido, &dep.name);
-        // M52 — la parte assumes del contrato: la marca del descargado
+        let mark = assume_mark_of(&vendido, &dep.name);
+        // M52 — la parte assumes del contrato: la mark del descargado
         // contra la registrada (la misma fuente, coherente por diseño).
         if let Some(c) = &contrato_idx {
-            if c.assumes != marca.count {
+            if c.assumes != mark.count {
                 return Err(format!(
                     "PKG-E0405: {}@{} llegó con {} assume declarada(s) y el índice registra {} — el contrato viaja con la versión y es INMUTABLE",
-                    dep.name, dep.version, marca.count, c.assumes
+                    dep.name, dep.version, mark.count, c.assumes
                 ));
             }
             report.push_str(&format!(
@@ -809,21 +809,21 @@ pub fn fetch(dir: &Path, reg_opt: Option<&str>) -> Result<String, String> {
                 c.props, c.ensures, c.assumes
             ));
         }
-        if marca.count > 0 {
+        if mark.count > 0 {
             report.push_str(&format!(
                 "marca de assumes: {} {} obligación(es) (digest {})\n",
                 dep.name,
-                marca.count,
-                &marca.digest[..16]
+                mark.count,
+                &mark.digest[..16]
             ));
-            marcas.insert(dep.name.clone(), marca);
+            marcas.insert(dep.name.clone(), mark);
         }
         report.push_str(&format!("vendida: {} {} (desde {})\n", dep.name, &hash[..16], source));
     }
-    let lock = render_lock(&man, &entradas, &marcas);
+    let lock = render_lock(&man, &entries, &marcas);
     std::fs::write(dir.join(LOCK), &lock)
         .map_err(|e| format!("PKG-E0100: no se pudo escribir el lock: {}", e))?;
-    if entradas.is_empty() {
+    if entries.is_empty() {
         report.push_str("sin dependencias (lock vacío)\n");
     }
     Ok(report)

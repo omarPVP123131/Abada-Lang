@@ -167,7 +167,7 @@ pub fn run() -> ! {
                 match docs.get(&u) {
                     None => send(&resp_err(&id, -32602, "documento no abierto")),
                     Some((text, _)) => {
-                        let (line0, char0) = posicion(&params);
+                        let (line0, char0) = cursor_pos(&params);
                         match hover_pos(text, &u, line0, char0) {
                             Some(md) => send(&resp(
                                 &id,
@@ -190,7 +190,7 @@ pub fn run() -> ! {
                 match docs.get(&u) {
                     None => send(&resp_err(&id, -32602, "documento no abierto")),
                     Some((text, _)) => {
-                        let (line0, char0) = posicion(&params);
+                        let (line0, char0) = cursor_pos(&params);
                         match definicion(text, &u, line0, char0) {
                             Some(l) => send(&resp(&id, &l)),
                             None => send(&resp(&id, "null")),
@@ -203,7 +203,7 @@ pub fn run() -> ! {
                 match docs.get(&u) {
                     None => send(&resp_err(&id, -32602, "documento no abierto")),
                     Some((text, _)) => {
-                        let (line0, char0) = posicion(&params);
+                        let (line0, char0) = cursor_pos(&params);
                         send(&resp(&id, &resaltar(text, line0, char0)));
                     }
                 }
@@ -439,7 +439,7 @@ enum TokenHit {
 }
 
 /// Ayuda de keyword (estática — es la gramática, no el programa).
-fn ayuda_kw(k: abada_syntax::lexer::Kw) -> Option<&'static str> {
+fn help_kw(k: abada_syntax::lexer::Kw) -> Option<&'static str> {
     use abada_syntax::lexer::Kw::*;
     Some(match k {
         Module => "`module N;` — declaración del módulo (debe cuadrar con el nombre de archivo, M6).",
@@ -522,7 +522,7 @@ fn sig_show(sig: &abada_app::infer::Sig) -> String {
 }
 
 /// Firma textual de una función desde FnInfo.
-fn firma_fn(info: &abada_app::env::FnInfo) -> String {
+fn fn_signature(info: &abada_app::env::FnInfo) -> String {
     let gens = if info.generics.is_empty() {
         String::new()
     } else {
@@ -558,7 +558,7 @@ fn firma_fn(info: &abada_app::env::FnInfo) -> String {
 /// solo sentencias de nivel superior — v1).
 fn hover_pos(text: &str, uri: &str, line0: u32, char0: u32) -> Option<String> {
     match token_en(text, line0, char0)? {
-        TokenHit::Kw(k) => ayuda_kw(k).map(String::from),
+        TokenHit::Kw(k) => help_kw(k).map(String::from),
         TokenHit::Ident(name) => {
             let (m, env) = entorno(text, uri)?;
             let l = line0 + 1;
@@ -656,12 +656,12 @@ fn hover_pos(text: &str, uri: &str, line0: u32, char0: u32) -> Option<String> {
             }
             // module-scope: funciones (local o dependencia), types, units, consts
             if let Some(info) = env.fns.get(&name) {
-                let origen = if m.functions.iter().any(|f| f.name == *info.name) {
+                let origin = if m.functions.iter().any(|f| f.name == *info.name) {
                     "declarada en este módulo"
                 } else {
                     "de una dependencia importada"
                 };
-                return Some(format!("`{}`\n\n*{}*", firma_fn(info), origen));
+                return Some(format!("`{}`\n\n*{}*", fn_signature(info), origin));
             }
             if let Some(t) = env.types.get(&name) {
                 return Some(format!("**type** `{}` — `{}`", name, t.show()));
@@ -685,7 +685,7 @@ fn completar(text: &str, uri: &str) -> String {
             items.push(format!(
                 "{{\"label\":\"{}\",\"kind\":3,\"detail\":\"{}\"}}",
                 jescape(&info.name),
-                jescape(&firma_fn(info))
+                jescape(&fn_signature(info))
             ));
         }
         for (n, t) in &env.types {
@@ -725,7 +725,7 @@ fn completar(text: &str, uri: &str) -> String {
 // ─── M29: definición, resaltado y re-publicación por cambio en disco ────────
 
 /// Posición LSP (0-based) desde los params del request.
-fn posicion(params: &Jv) -> (u32, u32) {
+fn cursor_pos(params: &Jv) -> (u32, u32) {
     let p = params.get("position");
     let line0 = p
         .and_then(|p| p.get("line"))
@@ -739,16 +739,16 @@ fn posicion(params: &Jv) -> (u32, u32) {
 }
 
 /// El rango del TOKEN de declaración de `name`: el primer Ident(name) en o
-/// después de `desde_linea` — los spans de las declaraciones apuntan al
+/// después de `since_line` — los spans de las declaraciones apuntan al
 /// KEYWORD (`function`/`let`/…); el nombre vive más adelante en la línea.
 fn rango_decl(
     toks: &[abada_syntax::lexer::Token],
     name: &str,
-    desde_linea: u32,
+    since_line: u32,
     lines: &[&str],
 ) -> Option<String> {
     toks.iter()
-        .find(|t| matches!(&t.tok, Tok::Ident(n) if n.as_str() == name) && t.span.line >= desde_linea)
+        .find(|t| matches!(&t.tok, Tok::Ident(n) if n.as_str() == name) && t.span.line >= since_line)
         .map(|t| rango(t.span, lines))
 }
 
@@ -821,10 +821,10 @@ fn definicion(text: &str, uri: &str, line0: u32, char0: u32) -> Option<String> {
     // (4) decl de type/unit/const en el propio módulo: el token Ident(name)
     // que sigue a Kw(Type|Unit|Const) en la MISMA línea
     let mut kw_de_decl: Option<(Kw, u32)> = None;
-    let mut linea_actual = 0u32;
+    let mut current_line = 0u32;
     for t in &toks {
-        if t.span.line != linea_actual {
-            linea_actual = t.span.line;
+        if t.span.line != current_line {
+            current_line = t.span.line;
             kw_de_decl = None;
         }
         match &t.tok {

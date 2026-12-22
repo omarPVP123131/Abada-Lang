@@ -43,31 +43,31 @@ const P_ATOM: i32 = 9;
 /// M48: una nota del lexer (comentario `-- …`) con posición 1-based.
 /// El texto va SIN el `--` inicial (recortado); se re-emite `-- {text}`.
 #[derive(Debug, Clone)]
-pub struct Nota {
+pub struct Note {
     pub line: u32,
     pub col: u32,
     pub text: String,
 }
 
-/// Emisor de trivia: las notas se intercalan por LÍNEA — completas de
+/// Emitter de trivia: las notes se intercalan por LÍNEA — completas de
 /// línea ANTES del ítem cuya línea las supera, al final de la línea para
 /// las que comparten línea con un ítem de una sola línea (unit/type/const/
 /// property/sentencia). INVARIANTE M48: fmt(fmt(x)) == fmt(x) byte a byte
 /// (la forma canónica re-escanea idéntico).
-struct Emisor<'a> {
-    notas: &'a [Nota],
+struct Emitter<'a> {
+    notes: &'a [Note],
     idx: usize,
     out: String,
 }
 
-impl<'a> Emisor<'a> {
-    fn new(notas: &'a [Nota]) -> Self {
-        Self { notas, idx: 0, out: String::new() }
+impl<'a> Emitter<'a> {
+    fn new(notes: &'a [Note]) -> Self {
+        Self { notes, idx: 0, out: String::new() }
     }
-    /// notas COMPLETAS de línea anteriores a `line`
+    /// notes COMPLETAS de línea anteriores a `line`
     fn antes(&mut self, line: u32, ind: &str) {
-        while self.idx < self.notas.len() && self.notas[self.idx].line < line {
-            let n = &self.notas[self.idx];
+        while self.idx < self.notes.len() && self.notes[self.idx].line < line {
+            let n = &self.notes[self.idx];
             if n.text.is_empty() {
                 self.out.push_str(&format!("{}--\n", ind));
             } else {
@@ -76,14 +76,14 @@ impl<'a> Emisor<'a> {
             self.idx += 1;
         }
     }
-    /// notas de la MISMA línea (trailing) — se consumen sin indent
+    /// notes de la MISMA línea (trailing) — se consumen sin indent
     fn trailing(&mut self, line: u32) -> String {
         let mut s = String::new();
-        while self.idx < self.notas.len() && self.notas[self.idx].line == line {
-            if self.notas[self.idx].text.is_empty() {
+        while self.idx < self.notes.len() && self.notes[self.idx].line == line {
+            if self.notes[self.idx].text.is_empty() {
                 s.push_str(" --");
             } else {
-                s.push_str(&format!(" -- {}", self.notas[self.idx].text));
+                s.push_str(&format!(" -- {}", self.notes[self.idx].text));
             }
             self.idx += 1;
         }
@@ -92,10 +92,10 @@ impl<'a> Emisor<'a> {
     fn push_str(&mut self, s: &str) {
         self.out.push_str(s);
     }
-    /// el resto (notas al final del archivo)
+    /// el resto (notes al final del archivo)
     fn flush(&mut self) {
-        while self.idx < self.notas.len() {
-            let n = &self.notas[self.idx];
+        while self.idx < self.notes.len() {
+            let n = &self.notes[self.idx];
             if n.text.is_empty() {
                 self.out.push_str("--\n");
             } else {
@@ -112,9 +112,9 @@ pub fn fmt_module(m: &Module) -> String {
 
 /// M48: la forma canónica CON la trivia del lexer preservada (comentarios
 /// `--` en su posición relativa). `fmt_module` sigue siendo el núcleo
-/// puro-AST (sin notas) que usa la batería de igualdad estructural.
-pub fn fmt_module_trivia(m: &Module, notas: &[Nota]) -> String {
-    let mut em = Emisor::new(notas);
+/// puro-AST (sin notes) que usa la batería de igualdad estructural.
+pub fn fmt_module_trivia(m: &Module, notes: &[Note]) -> String {
+    let mut em = Emitter::new(notes);
     em.antes(m.span.line, "");
     em.push_str(&format!("module {};\n", m.name));
     if !m.imports.is_empty() {
@@ -280,7 +280,7 @@ fn fmt_generics(gs: &[GenericParam]) -> String {
     format!("<{}>", parts.join(", "))
 }
 
-fn fmt_function_t(f: &FunctionDecl, em: &mut Emisor) {
+fn fmt_function_t(f: &FunctionDecl, em: &mut Emitter) {
     let mut header = String::new();
     if f.export {
         header.push_str("export ");
@@ -324,13 +324,13 @@ fn fmt_property(p: &PropertyDecl) -> String {
     format!("property {}({}) : {};\n", p.name, params, emit(&p.body, 0))
 }
 
-/// M48: la sentencia con su trivia — notas completas de línea ANTES (con el
+/// M48: la sentencia con su trivia — notes completas de línea ANTES (con el
 /// indent del nivel) y trailing en la MISMA línea para las de una línea.
 /// M48: TODA la sentencia se escribe DIRECTAMENTE en el emisor (el orden de
 /// los comentarios queda garantizado: los de un cuerpo multi-línea caen
 /// DENTRO del bloque, no antes de su cabecera). Los comentarios al final de
 /// la línea de la cabecera (for/while/case/if) viajan INLINE.
-fn fmt_stmt_t(s: &Stmt, depth: usize, em: &mut Emisor) {
+fn fmt_stmt_t(s: &Stmt, depth: usize, em: &mut Emitter) {
     let ind = "    ".repeat(depth);
     let tr = em.trailing(s.span.line);
     match &s.kind {
@@ -424,7 +424,7 @@ fn fmt_stmt_t(s: &Stmt, depth: usize, em: &mut Emisor) {
     }
 }
 
-fn fmt_alt_t(a: &CaseAlt, depth: usize, em: &mut Emisor) {
+fn fmt_alt_t(a: &CaseAlt, depth: usize, em: &mut Emitter) {
     let ind = "    ".repeat(depth);
     let tag = if a.is_ok {
         format!("Ok({})", a.binding)

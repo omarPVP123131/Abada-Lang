@@ -45,7 +45,7 @@ impl ResolvedType {
         match self {
             Self::Dec(i) => {
                 let base = format!("Decimal<{}, {}>", i.ty.digits, i.ty.scale);
-                let con_unidad = if i.ty.unit.is_dimensionless() {
+                let with_unit = if i.ty.unit.is_dimensionless() {
                     base
                 } else {
                     format!("{}[{}]", base, i.ty.unit)
@@ -54,10 +54,10 @@ impl ResolvedType {
                 // (honestidad del byte: el hover/anotación dice exactamente
                 // cuánto sabe el tipo, no solo su forma).
                 match &i.range {
-                    None => con_unidad,
+                    None => with_unit,
                     Some(iv) => format!(
                         "{} where {} .. {}",
-                        con_unidad,
+                        with_unit,
                         abada_domain::decimal::fmt_val(iv.lo, i.ty.scale),
                         abada_domain::decimal::fmt_val(iv.hi, i.ty.scale)
                     ),

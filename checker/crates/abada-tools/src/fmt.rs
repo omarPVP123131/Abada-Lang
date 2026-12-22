@@ -8,7 +8,7 @@
 //! no cambian el significado, solo lo acompañan.
 
 use abada_domain::diag::Diagnostic;
-use abada_lang::fmt::{fmt_module_trivia, Nota};
+use abada_lang::fmt::{fmt_module_trivia, Note};
 use abada_syntax::lexer::lex_trivia;
 use abada_syntax::parse_module;
 
@@ -16,9 +16,9 @@ pub fn fmt_file(text: &str) -> Result<String, Diagnostic> {
     let (toks, coms) = lex_trivia(text)?;
     debug_assert!(!toks.is_empty() || coms.is_empty());
     let m = parse_module(text)?;
-    let notas: Vec<Nota> = coms
+    let notes: Vec<Note> = coms
         .into_iter()
-        .map(|c| Nota { line: c.line, col: c.col, text: c.text })
+        .map(|c| Note { line: c.line, col: c.col, text: c.text })
         .collect();
-    Ok(fmt_module_trivia(&m, &notas))
+    Ok(fmt_module_trivia(&m, &notes))
 }
