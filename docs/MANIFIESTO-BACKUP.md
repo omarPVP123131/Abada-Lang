@@ -496,8 +496,32 @@ persisten en el workspace local — la historia tiene redundancia doble
 (local + Drive) y los docs viven en TRES capas: workspace, tarball y
 archivo individual ⭐.
 
-**Actualizado hasta M58-post VII (RFC-0005 fase 2 — este archivo v11.3):**
-la fase 2 del dominio octagonal está INTEGRADA en main (directiva del
+**Actualizado hasta M58-post VIII (RFC-0005 fase 3 — este archivo v11.4):**
+el TIPADO consulta la DBM y el PARCHE M25 está RETIRADO: `oct_par_interval`
+(check.rs) infiere el intervalo de `lhs − rhs` / `lhs + rhs` con lados
+shallow (ident, −ident, literal exacto, ident ± literal) desde el estado
+VIVO del scope — las celdas refinan el producto de fronteras (sound). La
+diagonal es `x − x = 0` como TEOREMA (m25_cuadrado_y_reflexiva pasa POR
+LA DBM, sin el parche). El estado vivo se activa en la caminata real y en
+la propagación fina del retorno. REGLA DE EXPRESABILIDAD POSICIONAL
+(infer_call): una cláusula ensures solo se instancia por posición si cada
+arg es `resultado` o el param del callee EN SU POSICIÓN — los args
+arbitrarios (locales del callee, expresiones, reordenados) se HEREDAN del
+veredicto de la firma y la reconciliación los reporta huérfanos. Mata el
+E0209 espurio relacional y el FALSO ACEPTE latente de la rc.2
+(`ensures pos(1.00 - x)` se enlazaba al PRIMER arg de la llamada — el
+audit de fase 3 lo extinguió). **m59: 13/13** (+6: diagonal sin parche,
+correlación en el tipado, herencia honesta, falso-acepte posicional
+inexistente, batería relacional del generador: 60 programas LCG
+0x0C59_2027 — 30 demostradas + 30 obligaciones honestas). Suite íntegra
+**780/780**, 0 warnings. Commit `82dab7e` (RFC-0005 §7 → v0.2). Restante:
+fase 4 opcional (call sites que consultan la DBM del llamador para
+descargar cláusulas relacionales con args del llamador; --bench fino por
+función; el modo octagonal del fuzzer m58 con divergencias auditable —
+hoy la batería relacional vive en m59).
+
+**Actualizado hasta M58-post VII (RFC-0005 fase 2 — archivo v11.3):**
+la fase 2 del dominio octagonal quedó INTEGRADA en main (directiva del
 usuario: TODO en main, sin ramas — la rama `octagon-domain` de la fase 1
 se fusionó en `28720bb` y se eliminó local y remota). El replay relacional
 (`build_oct_replay` en check.rs) camina el cuerpo sobre un contexto
@@ -514,18 +538,9 @@ E9990) y `prove_cmp` consulta la DBM SOLO para mejorar a demostrado
 SIEMPRE (no solo en la ruta de error). **m59: 7 tests** — los 3 oráculos
 de correlación (x−x=0, y=x transfiere el dominio, i=n−1⟹i<n — ANTES
 E9990), la suma del par, 2 negativos honestos y el tipado por proyección
-intacto. El parche M25 (identidad) se CONSERVA: el tipado consume la
-proyección por intervalos (RFC-0005 §3) y `x − x` debe caber en
-`where 0..0` — su retiro completo espera fase 3 (tipado sobre la DBM;
-el intento de retiro rompía m25_cuadrado_y_reflexiva). Suite íntegra
-**774/774** (767 + 7 m59), 0 warnings; el costo del cierre, medido:
-indistinguible del ruido a escala del corpus. Commit `9c9112c`.
-Recovery: `git clone abada-github.bundle` (bundle local @`9c9112c`,
-historial completo) o el tarball rc.2 + `git fetch` del remote.
-Restante (fase 3): tipado sobre la DBM (retiro del parche M25), el modo
-octagonal del fuzzer audita caso a caso, call sites con args locales del
-callee (la instancia posicional actual da E0209 "sin enlace completo" —
-semántica por diseñar), bench fino por función con ensures.
+intacto. El parche M25 (identidad) se conservaba entonces: el retiro
+completo llegó con la fase 3. Suite íntegra **774/774** (767 + 7 m59),
+0 warnings. Commit `9c9112c`.
 
 **Actualizado hasta M58 (pre-1.0, SIN release):** commits
 `acfce70`→`96f2556` (CI verde ×4 — el último en verificar). La agenda del revisor arranca sin tocar el
