@@ -497,7 +497,7 @@ persisten en el workspace local — la historia tiene redundancia doble
 archivo individual ⭐.
 
 **Actualizado hasta M58 (pre-1.0, SIN release):** commits
-`acfce70`·`9e4d138`·`8eac05f` (CI verde ×3 — el último 50935593468). La agenda del revisor arranca sin tocar el
+`acfce70`→`96f2556` (CI verde ×4 — el último en verificar). La agenda del revisor arranca sin tocar el
 producto: RFC-0004 SEMÁNTICA Y SOUNDNESS (el enunciado S1–S4, la
 escala de veredicto formal, el mapa de incompletud, la agenda de
 octágonos v1.1) `ID_RFC4` · ESTANDAR-DE-CODIGO (identificadores
@@ -513,6 +513,10 @@ EXACTO los delató al primer tiro — restaurados. El censo de
 producción queda en CERO identificadores españoles (los nombres de
 test son la especificación y quedan en español — estándar §capa).
 Cambios de producto: CERO. md5 del ESTANDAR: f95455a5fc0b3926b58f8753cb9d2be7.
+M58-post IV (96f2556): RFC-0005 EL DOMINIO OCTAGONAL (el diseño v1.1
+de mayor valor matemático — DBM, afines exactos, oráculos m59, plan en
+rama) `ID_RFC5` · PKG-E0406 RESERVADO (fila aditiva RFC-0002) · el
+AUTOR renombrado (git «Ábada Checker» + author del VSIX).
 SIGUEN VIGENTES los individuales m57 (CHANGELOG/GOLDEN/CAMINO/
 RFC-0002/TUTORIAL/VSIX `17HpqI_O…`) y de la rc.1 (README/EVALUACION/
 RFC-0003/logo/GUÍA) — CAMINO en Drive es el de m57; el local lleva
