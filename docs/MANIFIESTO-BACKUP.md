@@ -496,8 +496,8 @@ persisten en el workspace local — la historia tiene redundancia doble
 (local + Drive) y los docs viven en TRES capas: workspace, tarball y
 archivo individual ⭐.
 
-**Actualizado hasta M58 (pre-1.0, SIN release):** commit `acfce70`
-(CI 50930541303 verde). La agenda del revisor arranca sin tocar el
+**Actualizado hasta M58 (pre-1.0, SIN release):** commits
+`acfce70`·`9e4d138`·`8eac05f` (CI verde ×3 — el último 50935593468). La agenda del revisor arranca sin tocar el
 producto: RFC-0004 SEMÁNTICA Y SOUNDNESS (el enunciado S1–S4, la
 escala de veredicto formal, el mapa de incompletud, la agenda de
 octágonos v1.1) `ID_RFC4` · ESTANDAR-DE-CODIGO (identificadores
@@ -505,8 +505,14 @@ inglés / comentarios español; keywords YA inglés — la única deuda:
 texto/largo/codigo → vía compatible v1.1) `ID_ESTANDAR` · m58 = el
 FUZZER de soundness (6,715 casos de contrato + 800 robustez por
 corrida, determinista) — la suite sube a **755/755**, 0 warnings.
-Tanda #1 de renombres: el código rc.2 nacido limpio. Cambios de
-producto: NINGUNO (sin tag, sin release — el patrón M51-post).
+Tandas #1–#2 de renombres hechas: la #2 con 118 identificadores de
+producción a inglés (Note/Emitter/AssumeMark/Entry/cursor_pos/…) y
+la lección VIVA: la sustitución global tocó 2 mensajes de producto
+(PKG-E0101 ×2 + el reporte de marca de assumes) y el test del lock
+EXACTO los delató al primer tiro — restaurados. El censo de
+producción queda en CERO identificadores españoles (los nombres de
+test son la especificación y quedan en español — estándar §capa).
+Cambios de producto: CERO. md5 del ESTANDAR: f95455a5fc0b3926b58f8753cb9d2be7.
 SIGUEN VIGENTES los individuales m57 (CHANGELOG/GOLDEN/CAMINO/
 RFC-0002/TUTORIAL/VSIX `17HpqI_O…`) y de la rc.1 (README/EVALUACION/
 RFC-0003/logo/GUÍA) — CAMINO en Drive es el de m57; el local lleva
