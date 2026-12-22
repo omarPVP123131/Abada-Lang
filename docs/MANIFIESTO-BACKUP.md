@@ -496,7 +496,23 @@ persisten en el workspace local — la historia tiene redundancia doble
 (local + Drive) y los docs viven en TRES capas: workspace, tarball y
 archivo individual ⭐.
 
-**Actualizado hasta M58-post IX (RFC-0005 fase 4 — este archivo v11.5):**
+**Actualizado hasta M58-post X (RFC-0006 — este archivo v11.6):**
+EL REFUTADOR EXACTO, con la DECISIÓN VINCULANTE del autor: **SIN PUENTE
+a Lean** (la fase C eliminada — la traducción de código puede fallar en
+silencio) — «el matemático usa Lean para desarrollar su teorema y Ábada
+para refutarlo»; el único traductor entre ambos es el matemático (un
+humano ve la discrepancia). La independencia como valor: dos sistemas
+aislados que coinciden = dos cortes independientes. Fase A: cuantificadores
+acotados `all`/`exists` con dominios finitos, descarga por PODA octagonal
++ ENUMERACIÓN EXACTA con presupuesto honesto (familia del while M15),
+testigos y contraejemplos con decimales exactos; E0904 (presupuesto
+agotado) y E0905 (cuantificador mal formado) RESERVADOS (fila aditiva
+RFC-0002). Fase B: certificados JSON canónicos + kernel verificador
+INDEPENDIENTE (~500 líneas, criterio de de Bruijn) + modo `--refuta`.
+RFC-0005 §7 v0.3 y RFC-0004 §5 en pie (lo ilimitado vive en Lean SIN
+cable). Commit `«ver git log»`.
+
+**Actualizado hasta M58-post IX (RFC-0005 fase 4 — archivo v11.5):**
 la descarga relacional CRUZA LA FRONTERA de la función: `EnsuresModo::
 CallSite` lleva las EXPRESIONES de la llamada (espacio del llamador) y
 `discharge_ensures` anota los formales contra el ESTADO VIVO del
