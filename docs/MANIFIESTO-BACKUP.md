@@ -496,6 +496,22 @@ persisten en el workspace local — la historia tiene redundancia doble
 (local + Drive) y los docs viven en TRES capas: workspace, tarball y
 archivo individual ⭐.
 
+**Actualizado hasta M58-post VI (RFC-0005 fase 1 — este archivo v11.2):**
+la FASE 1 del dominio octagonal está en la **rama `octagon-domain`**
+(push a GitHub, head `69030bb`): `checker/crates/abada-domain/src/octagon.rs`
+(DBM 2n×2n sobre formas unitarias, cierre FW + espejo `d[i][j]=d[j̄][ī]` +
+ajuste par, transferencias exactas assign/assign_neg/assign_add_const,
+join = unión (MAX de cotas), proyección div_euclid, bandera de vacío por
+diagonal negativa) + `pub mod octagon;` en lib.rs. 12 unit tests verdes
+incl. soundness por enumeración bruta (40 octágonos LCG seed 0x0C70_2027,
+[−8..8]³) y canonicidad. Suite íntegra **767/767** (755 intactos + 12), 0
+warnings, adición pura a main: CERO. La batería cazó 3 bugs de diseño
+(espejo transpuesto en close; join como min = intersección; desborde de
+i128 en is_empty con ciclos negativos — la bandera es la cura). El bundle
+local `abada-github.bundle` está @`69030bb` (historial completo, incluye la
+rama; recovery de la fase: `git clone abada-github.bundle -b octagon-domain`).
+El merge a main es FASE 2 (con m59 + modo octagonal del fuzzer + bench).
+
 **Actualizado hasta M58 (pre-1.0, SIN release):** commits
 `acfce70`→`96f2556` (CI verde ×4 — el último en verificar). La agenda del revisor arranca sin tocar el
 producto: RFC-0004 SEMÁNTICA Y SOUNDNESS (el enunciado S1–S4, la
