@@ -116,6 +116,15 @@ pub struct FnCtx<'a> {
     pub call_site_discharges: &'a mut Vec<(String, String)>,
     /// `--prove`: descarga las obligaciones demostrables por intervalos (M4).
     pub prove: bool,
+    /// RFC-0005 fase 2: el estado relacional (octágono) del scope — `None`
+    /// en la caminata real (solo el replay del cuerpo lo porta).
+    pub oct: Option<crate::check::OctState>,
+    /// El replay del cuerpo para la descarga en FIRMA: bindings de args
+    /// que refieren locales del cuerpo + consultas del par en prove_cmp.
+    pub oct_replay: Option<crate::check::OctReplay>,
+    /// RFC-0005: formal de propiedad → índice en el octágono del replay
+    /// (el arg de la cláusula era un `Ident` del cuerpo del callee).
+    pub oct_formals: std::collections::BTreeMap<String, usize>,
 }
 
 impl<'a> FnCtx<'a> {
@@ -833,6 +842,12 @@ impl<'a> FnCtx<'a> {
                     .map_err(|er| self.alg_err(er, "operación"))?;
                 // M25: x − x = 0 EXACTO por identidad — el intervalo se
                 // contrae al punto (el producto de fronteras no puede).
+                // RFC-0005 fase 2: en las PROPIEDADES el teorema vive
+                // además en el dominio (la diagonal de la DBM es 0 por
+                // construcción); el parche se conserva porque el TIPADO
+                // consume la PROYECCIÓN por intervalos (RFC-0005 §3) y
+                // `x − x` debe caber en `where 0..0` — su retiro completo
+                // espera la fase 3 (tipado sobre la DBM).
                 let n = if mismo && *op == BinOp::Sub {
                     Num {
                         digits: n.digits,
@@ -1417,6 +1432,9 @@ impl<'a> FnCtx<'a> {
             assumes: &mut scratch_assumes,
             call_site_discharges: &mut scratch_discharges,
             prove: false,
+            oct: None,
+            oct_replay: None,
+            oct_formals: std::collections::BTreeMap::new(),
         };
         for (i, (pn, pt)) in params.iter().enumerate() {
             let iv = match &arg_sigs[i] {

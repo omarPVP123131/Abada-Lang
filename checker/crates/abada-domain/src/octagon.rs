@@ -100,6 +100,112 @@ impl Octagon {
         self.n
     }
 
+    /// El RE-INDEXADO para la unión de ramas: un octágono nuevo de
+    /// `new_n` variables donde la vieja variable k ocupa `map[k]`
+    /// (None = se descarta). Copia TODAS las celdas (las relaciones
+    /// incluidas); las variables nuevas quedan libres.
+    pub fn remap(&self, map: &[Option<usize>], new_n: usize) -> Octagon {
+        assert!(map.len() == self.n);
+        let n2 = 2 * new_n;
+        let mut m = vec![None; n2 * n2];
+        for f in 0..n2 {
+            m[f * n2 + f] = Some(0);
+        }
+        for oi in 0..self.n {
+            if let Some(ni) = map[oi] {
+                for fi in 0..2 {
+                    for fj in 0..2 {
+                        if let Some(c) = self.get(2 * oi + fi, 2 * oi + fj) {
+                            m[(2 * ni + fi) * n2 + (2 * ni + fj)] = Some(c);
+                        }
+                    }
+                }
+            }
+        }
+        for oi in 0..self.n {
+            let Some(ni) = map[oi] else { continue };
+            for oj in (oi + 1)..self.n {
+                if let Some(nj) = map[oj] {
+                    for fi in 0..2 {
+                        for fj in 0..2 {
+                            if let Some(c) = self.get(2 * oi + fi, 2 * oj + fj) {
+                                m[(2 * ni + fi) * n2 + (2 * nj + fj)] = Some(c);
+                            }
+                            if let Some(cm) = self.get(2 * oj + fj, 2 * oi + fi) {
+                                m[(2 * nj + fj) * n2 + (2 * ni + fi)] = Some(cm);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        let mut o = Octagon { n: new_n, m, empty: false };
+        o.close();
+        o
+    }
+
+    /// El octágono SIN variables (n = 0) — la semilla del estado por
+    /// scope: las variables entran con `add_var` conforme se declaran.
+    pub fn empty() -> Self {
+        Octagon { n: 0, m: Vec::new(), empty: false }
+    }
+
+    /// Añade una variable con cotas opcionales `(lo, hi)` EN LA UNIDAD
+    /// de la matriz (el caller alinea escalas). Las filas/columnas nuevas
+    /// nacen sin relaciones (la diagonal a 0 — la identidad es del
+    /// dominio); `close` las integra.
+    pub fn add_var(&mut self, lo: Option<i128>, hi: Option<i128>) {
+        let old_n2 = self.n * 2;
+        let new_n = self.n + 1;
+        let new_n2 = new_n * 2;
+        let mut m = vec![None; new_n2 * new_n2];
+        for i in 0..old_n2 {
+            for j in 0..old_n2 {
+                m[i * new_n2 + j] = self.m[i * old_n2 + j];
+            }
+        }
+        self.n = new_n;
+        self.m = m;
+        self.empty = false;
+        let k = new_n - 1;
+        for f in [2 * k, 2 * k + 1] {
+            self.m[f * new_n2 + f] = Some(0);
+        }
+        if let Some(h) = hi {
+            if let Some(d) = h.checked_mul(2) {
+                self.set_min(2 * k, 2 * k + 1, d);
+            }
+        }
+        if let Some(l) = lo {
+            if let Some(d) = l.checked_mul(2) {
+                self.set_min(2 * k + 1, 2 * k, -d);
+            }
+        }
+        self.close();
+    }
+
+    /// Suelta TODAS las cotas de `x_k` — la variable queda libre antes
+    /// de una re-asignación no afín (el fallback conservador).
+    pub fn clear_var(&mut self, k: usize) {
+        self.unrestrict(k);
+    }
+
+    /// Re-acota `x_k ∈ [lo, hi]` SIN soltar sus relaciones (las cotas del
+    /// intervalo solo ESTRECHAN las celdas del par con la propia variable).
+    pub fn bound_var(&mut self, k: usize, lo: Option<i128>, hi: Option<i128>) {
+        if let Some(h) = hi {
+            if let Some(d) = h.checked_mul(2) {
+                self.set_min(2 * k, 2 * k + 1, d);
+            }
+        }
+        if let Some(l) = lo {
+            if let Some(d) = l.checked_mul(2) {
+                self.set_min(2 * k + 1, 2 * k, -d);
+            }
+        }
+        self.close();
+    }
+
     fn get(&self, i: usize, j: usize) -> Option<i128> {
         self.m[i * 2 * self.n + j]
     }
@@ -181,6 +287,16 @@ impl Octagon {
         self.close();
     }
 
+    /// La transferencia EXACTA `x_dst := c − x_src` (la forma negada con
+    /// desplazamiento — `set_min` pone los espejos de ambas desigualdades).
+    pub fn assign_neg_const(&mut self, src: usize, dst: usize, c: i128) {
+        assert!(src < self.n && dst < self.n);
+        self.unrestrict(dst);
+        self.set_min(2 * dst, 2 * src + 1, c); // x_dst + x_src ≤ c
+        self.set_min(2 * dst + 1, 2 * src, -c); // −x_dst − x_src ≤ −c
+        self.close();
+    }
+
     /// La transferencia EXACTA `x_dst := x_src + c` (`c` literal —
     /// exacto en i128; el desborde es asunto del presupuesto del caller).
     pub fn assign_add_const(&mut self, src: usize, dst: usize, c: i128) {
@@ -220,6 +336,14 @@ impl Octagon {
         let hi = self.get(2 * k, 2 * k + 1).unwrap_or(i128::MAX).div_euclid(2);
         let lo = -self.get(2 * k + 1, 2 * k).unwrap_or(i128::MAX).div_euclid(2);
         (lo, hi)
+    }
+
+    /// La cota superior cruda de la FORMA `f_i − f_j` (índices de forma,
+    /// no de variable) — la puerta de consulta del checker (`prove_cmp`
+    /// construye `(L, U)` de `lhs − rhs` con esta celda y su espejo).
+    pub fn form_upper(&self, i: usize, j: usize) -> Option<i128> {
+        assert!(i < 2 * self.n && j < 2 * self.n);
+        self.get(i, j)
     }
 
     /// La cota superior de `x_k − x_l` (lo que las propiedades de resta

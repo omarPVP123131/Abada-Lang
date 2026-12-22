@@ -600,6 +600,9 @@ fn hover_pos(text: &str, uri: &str, line0: u32, char0: u32) -> Option<String> {
                     assumes: &mut assumes,
                     call_site_discharges: &mut descargas,
                     prove: false,
+                    oct: None,
+                    oct_replay: None,
+                    oct_formals: Btm::new(),
                 };
                 for (pn, pt) in &info.params {
                     ctx.locals.insert(pn.clone(), Local::Typed(pt.clone(), false, declared_interval(pt)));
