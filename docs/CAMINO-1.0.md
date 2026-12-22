@@ -100,8 +100,20 @@ ejecuta el 3, el 4 y el 5 — SIN tocar el producto (el freeze respira):
 * **Escala de veredicto formal** (el punto 3): ya en rc.2 (CONFIANZA
   COMPLETA/PARCIAL/DECLARADAS/FALLA) — RFC-0004 §4 la formaliza y la
   mapea a la del revisor (DEMOSTRADO/DECLARADA/CONFIADO).
-* **El punto 2 (octágonos)** es el RFC-0005 de la v1.1: el enunciado
-  de soundness NO cambia, cambia el PODER de la decisión.
+* **El punto 2 (octágonos) — RFC-0005 v0.1 ESCRITO** (el diseño
+  completo: DBM 2n×2n con cierre canónico O(n³), las transferencias
+  EXACTAS para afines de coeficiente unitario — `y=x`, `y=−x`, `y=x±c`
+  conservan la correlación —, los oráculos de m59 (`x−x=0` sin el
+  parche M25, `y=x` transfiere el dominio, `i=n−1 ⇒ i<n`), el plan de
+  despliegue en rama con la suite como red y el m58 en modo octagonal,
+  y los costos honestos. El enunciado de soundness NO cambia; el
+  E0xxx tampoco — el intervalo que existe pasa a ser la PROYECCIÓN.
+  Merge a v1.1.0 (o rc.3 si la ventana lo permite y todo está verde).
+* **Pendientes menores**: el AUTOR renombrado (identidad git
+  «Ábada Checker» para los commits futuros + campo author del VSIX);
+  PKG-E0406 RESERVADO y documentado (RFC-0002, fila aditiva — la
+  familia E0400–E0405 queda completa); revocar la deploy key #1 sigue
+  siendo TU paso (yo no puedo).
 * **El idioma**: las 31 keywords YA son inglés desde siempre; la única
   deuda de superficie son 3 intrínsecas (`texto/largo/codigo`) con vía
   compatible a v1.1 (alias → deprecación → retirada v1.2). El

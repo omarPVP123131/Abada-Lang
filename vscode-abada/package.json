@@ -52,7 +52,7 @@
     "LSP",
     "aritmética exacta"
   ],
-  "author": "",
+  "author": "Ábada — aritmética exacta verificada (omarPVP123131)",
   "dependencies": {
     "vscode-languageclient": "^12.0.0"
   },

@@ -50,6 +50,7 @@
 //!   PKG-E0402 — index.json ausente o corrupto
 //!   PKG-E0403 — versión inmutable: ya publicada con OTRO hash
 //!   PKG-E0404 — registro manipulado (contenido ≠ hash / identidad)
+//!   PKG-E0406 — RESERVADO (sin asignar: asignarlo exige RFC compatible, §10)
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
